@@ -312,7 +312,7 @@ nav .version { display:none; }
 .filter { margin-bottom:12px; }
 .exporte { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:12px 0; }
 .exporte button, .exporte a.knopf { display:block; text-align:center; text-decoration:none; }
-a.knopf { padding:9px 14px; border:1px solid var(--linie); border-radius:8px; background:var(--karte); color:inherit; font:inherit; font-weight:600; }
+.exporte a.knopf { padding:9px 14px; border:1px solid var(--linie); border-radius:8px; background:var(--karte); color:inherit; font:inherit; font-weight:600; }
 .exporte small { display:block; font-weight:400; color:var(--leise); }
 .bericht h1 { margin-bottom:2px; }
 .bericht table { width:100%; border-collapse:collapse; font-size:.92rem; margin:8px 0 18px; }

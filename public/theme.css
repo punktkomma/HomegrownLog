@@ -74,16 +74,16 @@ nav em { box-shadow:0 0 0 3px var(--navfarbe, #12121f), 0 0 14px rgb(255 92 138 
 .marke span { letter-spacing:-.03em; }
 
 /* ---------- Schaltflächen und Eingaben ---------- */
-button, a.knopf, .knopf { transition:transform var(--schnell), box-shadow var(--schnell), border-color var(--schnell), background var(--schnell), color var(--schnell); }
+button, a.knopf, .knopf { transition:transform var(--schnell), box-shadow var(--schnell), border-color var(--schnell), background-color var(--schnell), color var(--schnell), filter var(--schnell); }
 button:active, .knopf:active { transform:scale(.97); }
-button:not(.haupt):not(.haken):not(.still):not(.alslink):hover { border-color:color-mix(in srgb, var(--akzent) 45%, var(--linie)); background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
+button:not(.haupt):not(.haken):not(.still):not(.alslink):not(.an):hover { border-color:color-mix(in srgb, var(--akzent) 45%, var(--linie)); background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
 button:disabled { opacity:.5; cursor:not-allowed; }
 button.haupt, .knopf { position:relative; overflow:hidden; border-color:transparent;
   background:linear-gradient(180deg, color-mix(in srgb, var(--akzent) 86%, white), var(--akzent) 62%, color-mix(in srgb, var(--akzent) 88%, black));
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .3), 0 8px 18px -8px var(--leuchten); }
-button.haupt:hover, .knopf:hover { border-color:transparent; background:linear-gradient(180deg, color-mix(in srgb, var(--akzent) 80%, white), color-mix(in srgb, var(--akzent) 94%, white) 62%, var(--akzent)); box-shadow:inset 0 1px 0 rgb(255 255 255 / .35), 0 12px 24px -8px var(--leuchten); transform:translateY(-1px); }
+button.haupt:hover, .knopf:hover { filter:brightness(1.09) saturate(1.05); box-shadow:inset 0 1px 0 rgb(255 255 255 / .35), 0 12px 24px -8px var(--leuchten); transform:translateY(-1px); }
 button.haupt:active { transform:scale(.98); }
-a.knopf { color:var(--text); background:var(--karte); border-color:var(--linie); box-shadow:var(--kante), var(--schatten); }
+.exporte a.knopf { color:var(--text); background:var(--karte); border-color:var(--linie); box-shadow:var(--kante), var(--schatten); }
 .exporte a.knopf:hover { background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); transform:translateY(-1px); }
 input, select, textarea { border-radius:10px; background:color-mix(in srgb, var(--feld) 60%, var(--karte)); box-shadow:inset 0 1px 2px rgb(16 24 40 / .05); transition:border-color var(--schnell), box-shadow var(--schnell); }
 .haken { transition:all var(--schnell); }
@@ -164,3 +164,30 @@ article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
   *, *::before, *::after { transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .stand button:hover, .pflanzkarte:hover, .sorte:hover, button:hover { transform:none !important; }
 }
+
+/* ---------- Konsistenz: Radien, Kopfzeilen, Tabs ---------- */
+button, .knopf, input[type=file]::file-selector-button { border-radius:10px; }
+.chips button { border-radius:999px; }
+.segment button { border-radius:10px; }
+.chips.segment.reihe { flex-wrap:nowrap; overflow-x:auto; margin-bottom:14px; }
+#app > h1 { position:relative; padding-bottom:16px; margin-bottom:18px; }
+#app > h1::after { content:""; position:absolute; inset:auto 0 0 0; height:3px; border-radius:3px; background:linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 0%, transparent) 70%); }
+.seitenkopf { margin-bottom:18px; }
+
+/* ---------- Weiche Übergänge für alles Interaktive ---------- */
+a, summary, label, select, input, textarea, th, td, tr, .wert, .chips button, .segment button, nav a, .haken, .balken i, .rang i {
+  transition-property:color, background-color, border-color, box-shadow, opacity, transform, filter;
+  transition-duration:.16s; transition-timing-function:cubic-bezier(.2, .7, .3, 1); }
+a:hover { text-decoration-color:currentColor; }
+.tabwrap tbody tr:hover td { background-color:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
+.chips button.an, .pflanzenwahl button.an { transition:none; }
+summary::-webkit-details-marker { transition:transform .2s; }
+details > :not(summary) { animation:auf .24s cubic-bezier(.2, .7, .3, 1); }
+details:not([open]) > :not(summary) { animation:none; }
+@keyframes auf { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+#app.wechsel { animation:seite .26s cubic-bezier(.2, .7, .3, 1); }
+@keyframes seite { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+#meldung.aus { animation:meldungaus .25s ease forwards; }
+@keyframes meldungaus { to { opacity:0; transform:translate(-50%, 8px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { #app.wechsel, details > :not(summary), #meldung, #meldung.aus { animation:none !important; } }
+.chips.segment { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .chips.segment button { flex:none; white-space:nowrap; }

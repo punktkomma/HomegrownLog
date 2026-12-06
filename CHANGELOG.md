@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.9.0
+- Zuchtplaner rechnet jetzt mit der Abstammung der Sorten, nicht nur mit Pflanzen. Beispiel: Hidden Berry Freak (Frosty's Auto Freak × Granite Haze) × Granite Haze ergibt 12,5 % Inzucht (mit derselben Pflanze oder einem Klon 25 %) und 25 % / 75 % Genanteile. Vorher stand dort 0 %.
+- Mutter und Vater im Planer lassen sich auch aus Sorten wählen.
+- Neu bei der Sorte: Einheitlichkeit (bestimmt die Verwandtschaft zweier Pflanzen derselben Sorte) und der Knopf „Folgegeneration anlegen“ (F2 oder S1) für mehrere Generationen derselben Sorte.
+- Linien und Stammbaum zeigen auch die Abstammung, die bei der Sorte steht.
+- Umbenannte Sorten ziehen ihre Namen in Mutter und Vater anderer Sorten nach.
+- Neuer Bereich „So wird gerechnet, und Tipps“ im Planer.
+
+## 1.8.0
+- Design vereinheitlicht: gleiche Radien, Tab-Leisten überall als Segment, alle Seitentitel mit gleicher Linie, „Neue Pflanze“ als Hauptknopf.
+- Fehler behoben: aktiver Tab wurde beim Darüberfahren leer dargestellt.
+- Weiche Übergänge: Hover ohne Verlaufssprung, aufklappende Bereiche, Seitenwechsel und Hinweis blenden ein und aus; mit „Bewegung reduzieren“ abgeschaltet.
+
 ## 1.7.0
 - Neues Design: Farbverläufe und Glanz auf den Pflanzentafeln, Glas-Navigation (am Handy als schwebende Leiste), weiche Schatten, Leuchten bei Hover und Fokus, feines Punktraster im Hintergrund. Alles folgt den einstellbaren Farben, bei „reduzierte Bewegung“ entfallen die Animationen.
 - Look und Struktur getrennt: `theme.css` enthält die Effekte, `style.css` das Layout.

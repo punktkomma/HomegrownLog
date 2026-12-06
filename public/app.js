@@ -77,8 +77,9 @@ const feld = (label, attr, wert, typ = 'text') => `<label>${label}<input ${attr}
 const zfeld = (label, attr, wert) => `<label>${label}<input ${attr} inputmode="decimal" value="${esc(String(wert ?? '').replace('.', ','))}"></label>`;
 
 function melde(text) {
-  const m = $('#meldung'); m.textContent = text; m.style.display = 'block';
-  clearTimeout(melde.t); melde.t = setTimeout(() => m.style.display = 'none', 4000);
+  const m = $('#meldung'); m.textContent = text; m.classList.remove('aus'); m.style.display = 'block';
+  clearTimeout(melde.t); clearTimeout(melde.u);
+  melde.t = setTimeout(() => { m.classList.add('aus'); melde.u = setTimeout(() => m.style.display = 'none', 260); }, 4000);
 }
 
 async function laden() {
@@ -452,7 +453,7 @@ function zeige() {
   const n = faelligAnzahl(), z = $('#zaehler'); z.hidden = !n; z.textContent = n;
   scrollTo(0, y);
 }
-addEventListener('hashchange', () => { offen.delete('p-stamm'); offen.delete('p-ernte'); zeige(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { offen.delete('p-stamm'); offen.delete('p-ernte'); zeige(); scrollTo(0, 0); const ap = $('#app'); ap.classList.remove('wechsel'); void ap.offsetWidth; ap.classList.add('wechsel'); });
 
 $('#app').addEventListener('input', ev => {
   const t = ev.target, d = t.dataset;

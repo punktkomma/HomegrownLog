@@ -3,7 +3,7 @@
 let zuchtReiter = 'Sorten', baumCharge = '', sortierung = 'schnitt';
 const REITER = ['Sorten', 'Bestäubungen', 'Pollen', 'Saatgut', 'Selektion', 'Planer', 'Linien', 'Stammbaum', 'Vergleich'];
 const pName = id => { const p = finde('pflanzen', id); return p ? `${p.name} (${p.durchgang})` : 'unbekannt'; };
-const kurz = id => finde('pflanzen', id)?.name || 'unbekannt';
+const kurz = id => /^[SZN]:/.test(id || '') ? (id[0] === 'N' ? knotenName(id) : finde('sorten', id.slice(2))?.name || 'unbekannt') : finde('pflanzen', id)?.name || 'unbekannt';
 const pollenName = x => `${kurz(x.spenderId)}, ${x.art}, ${datumZahl(x.datum)}`;
 const auswahl = (name, werte, wert) => `<select name="${name}">${werte.map(w => `<option ${w === wert ? 'selected' : ''}>${w}</option>`).join('')}</select>`;
 const pflanzenWahl = (name, wert) => `<select name="${name}" required>${optionen(D.pflanzen, wert, p => `${p.name} (${p.durchgang})`, 'bitte wählen')}</select>`;
@@ -84,7 +84,14 @@ function knotenCharge(id, gesehen) {
     const p = finde('pflanzen', pid), sorte = finde('sorten', p?.sorteId);
     return `<li><span class="knoten"><small>${rolle}</small> <b>${esc(pName(pid))}</b>${sorte && sorte.name !== p.name ? ` <span class="leise">${esc(sorte.name)}</span>` : ''}</span>${p?.chargeId ? `<ul><li>${knotenCharge(p.chargeId, weiter)}</li></ul>` : ''}</li>`;
   }).join('');
-  return `<span class="knoten charge"><b>${esc(c.name)}</b>${generationVon(c) ? ` <small>${esc(generationVon(c))}</small>` : ''}</span>${eltern ? `<ul>${eltern}</ul>` : ''}`;
+  const viaSorte = eltern || !c.sorteId ? '' : knotenSorteBaum('Z:' + c.sorteId);
+  return `<span class="knoten charge"><b>${esc(c.name)}</b>${generationVon(c) ? ` <small>${esc(generationVon(c))}</small>` : ''}</span>${eltern || viaSorte ? `<ul>${eltern || viaSorte}</ul>` : ''}`;
+}
+function knotenSorteBaum(id, tiefe = 0) {
+  const G = genetik(), kinder = G.eltern(id).filter(Boolean);
+  if (tiefe > 6) return '';
+  return kinder.map(k => { const s = knotenTyp(k) === 'N' ? null : finde('sorten', k.slice(2));
+    return `<li><span class="knoten"><b>${esc(knotenName(k))}</b>${s?.generation ? ` <small>${esc(s.generation)}</small>` : ''} <span class="leise">Sorte</span></span>${G.eltern(k).some(Boolean) ? `<ul>${knotenSorteBaum(k, tiefe + 1)}</ul>` : ''}</li>`; }).join('');
 }
 function reiterBaum() {
   if (!D.chargen.length) return '<p class="karte">Noch kein Saatgut. Sobald eine Bestäubung Samen hat, erscheint hier der Stammbaum.</p>';
@@ -110,7 +117,7 @@ function reiterVergleich() {
 function seiteZucht() {
   if (zuchtReiter !== 'Bestäubungen') bestVorlage = null;
   const inhalt = { Sorten:reiterSorten, 'Bestäubungen':reiterBestaeubungen, Pollen:reiterPollen, Saatgut:reiterSaatgut, Selektion:() => reiterSelektion(), Planer:() => reiterPlaner(), Linien:() => reiterLinien(), Stammbaum:reiterBaum, Vergleich:reiterVergleich }[zuchtReiter]();
-  return `<h1>Zucht</h1><div class="chips reihe">${REITER.map(r => `<button data-reiter="${r}" class="${r === zuchtReiter ? 'an' : ''}">${r}</button>`).join('')}</div>${inhalt}`;
+  return `<h1>Zucht</h1><div class="chips segment reihe">${REITER.map(r => `<button data-reiter="${r}" class="${r === zuchtReiter ? 'an' : ''}">${r}</button>`).join('')}</div>${inhalt}`;
 }
 
 async function zuchtSpeichern(art, id, w) {
@@ -153,6 +160,15 @@ async function zuchtSpeichern(art, id, w) {
 async function zuchtKlick(d) {
   if (d.reiter) zuchtReiter = d.reiter;
   else if (d.sort) sortierung = d.sort;
+  else if (d.folge) {
+    const s = finde('sorten', d.folge), gen = d.gen === 'S1' ? 'S1' : 'F2';
+    if (!s) return true;
+    let name = `${s.name} ${gen}`, i = 2;
+    while (D.sorten.some(x => x.name.toLowerCase() === name.toLowerCase())) name = `${s.name} ${gen} (${i++})`;
+    const id = neueId();
+    if (!await speichern(() => D.sorten.push({ id, name, kuerzel: '', zuechter: s.zuechter || '', mutter: s.name, vater: s.name, generation: gen }))) return true;
+    offen.add('so-' + id);
+  }
   else if (d.weg) {
     if (d.weg === 'pollen' && D.bestaeubungen.some(b => b.pollenId === d.id)) { melde('Diese Probe wird in einer Bestäubung verwendet. Setze sie auf „aufgebraucht“.'); return true; }
     if (!confirm('Wirklich löschen?') || !await speichern(() => D[d.weg] = D[d.weg].filter(x => x.id !== d.id))) return true;
