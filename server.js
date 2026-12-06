@@ -14,7 +14,7 @@ const BACKUPS = path.join(DATA, 'backups');
 const PAPIERKORB = path.join(DATA, 'papierkorb');
 const DATEI = path.join(DATA, 'daten.json');
 const FOTO_NAME = /^[a-f0-9]{24}\.(jpg|png)$/;
-const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
 fs.mkdirSync(FOTOS, { recursive: true });
 fs.mkdirSync(BACKUPS, { recursive: true });
@@ -152,7 +152,7 @@ http.createServer(async (req, res) => {
     }
 
     // Programmdateien: nur Namen aus Kleinbuchstaben direkt in public/
-    const datei = url === '/' ? 'index.html' : /^\/([a-z]+\.(?:js|css|png))$/.exec(url)?.[1];
+    const datei = url === '/' ? 'index.html' : /^\/([a-z]+\.(?:js|css|png|svg))$/.exec(url)?.[1];
     if (req.method === 'GET' && datei && fs.existsSync(path.join(PUBLIC, datei)))
       return antwort(res, 200, fs.readFileSync(path.join(PUBLIC, datei)), TYPEN[path.extname(datei)]);
     const schrift = req.method === 'GET' && url.match(/^\/fonts\/([a-z0-9-]+\.woff2)$/);

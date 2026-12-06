@@ -19,9 +19,50 @@
    "name": "Sorte C",
    "kuerzel": "C",
    "zuechter": ""
+  },
+  {
+   "id": "s4",
+   "name": "Beispielkreuzung",
+   "kuerzel": "BK",
+   "zuechter": "",
+   "mutter": "Sorte A",
+   "vater": "Sorte B",
+   "generation": "F1"
+  },
+  {
+   "id": "s5",
+   "name": "Beispiel BX1",
+   "kuerzel": "BX",
+   "zuechter": "",
+   "mutter": "Beispielkreuzung",
+   "vater": "Sorte A",
+   "generation": "BX1"
   }
  ],
- "chargen": [],
+ "chargen": [
+  {
+   "id": "c1",
+   "name": "Beispielkreuzung",
+   "sorteId": "s4",
+   "mutterId": "p1",
+   "vaterId": "p2",
+   "anzahl": 40,
+   "getestet": 10,
+   "gekeimt": 9,
+   "notiz": "Beispiel"
+  },
+  {
+   "id": "c2",
+   "name": "Beispiel BX1",
+   "sorteId": "s5",
+   "mutterId": "p4",
+   "vaterId": "p1",
+   "anzahl": 25,
+   "getestet": "",
+   "gekeimt": "",
+   "notiz": "Beispiel"
+  }
+ ],
  "schraenke": [
   {
    "id": "k1",
@@ -108,7 +149,8 @@
     }
    ],
    "ernte": {},
-   "beispiel": true
+   "beispiel": true,
+   "geschlecht": "weiblich"
   },
   {
    "id": "p2",
@@ -125,7 +167,8 @@
     }
    ],
    "ernte": {},
-   "beispiel": true
+   "beispiel": true,
+   "geschlecht": "männlich"
   },
   {
    "id": "p3",
@@ -223,6 +266,105 @@
     "struktur": 5,
     "resistenz": 9,
     "notiz": "Beispiel"
+   }
+  },
+  {
+   "id": "p4",
+   "name": "F1 Nr. 1",
+   "sorteId": "s4",
+   "chargeId": "c1",
+   "durchgang": "Beispiel F1",
+   "keimdatum": "2025-12-01",
+   "status": "geerntet",
+   "beispiel": true,
+   "umzuege": [
+    {
+     "datum": "2025-12-01",
+     "schrankId": "k2"
+    }
+   ],
+   "ernte": {
+    "datum": "2026-02-20",
+    "nass": 180,
+    "trocken": 44,
+    "tage": 9,
+    "aroma": 8,
+    "wirkung": 7,
+    "struktur": 8,
+    "resistenz": 7,
+    "notiz": "Beispiel"
+   },
+   "geschlecht": "weiblich",
+   "selektion": "behalten",
+   "selektionsnotiz": "kompakt, viel Harz",
+   "sel": {
+    "vital": 8,
+    "struktur": 8,
+    "harz": 9,
+    "aroma": 8,
+    "resistenz": 7
+   }
+  },
+  {
+   "id": "p5",
+   "name": "F1 Nr. 2",
+   "sorteId": "s4",
+   "chargeId": "c1",
+   "durchgang": "Beispiel F1",
+   "keimdatum": "2025-12-01",
+   "status": "abgebrochen",
+   "beispiel": true,
+   "umzuege": [
+    {
+     "datum": "2025-12-01",
+     "schrankId": "k2"
+    }
+   ],
+   "ernte": {},
+   "geschlecht": "männlich",
+   "selektion": "behalten",
+   "selektionsnotiz": "kräftig, Pollen genommen",
+   "sel": {
+    "vital": 9,
+    "struktur": 8,
+    "resistenz": 8
+   }
+  },
+  {
+   "id": "p6",
+   "name": "F1 Nr. 3",
+   "sorteId": "s4",
+   "chargeId": "c1",
+   "durchgang": "Beispiel F1",
+   "keimdatum": "2025-12-01",
+   "status": "geerntet",
+   "beispiel": true,
+   "umzuege": [
+    {
+     "datum": "2025-12-01",
+     "schrankId": "k2"
+    }
+   ],
+   "ernte": {
+    "datum": "2026-02-22",
+    "nass": 150,
+    "trocken": 36,
+    "tage": 9,
+    "aroma": 5,
+    "wirkung": 6,
+    "struktur": 5,
+    "resistenz": 6,
+    "notiz": "Beispiel"
+   },
+   "geschlecht": "weiblich",
+   "selektion": "aussortiert",
+   "selektionsnotiz": "wenig Aroma",
+   "sel": {
+    "vital": 5,
+    "struktur": 5,
+    "harz": 4,
+    "aroma": 5,
+    "resistenz": 6
    }
   }
  ],
@@ -825,12 +967,21 @@
    "lagerort": "Dose 1",
    "vorrat": "vorhanden",
    "notiz": "Beispiel"
+  },
+  {
+   "id": "po2",
+   "spenderId": "p5",
+   "art": "männlich",
+   "datum": "2026-01-20",
+   "lagerort": "Dose 2",
+   "vorrat": "vorhanden",
+   "notiz": "Beispiel"
   }
  ],
  "bestaeubungen": [
   {
    "id": "b1",
-   "name": "Beispielkreuzung",
+   "name": "Beispiel Nachzucht",
    "mutterId": "p1",
    "pollenId": "po1",
    "datum": "2026-02-22",

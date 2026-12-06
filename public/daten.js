@@ -24,6 +24,9 @@ function datenPruefen(d, reparieren = false) {
     if (!/^\d{4}-\d\d-\d\d$/.test(p.keimdatum || '')) melden(`${wo}: Keimdatum fehlt oder ist ungültig`, false);
     const e = p.ernte || {};
     zahlen(e, ['nass','trocken','tage', ...NOTEN.map(n => n[0])], wo);
+    if (p.geschlecht && !GESCHLECHT.includes(p.geschlecht)) melden(`${wo}: unbekanntes Geschlecht „${p.geschlecht}“`, true, () => p.geschlecht = 'unbekannt');
+    if (p.selektion && !SELEKTION.includes(p.selektion)) melden(`${wo}: unbekannte Entscheidung „${p.selektion}“`, true, () => p.selektion = 'offen');
+    if (p.sel) { zahlen(p.sel, Object.keys(p.sel), wo); for (const [k, v] of Object.entries(p.sel)) if (da(v) && !(v >= 1 && v <= 10)) melden(`${wo}: Selektionswert „${k}“ liegt nicht zwischen 1 und 10`, false); }
     if (p.status === 'geerntet' && !e.datum) melden(`${wo}: als geerntet markiert, aber ohne Erntedatum`, false);
     if (da(e.nass) && da(e.trocken) && e.trocken > e.nass) melden(`${wo}: Trockengewicht größer als Nassgewicht`, false);
     for (const [k, l] of NOTEN) if (da(e[k]) && !(e[k] >= 1 && e[k] <= 10)) melden(`${wo}: ${l} liegt nicht zwischen 1 und 10`, false);

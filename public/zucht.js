@@ -1,7 +1,7 @@
 'use strict';
 // Zucht: Bestäubungen, Pollenlager, Saatgut, Stammbaum, Vergleich
 let zuchtReiter = 'Sorten', baumCharge = '', sortierung = 'schnitt';
-const REITER = ['Sorten', 'Bestäubungen', 'Pollen', 'Saatgut', 'Stammbaum', 'Vergleich'];
+const REITER = ['Sorten', 'Bestäubungen', 'Pollen', 'Saatgut', 'Selektion', 'Planer', 'Linien', 'Stammbaum', 'Vergleich'];
 const pName = id => { const p = finde('pflanzen', id); return p ? `${p.name} (${p.durchgang})` : 'unbekannt'; };
 const kurz = id => finde('pflanzen', id)?.name || 'unbekannt';
 const pollenName = x => `${kurz(x.spenderId)}, ${x.art}, ${datumZahl(x.datum)}`;
@@ -17,6 +17,9 @@ function generation(mutterId, vaterId) {
   const m = finde('pflanzen', mutterId), v = finde('pflanzen', vaterId);
   const mc = finde('chargen', m?.chargeId), vc = finde('chargen', v?.chargeId);
   if ([mc?.mutterId, mc?.vaterId].includes(vaterId) || [vc?.mutterId, vc?.vaterId].includes(mutterId)) return 'BX1';
+  // Rückkreuzung auf denselben Elternteil: BX1, BX2, ...
+  const bx = /^BX(\d+)$/.exec(generationVon(mc)) || /^BX(\d+)$/.exec(generationVon(vc));
+  if (bx && ([mc?.mutterId, mc?.vaterId].includes(vaterId) || [vc?.mutterId, vc?.vaterId].includes(mutterId))) return `BX${Number(bx[1]) + 1}`;
   const f = /^F(\d+)$/.exec(generationVon(mc));
   return mc && mc === vc && f ? `F${Number(f[1]) + 1}` : 'F1';
 }
@@ -49,7 +52,7 @@ const klappe = (schluessel, kopf, inhalt) => `<details class="karte" data-merk="
 
 function reiterBestaeubungen() {
   const liste = [...D.bestaeubungen].sort((a, b) => b.datum.localeCompare(a.datum));
-  return klappe('neu-best', '<b>Neue Bestäubung</b>', D.pollen.length ? bestForm({}) : '<p>Lege zuerst unter „Pollen“ eine Pollenprobe an.</p>') +
+  return klappe('neu-best', '<b>Neue Bestäubung</b>', D.pollen.length ? bestForm(bestVorlage || {}) : '<p>Lege zuerst unter „Pollen“ eine Pollenprobe an.</p>') +
     liste.map(x => {
       const po = finde('pollen', x.pollenId);
       const tage = Math.round((Date.parse(x.samenAm || heute()) - Date.parse(x.datum)) / 864e5);
@@ -105,7 +108,8 @@ function reiterVergleich() {
 }
 
 function seiteZucht() {
-  const inhalt = { Sorten:reiterSorten, 'Bestäubungen':reiterBestaeubungen, Pollen:reiterPollen, Saatgut:reiterSaatgut, Stammbaum:reiterBaum, Vergleich:reiterVergleich }[zuchtReiter]();
+  if (zuchtReiter !== 'Bestäubungen') bestVorlage = null;
+  const inhalt = { Sorten:reiterSorten, 'Bestäubungen':reiterBestaeubungen, Pollen:reiterPollen, Saatgut:reiterSaatgut, Selektion:() => reiterSelektion(), Planer:() => reiterPlaner(), Linien:() => reiterLinien(), Stammbaum:reiterBaum, Vergleich:reiterVergleich }[zuchtReiter]();
   return `<h1>Zucht</h1><div class="chips reihe">${REITER.map(r => `<button data-reiter="${r}" class="${r === zuchtReiter ? 'an' : ''}">${r}</button>`).join('')}</div>${inhalt}`;
 }
 
@@ -143,7 +147,7 @@ async function zuchtSpeichern(art, id, w) {
         mutterId: x.mutterId, vaterId, anzahl: x.anzahl, getestet: '', gekeimt: '', notiz: `Bestäubt am ${datumZahl(x.datum)}` });
     }
   });
-  if (ok) offen.delete(art === 'pollen' ? 'neu-pollen' : 'neu-best');
+  if (ok) { offen.delete(art === 'pollen' ? 'neu-pollen' : 'neu-best'); if (art === 'best') bestVorlage = null; }
   return ok;
 }
 async function zuchtKlick(d) {

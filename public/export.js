@@ -40,9 +40,9 @@ const CSVS = {
       return [datumZahl(e.datum), e.zeit, typName(e.typ), p?.name, dg(p), t, t > 0 ? Math.ceil(t / 7) : '', w.hoehe, w.liter, w.runoffEc, w.runoffPh, ...ansatzSpalten(a), ...WERTE.map(([k]) => e.werte[k]), a.grund, e.notiz, w.notiz];
     }))); }],
   pflanzen: ['Pflanzen und Ernte', 'Stammdaten, Gewichte, Bewertungen', () => { const ids = exportPflanzenIds(); return tabelle(
-    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Schrank', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
+    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Geschlecht', 'Selektion', 'Selektionsnote', 'Selektionsnotiz', 'Schrank', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
     D.pflanzen.filter(p => ids.includes(p.id)).sort((a, b) => a.keimdatum.localeCompare(b.keimdatum)).map(p => { const e = p.ernte || {};
-      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, schrankVon(p), e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
+      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, p.geschlecht, p.selektion, selNote(p) === '' ? '' : Math.round(selNote(p) * 10) / 10, p.selektionsnotiz, schrankVon(p), e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
         e.nass > 0 && e.trocken >= 0 && da(e.trocken) ? Math.round((1 - e.trocken / e.nass) * 1000) / 10 : '', e.tage, ...NOTEN.map(([k]) => e[k]), e.notiz]; })); }],
   auswertung: ['Auswertung', 'Ertrag und Kennzahlen je Pflanze', () => { const ids = exportPflanzenIds(); return tabelle(
     ['Pflanze', 'Sorte', 'Durchgang', 'Schrank', 'Keimdatum', 'Erntedatum', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'g pro Tag', 'Liter (Anteil)', 'g pro Liter', 'Max. Höhe cm', ...NOTEN.map(n => n[1]), 'Ø Note'],

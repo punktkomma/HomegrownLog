@@ -1,5 +1,26 @@
 # Änderungen
 
+## 1.7.0
+- Neues Design: Farbverläufe und Glanz auf den Pflanzentafeln, Glas-Navigation (am Handy als schwebende Leiste), weiche Schatten, Leuchten bei Hover und Fokus, feines Punktraster im Hintergrund. Alles folgt den einstellbaren Farben, bei „reduzierte Bewegung“ entfallen die Animationen.
+- Look und Struktur getrennt: `theme.css` enthält die Effekte, `style.css` das Layout.
+- Hanfblatt-Logo als SVG (`logo.svg`) mit Verlauf und Blattadern, auch als Favicon. Neues Startbildschirm-Symbol.
+- README neu geordnet: Funktionen, Schnellstart, Daten, Pi, Update, Git, Projektstruktur.
+
+## 1.6.0
+- Selektion überarbeitet: ein Formular für den ganzen Durchgang mit einem Speichern-Knopf. Neu sind Merkmalsnoten von 1 bis 10 (Vitalität, Struktur, Harz, Aroma, Resistenz), die Note der Pflanze und ihre eigene Inzucht. Reihenfolge nach Name oder Note.
+- Planer: Sortierung der möglichen Väter nach Inzucht, Note oder ausgewogen, Alter des Pollens und der Knopf „Bestäubung daraus anlegen“, der Mutter, Pollen und Bezeichnung vorbelegt.
+- Linien: Keimrate und Geschlechterverhältnis je Saatgut, dazu ein Rückkreuzungs-Rechner (Anteil der Zielsorte und Inzucht von BX1 bis BX6).
+- Datenprüfung kennt Geschlecht, Entscheidung und Selektionsnoten. CSV „Pflanzen und Ernte“ enthält die Selektionsnote.
+- `.gitignore`: `data/` auch verschachtelt, `.DS_Store`, `Thumbs.db`, Editor- und Logdateien ausdrücklich ausgeschlossen.
+
+## 1.5.0
+- Zucht-Werkzeuge, drei neue Reiter unter Zucht:
+  - **Selektion:** Geschlecht (weiblich, männlich, reversiert), Entscheidung (offen, behalten, aussortiert) und Merkmalsnotiz je Pflanze, mit Übersicht pro Durchgang.
+  - **Planer:** Mutter und Vater wählen, dann erscheinen Inzuchtkoeffizient der Nachkommen mit Einstufung, erwartete Generation, gemeinsame Vorfahren und erwartete Genanteile. Dazu eine Liste möglicher Väter, sortiert nach der geringsten Inzucht.
+  - **Linien:** Saatgut mit Generation, Eltern, Inzucht und Genanteilen der Gründersorten.
+- Rückkreuzungen werden jetzt hochgezählt (BX1, BX2, ...), wenn wiederholt auf denselben Elternteil gekreuzt wird.
+- CSV „Pflanzen und Ernte“ enthält Geschlecht und Selektion.
+
 ## 1.4.0
 - Neu: Auswertung unter Verlauf → Auswertung. Kennzahlen über alle Durchgänge: Ertrag gesamt, Ø je Pflanze, beste Pflanze, Rangfolge nach Trockengewicht, Gramm pro Tag, Gramm pro Liter oder Note, dazu Tabellen nach Sorte und Durchgang mit hervorgehobenem Bestwert.
 - Ertrag je Schrank und Watt. Die Leistung des Lichts trägst du unter „Mehr“ → Schränke ein, sonst zählen die Wattwerte aus den Einträgen.

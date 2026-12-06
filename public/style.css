@@ -5,17 +5,17 @@
 
 /* ---------- Grundwerte ---------- */
 :root {
-  --bg:#f4f5f7; --karte:#fff; --text:#12131c; --leise:#5b5f70; --linie:#e0e2e9; --feld:#f7f8fa;
+  --bg:#eceff5; --karte:#fff; --text:#12131c; --leise:#5b5f70; --linie:#dfe2ea; --feld:#f5f6fa;
   --akzent:#4a2fd0; --akzent-text:#fff; --weich:#eeebfd;
   --wasser:#1769aa; --blatt:#08755a; --bernstein:#a85a05; --rose:#c02a60;
   /* Pflanzenfarben: f = Flächen mit weißer Schrift, p = Linien und Balken */
   --f0:#4a2fd0; --f1:#bd470a; --f2:#08755a; --f3:#b4245c; --f4:#1769aa; --f5:#7d6200;
   --p0:var(--f0); --p1:var(--f1); --p2:var(--f2); --p3:var(--f3); --p4:var(--f4); --p5:var(--f5);
-  --r:10px;
+  --r:14px;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark) { :root {
-  --bg:#0e0f16; --karte:#171923; --text:#eceef5; --leise:#9a9eb2; --linie:#2a2d3b; --feld:#11131b;
+  --bg:#0a0b11; --karte:#141622; --text:#eceef5; --leise:#9a9eb2; --linie:#262938; --feld:#0e1018;
   --akzent:#a794ff; --akzent-text:#120d2e; --weich:#272247;
   --wasser:#64b5f0; --blatt:#4fd1a8; --bernstein:#f2a84d; --rose:#f27ba5;
   --p0:#a794ff; --p1:#ff9a62; --p2:#4fd1a8; --p3:#f27ba5; --p4:#64b5f0; --p5:#dcbb45;
@@ -84,7 +84,7 @@ summary h2 { display:inline-block; margin:8px 0; }
 .pflanzenwahl button { border-left:6px solid var(--pf); }
 .pflanzenwahl button.an { background:var(--pf); border-color:var(--pf); color:#fff; }
 .typwahl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
-.typwahl button { padding:10px 2px; font-size:.92rem; overflow-wrap:anywhere; }
+.typwahl button { padding:10px 0; font-size:.88rem; }
 
 /* ---------- Tagebuch ---------- */
 .seitenkopf { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:8px 20px; padding-bottom:14px; margin-bottom:18px; border-bottom:2px solid var(--text); }
@@ -374,3 +374,13 @@ a.knopf { padding:9px 14px; border:1px solid var(--linie); border-radius:8px; ba
 .rang b { font-variant-numeric:tabular-nums; text-align:right; }
 .tagebuchtabelle td.beste { color:var(--akzent); font-weight:700; }
 @media (max-width:600px) { .rang { grid-template-columns:minmax(90px,auto) minmax(40px,1fr) auto; } }
+
+/* ---------- Zuchtplaner ---------- */
+.einstufung { font-weight:600; }
+.einstufung.ok { color:var(--blatt); } .einstufung.mittel { color:var(--bernstein); } .einstufung.hoch { color:var(--rose); }
+.kennzahlen dd:empty { display:none; }
+p.hinweis { border-left:4px solid var(--bernstein); padding:8px 14px; }
+.selkopf { margin-bottom:8px; }
+
+.selkarte { margin-bottom:10px; }
+.selzahlen { grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); }

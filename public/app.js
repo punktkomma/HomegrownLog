@@ -496,6 +496,7 @@ $('#app').addEventListener('click', async ev => {
   if (await datenKlick(b)) return;
   if (fotosKlick(d)) return;
   if (tabelleKlick(d)) return;
+  if (planerKlick(d)) return;
   if (d.stammweg) return stammLoeschen(d.aus, d.stammweg);
   if (d.einblenden) { if (await speichern(() => delete finde('produkte', d.einblenden).archiviert)) zeige(); return; }
   if (form && seite() === 'neu' && (d.pflanze || d.typ || d.text || d.fotoweg || d.vorlage || b.id === 'letztes')) form.geaendert = true;
@@ -549,6 +550,7 @@ $('#app').addEventListener('submit', async ev => {
     });
     if (ok && liste === 'chargen') offen.delete('neu-charge');
   }
+  else if (f.dataset.form === 'selektion') ok = await selektionSpeichern(w);
   else if (f.dataset.form === 'sorte') ok = await sorteSpeichern(id, w);
   else if (f.dataset.form === 'design') ok = await designSpeichern(w);
   else if (f.dataset.form === 'pflanze') ok = await pflanzeSpeichern(id, w);
