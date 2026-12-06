@@ -191,3 +191,25 @@ details:not([open]) > :not(summary) { animation:none; }
 @keyframes meldungaus { to { opacity:0; transform:translate(-50%, 8px) scale(.97); } }
 @media (prefers-reduced-motion: reduce) { #app.wechsel, details > :not(summary), #meldung, #meldung.aus { animation:none !important; } }
 .chips.segment { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .chips.segment button { flex:none; white-space:nowrap; }
+
+/* ---------- Autoflower: Zeitstrahl ---------- */
+.zeitstrahl { margin:4px 0 14px; }
+.zs-zeile { display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:center; margin:8px 0; }
+.zs-titel { font-size:.82rem; font-weight:600; color:var(--leise); }
+.zs-spur { position:relative; display:block; height:16px; border-radius:999px; background:var(--feld); overflow:hidden; box-shadow:inset 0 1px 2px rgb(16 24 40 / .08); }
+.zs-spur i { position:absolute; top:0; bottom:0; transition:width .4s cubic-bezier(.2, .7, .3, 1), left .4s cubic-bezier(.2, .7, .3, 1); }
+.zs-veg { background:linear-gradient(90deg, #4cc38a, #2a9560); }
+.zs-blu { background:linear-gradient(90deg, color-mix(in srgb, var(--f3) 80%, white), var(--f3)); }
+.zs-blu.soll { opacity:.45; }
+.zs-jetzt { position:absolute; top:0; bottom:0; width:3px; border-radius:2px; background:var(--text); transform:translateX(-50%); box-shadow:0 0 0 2px var(--karte); }
+.zs-achse { margin-left:54px; }
+.zs-achse .zs-spur { height:16px; background:none; box-shadow:none; overflow:visible; }
+.zs-achse .zs-spur span { position:absolute; top:0; transform:translateX(-50%); font-size:.74rem; color:var(--leise); font-variant-numeric:tabular-nums; }
+.zs-punkt { display:inline-block; width:10px; height:10px; border-radius:50%; margin:0 6px 0 0; vertical-align:-1px; }
+.zs-punkt.blu { background:var(--f3); }
+.zs-punkt.veg { background:#2a9560; }
+.zs-zahlen { margin-top:10px; }
+.zs-legende { display:flex; flex-wrap:wrap; gap:2px 16px; }
+.zs-kopf { margin-top:0; }
+.haken-zeile { display:flex; align-items:center; gap:10px; font-weight:600; cursor:pointer; }
+.haken-zeile input { width:auto; margin:0; }

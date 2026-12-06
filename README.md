@@ -10,7 +10,7 @@ Privates Anbau- und Zuchttagebuch für Autoflowers. Läuft lokal auf dem PC oder
 | Eintrag | Ansatz mit Rezept und Dosis pro Liter, Nachdosieren, Gießen, Zulauf, Messung, Training, Problem, Wartung, Meilenstein, Notiz, Fotos, Rezeptvorlagen |
 | Verlauf | Diagramme je Durchgang, Durchgangsvergleich, Fotogalerie mit Zeitraffer, Auswertung (Ertrag, g pro Tag, g pro Liter, g pro Watt, Noten) |
 | Pflanzen | Übersicht und Detailseite, Umzüge zwischen Schränken, Ernte mit Nass- und Trockengewicht und Bewertung |
-| Zucht | Sorten, Bestäubungen, Pollenlager, Saatgut, Selektion, Kreuzungsplaner mit Inzuchtkoeffizient, Linien mit Genanteilen, Stammbaum |
+| Zucht | Sorten, Bestäubungen, Pollenlager, Saatgut, Selektion, Kreuzungsplaner mit Inzuchtkoeffizient, Linien mit Genanteilen, Stammbaum, Autoflower-Spaltung |
 | Mehr | Aussehen (Name, Logo, Farben), Produkte, Schränke, Export, Sicherung, Datenprüfung |
 
 ## Schnellstart

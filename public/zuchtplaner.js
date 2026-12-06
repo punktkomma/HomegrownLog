@@ -113,6 +113,45 @@ function einstufung(F) {
   return ['wie eine Selbstung', 'hoch'];
 }
 
+/* ---------- Autoflower als rezessives Merkmal ----------
+   Annahme: ein Gen, „ja“ = aa, „Träger“ = Aa, „nein“ = AA (reinerbig photoperiodisch, solange nichts anderes bekannt ist).
+   Wer als „nein“ markiert ist und Eltern mit Autoflower hat, kann auch Träger sein. Das rechnet die Funktion aus den Eltern aus. */
+function autoGenotyp(id, memo = new Map(), weg = new Set()) {
+  if (memo.has(id)) return memo.get(id);
+  const p = finde('pflanzen', id);
+  if (!p || weg.has(id)) return null;
+  weg.add(id);
+  let r = null, prior = null;
+  const c = finde('chargen', p.chargeId), m = finde('pflanzen', c?.mutterId) ? c.mutterId : '', v = finde('pflanzen', c?.vaterId) ? c.vaterId : '';
+  if (m && v) {
+    const gm = autoGenotyp(m, memo, new Set(weg)), gv = autoGenotyp(v, memo, new Set(weg));
+    if (gm && gv) { const a = gm.aa + gm.Aa / 2, b = gv.aa + gv.Aa / 2; prior = { aa: a * b, Aa: a * (1 - b) + (1 - a) * b, AA: (1 - a) * (1 - b) }; }
+  }
+  const au = autoVon(p);
+  if (au === 'ja') r = { aa: 1, Aa: 0, AA: 0 };
+  else if (au === 'traeger') r = { aa: 0, Aa: 1, AA: 0 };
+  else if (au === 'nein') { const rest = prior ? prior.Aa + prior.AA : 0; r = rest > 0 ? { aa: 0, Aa: prior.Aa / rest, AA: prior.AA / rest } : { aa: 0, Aa: 0, AA: 1 }; }
+  else r = prior;
+  memo.set(id, r);
+  return r;
+}
+// Erwarteter Anteil Autoflower und Träger unter den Nachkommen zweier Pflanzen
+function autoErwartung(mid, vid) {
+  if (knotenTyp(mid) !== 'P' || knotenTyp(vid) !== 'P') return null;
+  const gm = autoGenotyp(mid), gv = autoGenotyp(vid);
+  if (!gm || !gv) return null;
+  const a = gm.aa + gm.Aa / 2, b = gv.aa + gv.Aa / 2;
+  return { auto: a * b, traeger: a * (1 - b) + (1 - a) * b };
+}
+// Passt die gezählte Spaltung zur Erwartung? (Binomial, etwa 95 %)
+function spaltungUrteil(n, k, p) {
+  if (n < 8) return ['zu wenige Pflanzen', 'mittel'];
+  if (p >= .999) return k === n ? ['einheitlich, wie erwartet', 'ok'] : ['spaltet noch', 'hoch'];
+  if (p <= .001) return k === 0 ? ['keine Autos, wie erwartet', 'ok'] : ['Autos trotz Erwartung 0 %', 'hoch'];
+  const sd = Math.sqrt(n * p * (1 - p));
+  return Math.abs(k - n * p) <= 2 * sd ? ['passt zur Erwartung', 'ok'] : ['weicht ab', 'hoch'];
+}
+
 /* ---------- Planer ---------- */
 const pflanzeLabel = p => `${p.name} (${p.durchgang})${p.geschlecht && p.geschlecht !== 'unbekannt' ? ', ' + p.geschlecht : ''}`;
 const knotenOk = id => knotenTyp(id) === 'P' ? !!finde('pflanzen', id) : knotenTyp(id) === 'Z' && !!finde('sorten', id.slice(2));
@@ -153,13 +192,17 @@ function kreuzungsKarte(G, mid, vid) {
   if (m?.selektion === 'aussortiert' || v?.selektion === 'aussortiert') hinweise.push('Eine der Pflanzen ist als aussortiert markiert.');
   if (sorten.length && Fmax - F > .005) hinweise.push(`Die Verwandtschaft kommt über ${esc(sorten.map(knotenName).join(', '))}. Gerechnet ist mit einer anderen Pflanze dieser Sorte (${prozentF(F)}). Nimmst du dieselbe Pflanze oder einen Klon davon, steigt die Inzucht auf ${prozentF(Fmax)}. Wie einheitlich eine Sorte ist, stellst du bei der Sorte ein.`);
   if (F === 0 && !sorten.length && !namen.size) hinweise.push('Es sind keine gemeinsamen Vorfahren erfasst. Trage bei den Sorten Mutter und Vater ein, dann rechnet der Planer mit der echten Abstammung.');
+  const ae = photoAn() ? autoErwartung(mid, vk) : null, pm = m ? autoVon(m) : '', pv = v ? autoVon(v) : '';
+  if ((pm === 'ja' && pv === 'nein') || (pm === 'nein' && pv === 'ja')) hinweise.push('Autoflower × photoperiodisch: Die F1 blüht photoperiodisch, die Pflanzen tragen das Autoflower-Gen aber weiter. Erst in der F2 (F1 untereinander) sind rund 25 % autoflowering. Schneller geht es mit einer Rückkreuzung auf die Autoflower-Seite: Dann sind etwa 50 % autoflowering.');
+  if (ae && ae.auto > 0 && ae.auto < 1 && !hinweise.some(h => h.startsWith('Autoflower ×'))) hinweise.push(`Die Eltern liefern etwa ${prozentF(ae.auto)} Autoflower. Plane mindestens ${Math.ceil(Math.log(.05) / Math.log(1 - ae.auto))} Pflanzen ein, damit mit etwa 95 % Wahrscheinlichkeit mindestens eine Autoflower dabei ist.`);
   const karte = (t, w, k) => `<div><dt>${t}</dt><dd>${w}</dd><span>${k}</span></div>`;
   const genText = gleicheSorte ? 'Geschwisterkreuzung' : mid === vid ? 'Selbstung' : 'Vorschlag';
   return `<dl class="kennzahlen">
       ${karte('Inzucht der Nachkommen', prozentF(F), `<span class="einstufung ${stufe}">${text}</span>`)}
       ${karte('Erwartete Generation', generationKnoten(G, mid, vid), genText)}
       ${karte('Gemeinsame Herkunft', namen.size, esc([...namen].slice(0, 3).join(', ')) || 'keine erfasst')}
-      ${karte('Erwartete Genanteile', '', anteilText(gleicheSorte ? G.anteile(mid) : mischAnteile(G.anteile(mid), G.anteile(vid))))}</dl>
+      ${karte('Erwartete Genanteile', '', anteilText(gleicheSorte ? G.anteile(mid) : mischAnteile(G.anteile(mid), G.anteile(vid))))}
+      ${ae ? karte('Autoflower in den Nachkommen', prozentF(ae.auto), ae.traeger > .005 ? `dazu ${prozentF(ae.traeger)} Träger` : 'ohne Träger') : ''}</dl>
     ${hinweise.map(h => `<p class="karte hinweis">${h}</p>`).join('')}
     ${m && v && mid !== vid && pollenDa(vid) ? `<p><button class="haupt" data-bestm="${esc(mid)}" data-bestv="${esc(vid)}">Bestäubung daraus anlegen</button></p>` : ''}`;
 }
@@ -194,7 +237,7 @@ function tippsZucht() {
       <li>Cannabis ist ein Fremdbefruchter. Enge Inzucht kann Vitalität und Ertrag kosten. Halte sie niedrig, solange du keine Linie festigen willst, und selektiere dabei streng.</li>
       <li>Je mehr Pflanzen du pro Kreuzung auswertest, desto verlässlicher findest du die besten. Mit wenigen Pflanzen entscheidet oft der Zufall.</li>
       <li>Eine Sorte zu festigen dauert viele Generationen mit vielen Pflanzen. Notiere Selektion und Pollen sauber, sonst fehlt später die Abstammung.</li>
-      <li>Autoflower gilt als einfach rezessives Merkmal. Autoflower × photoperiodisch: Die F1 blüht photoperiodisch, in der F2 sind rund 25 % autoflowering. Um das Merkmal zu behalten, kreuze auf die Autoflower-Seite zurück und wähle die Pflanzen mit dem Merkmal.</li>
+      ${photoAn() ? '<li>Autoflower gilt als einfach rezessives Merkmal. Autoflower × photoperiodisch: Die F1 blüht photoperiodisch, in der F2 sind rund 25 % autoflowering. Um das Merkmal zu behalten, kreuze auf die Autoflower-Seite zurück und wähle die Pflanzen mit dem Merkmal.</li>' : '<li>Kreuzt du zwei Autoflower, bleiben die Nachkommen Autoflower. Achte bei der Selektion auf Blütebeginn und Zeit bis zur Ernte: Je einheitlicher die Tage, desto stabiler die Linie.</li>'}
       <li>Feminisierte Samen über viele Generationen vermehren erhöht das Risiko für Zwitter. Prüfe Nachkommen unter Stress und sortiere Auffällige aus.</li></ul>`);
 }
 function reiterPlaner() {
@@ -212,6 +255,14 @@ function reiterPlaner() {
 }
 
 /* ---------- Linien ---------- */
+function autoZelle(ch) {
+  if (!ch || !photoAn()) return '';
+  const ps = D.pflanzen.filter(p => p.chargeId === ch.id && autoVon(p)), k = ps.filter(p => autoVon(p) === 'ja').length, n = ps.length;
+  if (!n) return '';
+  const ae = finde('pflanzen', ch.mutterId) && finde('pflanzen', ch.vaterId) ? autoErwartung(ch.mutterId, ch.vaterId) : null;
+  const u = ae ? spaltungUrteil(n, k, ae.auto) : null;
+  return `${k} von ${n}${ae ? `, erwartet ${prozentF(ae.auto)}` : ''}${u ? `<small class="block"><span class="einstufung ${u[1]}">${u[0]}</span></small>` : ''}`;
+}
 function reiterLinien() {
   if (!D.chargen.length && !D.sorten.length) return '<p class="karte">Noch kein Saatgut. Sobald eine Bestäubung Samen hat oder du Saatgut anlegst, erscheinen hier die Linien.</p>';
   const G = genetik();
@@ -225,10 +276,10 @@ function reiterLinien() {
       tiefe: (kreuzung || viaSorte) ? 1 + Math.max(G.tiefe(m), G.tiefe(v)) : 0,
       a: kreuzung ? mischAnteile(G.anteile(m), G.anteile(v)) : s.id ? G.anteile(knoten) : { [s.name]: 1 }, n: pfl.length, w: pfl.filter(p => p.geschlecht === 'weiblich').length, mn: pfl.filter(p => ['männlich', 'reversiert'].includes(p.geschlecht)).length };
   })).sort((a, b) => a.tiefe - b.tiefe || a.s.name.localeCompare(b.s.name, 'de'));
-  return `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Sorte, Saatgut</th><th>Generation</th><th>Eltern</th><th class="zahl">Inzucht</th><th>Genanteile</th><th class="zahl">Keimrate</th><th>Pflanzen</th></tr></thead><tbody>
+  return `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Sorte, Saatgut</th><th>Generation</th><th>Eltern</th><th class="zahl">Inzucht</th><th>Genanteile</th><th class="zahl">Keimrate</th><th>Pflanzen</th>${photoAn() ? '<th>Autoflower</th>' : ''}</tr></thead><tbody>
     ${zeilen.map(z => `<tr><td><b>${esc(z.s.name)}</b>${z.ch && z.ch.name !== z.s.name ? `<small class="leise block">${esc(z.ch.name)}</small>` : ''}</td><td>${esc(z.s.generation || '') || '<span class="leise">–</span>'}</td>
       <td class="breit">${z.kreuzung ? `${esc(kurz(z.m))} × ${esc(kurz(z.v))}` : '<span class="leise">Gründer, keine Eltern erfasst</span>'}</td>
-      <td class="zahl">${z.F === null ? '' : `<span class="einstufung ${einstufung(z.F)[1]}">${prozentF(z.F)}</span>`}</td><td class="breit">${anteilText(z.a)}</td><td class="zahl">${z.ch && Number(z.ch.getestet) > 0 ? fmt(Number(z.ch.gekeimt || 0) / Number(z.ch.getestet) * 100, 0) + NB + '%' : ''}</td><td>${z.n ? `${z.n}${z.w || z.mn ? ` (${z.w} w, ${z.mn} m)` : ''}` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <td class="zahl">${z.F === null ? '' : `<span class="einstufung ${einstufung(z.F)[1]}">${prozentF(z.F)}</span>`}</td><td class="breit">${anteilText(z.a)}</td><td class="zahl">${z.ch && Number(z.ch.getestet) > 0 ? fmt(Number(z.ch.gekeimt || 0) / Number(z.ch.getestet) * 100, 0) + NB + '%' : ''}</td><td>${z.n ? `${z.n}${z.w || z.mn ? ` (${z.w} w, ${z.mn} m)` : ''}` : ''}</td>${photoAn() ? `<td>${autoZelle(z.ch)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
     <p class="leise">Die Inzucht gilt für die Nachkommen der Kreuzung. Genanteile zeigen, wie viel einer Gründersorte in einer Linie steckt: Eine Rückkreuzung (BX1) auf die Mutterlinie hat zum Beispiel 75 % davon.</p>
     ${bxRechner()}`;
 }
@@ -250,14 +301,17 @@ function reiterSelektion() {
   const G = genetik();
   let ps = D.pflanzen.filter(p => p.durchgang === durchgang).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
   if (selSort === 'note') ps = [...ps].sort((a, b) => (da(planNote(b)) ? planNote(b) : -1) - (da(planNote(a)) ? planNote(a) : -1));
-  const zaehl = (f, w) => ps.filter(p => (p[f] || (f === 'geschlecht' ? 'unbekannt' : 'offen')) === w).length;
+  const zaehl = (f, w) => ps.filter(p => ((f === 'auto' ? autoVon(p) : p[f]) || (f === 'geschlecht' ? 'unbekannt' : f === 'auto' ? '' : 'offen')) === w).length;
   return `<div class="auswkopf"><label>Durchgang<select id="durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
       <label class="wahl"><span>Reihenfolge</span><select id="selsort">${[['name','Name'],['note','Note']].map(([k, l]) => `<option value="${k}" ${k === selSort ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <p class="leise">${ps.length} Pflanzen: ${zaehl('geschlecht', 'weiblich')} weiblich, ${zaehl('geschlecht', 'männlich')} männlich, ${zaehl('geschlecht', 'reversiert')} reversiert, ${zaehl('geschlecht', 'unbekannt')} unbekannt. Entscheidung: ${zaehl('selektion', 'behalten')} behalten, ${zaehl('selektion', 'aussortiert')} aussortiert, ${zaehl('selektion', 'offen')} offen. Merkmale bewertest du von 1 bis 10.</p>
+    <p class="leise">${ps.length} Pflanzen: ${zaehl('geschlecht', 'weiblich')} weiblich, ${zaehl('geschlecht', 'männlich')} männlich, ${zaehl('geschlecht', 'reversiert')} reversiert, ${zaehl('geschlecht', 'unbekannt')} unbekannt. Entscheidung: ${zaehl('selektion', 'behalten')} behalten, ${zaehl('selektion', 'aussortiert')} aussortiert, ${zaehl('selektion', 'offen')} offen. Merkmale bewertest du von 1 bis 10. ${photoAn() ? `Autoflower: ${zaehl('auto', 'ja')} ja, ${zaehl('auto', 'nein')} nein, ${zaehl('auto', 'traeger')} Träger.` : ''}</p>
     <form data-form="selektion">${ps.map(p => { const n = planNote(p), F = G.kin(G.eltern(p.id)[0], G.eltern(p.id)[1]);
       return `<div class="karte selkarte"><div class="selkopf"><b>${esc(p.name)}</b> <span class="leise">${esc([...new Set([finde('sorten', p.sorteId)?.name, finde('chargen', p.chargeId)?.name, p.status].filter(Boolean))].join(', '))}${da(n) ? `, Note ${fmt(n, 1)}` : ''}${G.eltern(p.id).every(Boolean) ? `, Inzucht ${prozentF(F)}` : ''}</span></div>
       <div class="raster"><label>Geschlecht<select name="g_${esc(p.id)}">${GESCHLECHT.map(g => `<option ${g === (p.geschlecht || 'unbekannt') ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
         <label>Entscheidung<select name="e_${esc(p.id)}">${SELEKTION.map(g => `<option ${g === (p.selektion || 'offen') ? 'selected' : ''}>${g}</option>`).join('')}</select></label></div>
+      <div class="raster">${autoAuswahl('a_' + p.id, p)}
+        ${feld('Blütebeginn', `name="b_${esc(p.id)}"`, p.bluete || '', 'date')}
+        <label>Wuchs<select name="w_${esc(p.id)}">${WUCHS.map(([k, l]) => `<option value="${k}" ${k === (p.wuchs || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
       <div class="raster selzahlen">${SELMERKMALE.map(([k, l]) => `<label>${l}<input name="m_${k}_${esc(p.id)}" inputmode="decimal" value="${esc(p.sel?.[k] ?? '')}"></label>`).join('')}</div>
       ${feld('Merkmale und Notiz', `name="n_${esc(p.id)}" placeholder="Harz, Geruch, Wuchsform"`, p.selektionsnotiz || '')}</div>`; }).join('')}
       <div class="leistenfuss"><button class="haupt">Selektion speichern</button></div></form>`;
@@ -271,6 +325,8 @@ async function selektionSpeichern(w) {
   return speichern(() => { for (const id of ids) {
     const p = finde('pflanzen', id), g = w['g_' + id], e = w['e_' + id];
     p.geschlecht = GESCHLECHT.includes(g) ? g : 'unbekannt'; p.selektion = SELEKTION.includes(e) ? e : 'offen'; p.selektionsnotiz = (w['n_' + id] || '').trim();
+    const au = w['a_' + id], wu = w['w_' + id], bl = w['b_' + id];
+    if (('a_' + id) in w) p.auto = AUTOWERTE.some(a => a[0] === au) ? au : ''; p.wuchs = WUCHS.some(a => a[0] === wu) ? wu : ''; p.bluete = /^\d{4}-\d\d-\d\d$/.test(bl || '') ? bl : '';
     p.sel = Object.fromEntries(SELMERKMALE.map(([k]) => [k, zahl(w[`m_${k}_${id}`])]).filter(([, v]) => v !== ''));
   } });
 }

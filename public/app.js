@@ -76,6 +76,12 @@ const optionen = (liste, wert, text, leer = '–') => `<option value="">${leer}<
 const feld = (label, attr, wert, typ = 'text') => `<label>${label}<input ${attr} type="${typ}" value="${esc(wert)}" ${typ === 'text' ? 'autocomplete="off"' : ''}></label>`;
 const zfeld = (label, attr, wert) => `<label>${label}<input ${attr} inputmode="decimal" value="${esc(String(wert ?? '').replace('.', ','))}"></label>`;
 
+function funktionenBlock() {
+  return `<h2>Anbau</h2><form data-form="funktionen" class="karte">
+    <label class="haken-zeile"><input type="checkbox" name="photo" ${photoAn() ? 'checked' : ''}> Photoperiodische Sorten aktivieren</label>
+    <p class="leise">Standard ist Autoflower. Mit dieser Option kannst du Pflanzen als photoperiodisch oder als Träger des Autoflower-Gens markieren. Dann rechnet der Planer auch die Spaltung der Nachkommen.</p>
+    <button class="haupt">Speichern</button></form>`;
+}
 function melde(text) {
   const m = $('#meldung'); m.textContent = text; m.classList.remove('aus'); m.style.display = 'block';
   clearTimeout(melde.t); clearTimeout(melde.u);
@@ -432,7 +438,7 @@ function stammZeile(liste, x) {
   return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
 }
 function seiteStamm() {
-  return '<h1>Mehr</h1>' + designBlock() + Object.entries(STAMM).filter(([k]) => k !== 'chargen').map(([k, [titel]]) =>
+  return '<h1>Mehr</h1>' + funktionenBlock() + designBlock() + Object.entries(STAMM).filter(([k]) => k !== 'chargen').map(([k, [titel]]) =>
     `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h2>${titel}</h2></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('') + seiteExport();
 }
 
@@ -556,6 +562,8 @@ $('#app').addEventListener('submit', async ev => {
   else if (f.dataset.form === 'design') ok = await designSpeichern(w);
   else if (f.dataset.form === 'pflanze') ok = await pflanzeSpeichern(id, w);
   else if (f.dataset.form === 'ernte') ok = await ernteSpeichern(id, w);
+  else if (f.dataset.form === 'auto') ok = await autoSpeichern(id, w);
+  else if (f.dataset.form === 'funktionen') ok = await speichern(() => { D.einstellungen.photo = w.photo === 'on'; });
   delete f.dataset.sendet;
   if (ok) zeige();
 });

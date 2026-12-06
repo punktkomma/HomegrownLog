@@ -13,7 +13,8 @@ function sorteForm(s) {
   return `<form data-form="sorte" data-id="${esc(s.id || '')}">
     <div class="raster">${feld('Name *', 'name="name" required', s.name || '')}${feld('Kürzel', 'name="kuerzel"', s.kuerzel || '')}${feld('Züchter', 'name="zuechter"', s.zuechter || '')}
       ${feld('Mutter', 'name="mutter" list="elternliste"', s.mutter || '')}${feld('Vater', 'name="vater" list="elternliste"', s.vater || '')}${feld('Generation', 'name="generation" placeholder="F1, F2, S1, BX1"', s.generation || '')}
-      <label>Einheitlichkeit<select name="verwandt">${VERWANDT.map(([k, l]) => `<option value="${k}" ${k === (s.verwandt || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <label>Einheitlichkeit<select name="verwandt">${VERWANDT.map(([k, l]) => `<option value="${k}" ${k === (s.verwandt || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${feld('Blüte ab Tag (Soll)', 'name="blueteSoll" inputmode="numeric" placeholder="28"', s.blueteSoll || '')}${feld('Ernte am Tag (Soll)', 'name="ernteSoll" inputmode="numeric" placeholder="77"', s.ernteSoll || '')}</div>
     <p class="leise">Mutter und Vater: Namen aus deiner Sortenliste, damit der Planer die Abstammung kennt. „Einheitlichkeit“ bestimmt, wie eng zwei Pflanzen dieser Sorte verwandt sind. Automatisch richtet sie sich nach der Generation (Standard: wie Geschwister).</p>
     <label>Beschreibung<textarea name="beschreibung" rows="2">${esc(s.beschreibung)}</textarea></label>
     ${bildFeld('bild', 'Sortenbild', s.bild)}
@@ -33,6 +34,7 @@ function reiterSorten() {
 }
 async function sorteSpeichern(id, w) {
   w.name = w.name.trim();
+  for (const k of ['blueteSoll', 'ernteSoll']) { w[k] = String(w[k] || '').trim(); if (w[k] && !(Number(w[k]) > 0 && Number(w[k]) < 400)) { melde('Soll-Tage müssen eine Zahl zwischen 1 und 399 sein.'); return false; } }
   if (!w.name || D.sorten.some(s => s.id !== id && s.name.toLowerCase() === w.name.toLowerCase())) {
     melde(w.name ? 'Eine Sorte mit diesem Namen gibt es schon.' : 'Bitte einen Namen eingeben.');
     return false;

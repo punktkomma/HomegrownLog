@@ -25,6 +25,10 @@ function datenPruefen(d, reparieren = false) {
     const e = p.ernte || {};
     zahlen(e, ['nass','trocken','tage', ...NOTEN.map(n => n[0])], wo);
     if (p.geschlecht && !GESCHLECHT.includes(p.geschlecht)) melden(`${wo}: unbekanntes Geschlecht „${p.geschlecht}“`, true, () => p.geschlecht = 'unbekannt');
+    if (p.auto && !AUTOWERTE.some(a => a[0] === p.auto)) melden(`${wo}: unbekannter Autoflower-Wert „${p.auto}“`, true, () => p.auto = '');
+    if (p.wuchs && !WUCHS.some(a => a[0] === p.wuchs)) melden(`${wo}: unbekannter Wuchs „${p.wuchs}“`, true, () => p.wuchs = '');
+    if (p.bluete && !/^\d{4}-\d\d-\d\d$/.test(p.bluete)) melden(`${wo}: Blütebeginn ist kein gültiges Datum`, true, () => p.bluete = '');
+    else if (p.bluete && p.keimdatum && p.bluete < p.keimdatum) melden(`${wo}: Blütebeginn liegt vor dem Keimdatum`, false);
     if (p.selektion && !SELEKTION.includes(p.selektion)) melden(`${wo}: unbekannte Entscheidung „${p.selektion}“`, true, () => p.selektion = 'offen');
     if (p.sel) { zahlen(p.sel, Object.keys(p.sel), wo); for (const [k, v] of Object.entries(p.sel)) if (da(v) && !(v >= 1 && v <= 10)) melden(`${wo}: Selektionswert „${k}“ liegt nicht zwischen 1 und 10`, false); }
     if (p.status === 'geerntet' && !e.datum) melden(`${wo}: als geerntet markiert, aber ohne Erntedatum`, false);
