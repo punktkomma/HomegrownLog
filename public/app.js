@@ -1,0 +1,569 @@
+'use strict';
+let D;                       // gesamte Daten
+let form = null;             // Eintrag in Bearbeitung
+let filterPflanze = '';
+let fotoZu = '';
+let filterTyp = '';
+let durchgang = '';
+const GRUPPEN = { Dünger:['ansatz','korrektur'], Wasser:['giessen','zulauf'], Messung:['messung'], Pflege:['training','wartung','meilenstein','notiz'], Probleme:['problem'] };
+let VERSION = '';
+const offen = new Set();
+// Wo wird ein Stammdatum noch gebraucht? Verwendete Einträge werden nie stillschweigend entfernt.
+function verwendung(liste, id) {
+  const n = (anzahl, ein, viele) => anzahl ? `${anzahl} ${anzahl === 1 ? ein : viele}` : '';
+  return {
+    sorten: () => [n(D.pflanzen.filter(p => p.sorteId === id).length, 'Pflanze', 'Pflanzen'), n(D.chargen.filter(c => c.sorteId === id).length, 'Saatgutcharge', 'Saatgutchargen'), n(D.bestaeubungen.filter(b => b.sorteId === id).length, 'Bestäubung', 'Bestäubungen')],
+    schraenke: () => [n(D.pflanzen.filter(p => p.umzuege.some(u => u.schrankId === id)).length, 'Pflanze', 'Pflanzen')],
+    produkte: () => [n(D.ereignisse.filter(e => e.ansatz?.posten.some(p => p.produktId === id)).length, 'Eintrag', 'Einträgen'), n(D.rezepte.filter(r => r.posten.some(p => p.produktId === id)).length, 'Vorlage', 'Vorlagen')],
+    rezepte: () => [],
+    chargen: () => [n(D.pflanzen.filter(p => p.chargeId === id).length, 'Pflanze', 'Pflanzen'), n(D.bestaeubungen.filter(b => b.chargeId === id).length, 'Bestäubung', 'Bestäubungen')],
+  }[liste]().filter(Boolean).join(' und ');
+}
+async function stammLoeschen(liste, id) {
+  const x = finde(liste, id), wo = verwendung(liste, id);
+  if (wo && liste === 'produkte') {
+    if (confirm(`„${x.name}“ steckt in ${wo} und kann nicht gelöscht werden. Stattdessen für neue Einträge ausblenden?`) && await speichern(() => finde(liste, id).archiviert = true)) zeige();
+  } else if (wo) alert(`„${x.name}“ wird noch verwendet (${wo}). Ändere zuerst diese Zuordnung.`);
+  else if (confirm(`„${x.name}“ löschen?`) && await speichern(() => D[liste] = D[liste].filter(e => e.id !== id))) zeige();
+}
+function waehleDurchgang() {
+  const alle = [...new Set(neuesteZuerst().map(p => p.durchgang))];
+  if (!alle.includes(durchgang)) durchgang = alle[0] || '';
+  return alle;
+}
+
+const TYPEN = { ansatz:'Ansatz', korrektur:'Korrektur', giessen:'Gießen', zulauf:'Zulauf', messung:'Messung', training:'Training', problem:'Problem', wartung:'Wartung', meilenstein:'Meilenstein', notiz:'Notiz' };
+const MIT_PFLANZE = ['giessen','messung','training','problem'];
+const NOTIZ_VORSCHLAG = {
+  zulauf:['Zulauf geöffnet','Zulauf geschlossen','Ventil geprüft'], giessen:['Bis Runoff'],
+  training:['Getoppt','LST','Entlaubt','FIM'],
+  problem:['Blattspitzen verbrannt','Rostflecken','Zu hell','Schädlinge','Mangelverdacht'],
+  wartung:['Tank gereinigt','Filter gereinigt','pH-Messgerät kalibriert','Lampe verstellt','Umzug'],
+  meilenstein:['Gekeimt','Eingetopft','Vorblüte','Blüte','Spülen begonnen'],
+};
+const WERTE = [['ec','EC'],['ph','pH'],['temp','Temp. °C'],['wtemp','Wassertemp. °C'],['rlf','RLF %'],['dli','DLI'],['watt','Watt']];
+const NOTEN = [['aroma','Aroma'],['wirkung','Wirkung'],['struktur','Struktur'],['resistenz','Resistenz']];
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const zahl = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : ''; };
+const fmt = (n, st = 2) => n === '' || n == null ? '' : Number(n).toLocaleString('de-DE', { maximumFractionDigits: st });
+const NB = '\u00a0'; // geschütztes Leerzeichen: Zahl und Einheit bleiben zusammen
+const datumZahl = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
+const mit = (v, einheit, st) => v === '' || v == null ? '' : `${fmt(v, st)}${NB}${einheit}`;
+const fest = (v, min, max) => v === '' || v == null ? '' : Number(v).toLocaleString('de-DE', { minimumFractionDigits:min, maximumFractionDigits:max });
+const fmtEc = v => fest(v, 1, 2), fmtPh = v => fest(v, 2, 2);
+// Produktnamen sauber setzen, ohne die gespeicherten Daten zu ändern
+const prodName = n => esc(n).replace(/pH-\s*(?=Blüte|Wuchs)/g, 'pH-Minus ').replace(/H2O2/g, 'H<sub>2</sub>O<sub>2</sub>');
+const heute = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const jetzt = () => new Date().toTimeString().slice(0, 5);
+const datumDe = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'2-digit' });
+const finde = (liste, id) => D[liste].find(x => x.id === id);
+const sortiert = () => [...D.ereignisse].sort((a, b) => (b.datum + b.zeit).localeCompare(a.datum + a.zeit));
+const tagVon = (p, datum) => Math.round((Date.parse(datum) - Date.parse(p.keimdatum)) / 864e5) + 1;
+const tagText = (p, datum) => { const t = tagVon(p, datum); return t > 0 ? `D${String(t).padStart(2,'0')} W${String(Math.ceil(t/7)).padStart(2,'0')}` : ''; };
+const schrankVon = p => finde('schraenke', [...p.umzuege].sort((a,b) => a.datum.localeCompare(b.datum)).at(-1)?.schrankId)?.name || '';
+const farbNr = id => Math.max(0, D.pflanzen.findIndex(p => p.id === id)) % 6;
+const aeltestePflanze = ps => [...ps].sort((a, b) => a.keimdatum.localeCompare(b.keimdatum))[0];
+// Bis zu welchem Datum zählt eine Pflanze? Ernte, sonst heute (aktiv), sonst letzter Eintrag.
+const letzterTag = p => p.ernte?.datum || (p.status === 'aktiv' && !p.beispiel ? heute() : sortiert().find(e => e.pflanzenIds.includes(p.id))?.datum);
+const letzteHoehe = p => sortiert().find(e => da(e.proPflanze[p.id]?.hoehe))?.proPflanze[p.id].hoehe;
+const literSumme = liste => liste.reduce((s, e) => s + (e.ansatz?.liter || 0), 0);
+// true, wenn etwas eingegeben wurde, das keine Zahl ist (würde sonst still verworfen)
+const keineZahl = v => String(v ?? '').trim() !== '' && !/^\s*-?\d+([.,]\d+)?\s*$/.test(String(v));
+const optionen = (liste, wert, text, leer = '–') => `<option value="">${leer}</option>` + liste.map(x => `<option value="${esc(x.id)}" ${x.id === wert ? 'selected' : ''}>${esc(text(x))}</option>`).join('');
+const feld = (label, attr, wert, typ = 'text') => `<label>${label}<input ${attr} type="${typ}" value="${esc(wert)}" ${typ === 'text' ? 'autocomplete="off"' : ''}></label>`;
+const zfeld = (label, attr, wert) => `<label>${label}<input ${attr} inputmode="decimal" value="${esc(String(wert ?? '').replace('.', ','))}"></label>`;
+
+function melde(text) {
+  const m = $('#meldung'); m.textContent = text; m.style.display = 'block';
+  clearTimeout(melde.t); melde.t = setTimeout(() => m.style.display = 'none', 4000);
+}
+
+async function laden() {
+  const r = await fetch('/api/daten');
+  if (!r.ok) throw new Error('Laden fehlgeschlagen');
+  D = ergaenzen(await r.json());
+  if (!VERSION) VERSION = await fetch('/api/version').then(v => v.json()).then(v => v.version).catch(() => '');
+}
+function ergaenzen(d) {
+  for (const e of d.ereignisse) { e.werte ||= {}; e.proPflanze ||= {}; e.fotos ||= []; e.pflanzenIds ||= []; }
+  for (const p of d.pflanzen) { p.umzuege ||= []; p.ernte ||= {}; }
+  d.rezepte ||= []; d.pollen ||= []; d.bestaeubungen ||= []; d.aufgaben ||= []; d.regeln ||= []; d.einstellungen ||= {};
+  if (d.einstellungen.name === 'HomegrownData') delete d.einstellungen.name; // alter Standardname
+  // „Fill“ gibt es nicht mehr: als Zulauf-Eintrag weiterführen
+  for (const e of d.ereignisse) if (e.typ === 'fill') { e.typ = 'zulauf'; e.notiz = ['Fill', e.notiz].filter(Boolean).join(': '); }
+  for (const r of d.regeln) if (r.ausloeser === 'fill') r.ausloeser = 'tank';
+  // Generation steht nur noch bei der Sorte, nicht zusätzlich beim Saatgut
+  for (const c of d.chargen) {
+    const s = d.sorten.find(x => x.id === c.sorteId);
+    if (s && c.generation) { s.generation ||= c.generation; delete c.generation; }
+  }
+  return d;
+}
+
+// Änderung anwenden und speichern. Bei Fehler wird der Serverstand neu geladen.
+// Speichervorgänge laufen nacheinander, sonst meldet der Server beim schnellen Tippen einen falschen Konflikt.
+let speicherKette = Promise.resolve();
+function speichern(aenderung) {
+  const lauf = speicherKette.then(() => speichernJetzt(aenderung));
+  speicherKette = lauf.catch(() => {});
+  return lauf;
+}
+async function speichernJetzt(aenderung) {
+  try {
+    aenderung();
+    const r = await fetch('/api/daten', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(D) });
+    if (r.status === 409) { await laden(); melde('Auf einem anderen Gerät geändert. Neu geladen, bitte nochmal speichern.'); return false; }
+    if (!r.ok) throw new Error();
+    D.rev = (await r.json()).rev;
+    melde('Gespeichert');
+    return true;
+  } catch {
+    await laden().catch(() => {});
+    melde('Nicht gespeichert. Läuft der Server?');
+    return false;
+  }
+}
+
+/* ---------- Eintrag ---------- */
+function leeresFormular() {
+  return { id:'', datum:heute(), zeit:jetzt(), typ:'ansatz', pflanzenIds: D.pflanzen.filter(p => p.status === 'aktiv').map(p => p.id),
+    notiz:'', werte:{}, proPflanze:{}, fotos:[], ansatz:{ liter:'', ec:'', ph:'', ecWasser:'', grund:'', posten:[] } };
+}
+const postenVon = id => form.ansatz.posten.find(p => p.produktId === id) || {};
+
+function seiteNeu() {
+  // Ein unberührtes Formular bekommt immer aktuelles Datum, Uhrzeit und Pflanzen
+  if (!form || (!form.id && !form.geaendert)) form = leeresFormular();
+  const mitMix = form.typ === 'ansatz' || form.typ === 'korrektur';
+  const mitProPflanze = MIT_PFLANZE.includes(form.typ);
+  const pflanzen = D.pflanzen.filter(p => p.status === 'aktiv' || form.pflanzenIds.includes(p.id));
+  return `
+  <h1>${form.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h1>
+  <div class="raster">${feld('Datum', 'data-f="datum"', form.datum, 'date')}${feld('Uhrzeit', 'data-f="zeit"', form.zeit, 'time')}</div>
+  <div class="chips pflanzenwahl">${pflanzen.map(p => `<button style="--pf:var(--f${farbNr(p.id)})" data-pflanze="${esc(p.id)}" class="${form.pflanzenIds.includes(p.id) ? 'an' : ''}">${esc(p.name)} <small>${tagText(p, form.datum).replace(' ', ', ')}</small></button>`).join('') || '<span class="leise">Keine aktive Pflanze. Lege unter „Pflanzen“ eine an.</span>'}</div>
+  <div class="chips typwahl">${Object.entries(TYPEN).map(([k, v]) => `<button data-typ="${k}" class="${form.typ === k ? 'an' : ''}">${v}</button>`).join('')}</div>
+  ${mitMix ? `<div class="karte">
+    <div class="raster">${zfeld(form.typ === 'ansatz' ? 'Liter *' : 'Zugegebene Liter', 'data-a="liter" id="liter"', form.ansatz.liter)}
+      ${form.typ === 'ansatz' ? '<label>&nbsp;<button id="letztes">Letztes Rezept</button></label>' : ''}</div>
+    ${form.typ === 'ansatz' && D.rezepte.length ? `<div class="chips reihe vorlagen">${D.rezepte.map(r => `<button data-vorlage="${esc(r.id)}">${esc(r.name)} <small>${fmt(r.liter)}${NB}L</small></button>`).join('')}</div>` : ''}
+    ${produktGruppen().map(([titel, liste]) => { const zeilen = liste.map(pr => `<div class="posten">
+      <span>${prodName(pr.name)}</span>
+      <input inputmode="decimal" aria-label="${esc(pr.name)} Menge" data-menge="${esc(pr.id)}" value="${esc(String(postenVon(pr.id).menge ?? '').replace('.', ','))}">
+      <span class="leise">${esc(pr.einheit)}</span>
+      <span class="leise" data-proliter="${esc(pr.id)}"></span>
+      ${pr.prozent ? `<input class="prozent" inputmode="decimal" aria-label="${esc(pr.name)} Prozent" data-prozent="${esc(pr.id)}" value="${esc(postenVon(pr.id).prozent ?? letzteProzent(pr.id))}"><span class="leise">%</span>` : ''}
+    </div>`).join('');
+      return titel ? `<details class="weitere" data-merk="weitere" ${offen.has('weitere') ? 'open' : ''}><summary>${titel} (${liste.length})</summary>${zeilen}</details>` : zeilen; }).join('')}
+    <div class="raster">${zfeld('EC', 'data-a="ec"', form.ansatz.ec)}${zfeld('pH', 'data-a="ph"', form.ansatz.ph)}${zfeld('Ausgangs-EC (Wasser)', 'data-a="ecWasser"', form.ansatz.ecWasser)}</div>
+    ${feld('Warum geändert?', 'data-a="grund"', form.ansatz.grund)}
+    ${form.typ === 'ansatz' ? `<details class="vorlage" data-merk="vorlage" ${offen.has('vorlage') ? 'open' : ''}><summary>Als Vorlage speichern</summary>
+      <div class="raster">${feld('Name der Vorlage', 'id="vorlagenname" maxlength="40" placeholder="z. B. Blüte Woche 4"', '')}<label>&nbsp;<button id="alsvorlage">Vorlage speichern</button></label></div></details>` : ''}
+  </div>` : ''}
+  ${mitProPflanze ? pflanzen.filter(p => form.pflanzenIds.includes(p.id)).map(p => { const w = form.proPflanze[p.id] || {}; const a = k => `data-pp="${esc(p.id)}" data-k="${k}"`;
+    return `<div class="karte"><strong>${esc(p.name)}</strong><div class="raster">
+      ${form.typ === 'giessen' ? zfeld('Liter', a('liter'), w.liter) + zfeld('Runoff EC', a('runoffEc'), w.runoffEc) + zfeld('Runoff pH', a('runoffPh'), w.runoffPh) : form.typ === 'problem' ? '' : zfeld('Höhe cm', a('hoehe'), w.hoehe)}
+    </div>${feld('Notiz zu dieser Pflanze', a('notiz'), w.notiz || '')}</div>`; }).join('') : ''}
+  <details class="karte" ${form.typ === 'messung' ? 'open' : ''}><summary>Tank, Klima, Licht</summary>
+    <div class="raster">${WERTE.map(([k, l]) => zfeld(l, `data-w="${k}"`, form.werte[k])).join('')}</div></details>
+  <div class="karte">
+    ${(NOTIZ_VORSCHLAG[form.typ] || []).map(t => `<button data-text="${t}">${t}</button> `).join('')}
+    <label>Notiz<textarea data-f="notiz" rows="3">${esc(form.notiz)}</textarea></label>
+    <label>Fotos<input type="file" id="foto" accept="image/*" multiple></label>
+    <label>Neue Fotos gehören zu<select id="fotopflanze">${optionen(pflanzen, fotoZu, p => p.name, 'alle / Übersicht')}</select></label>
+    <div class="fotos">${form.fotos.map((f, i) => `<span><img src="/fotos/${esc(f.datei)}" alt="Foto"><br><button data-fotoweg="${i}">Entfernen</button></span>`).join('')}</div>
+  </div>
+  ${form.id ? '' : `<details class="karte" data-merk="wieder" ${offen.has('wieder') || form.wieder?.text ? 'open' : ''}><summary>Später nochmal prüfen</summary><div class="raster" style="margin-top:12px">
+    ${feld('Was beobachten?', 'data-wv="text"', form.wieder?.text || '')}${feld('In wie vielen Tagen?', 'data-wv="tage" min="0" step="1"', form.wieder?.tage ?? 2, 'number')}</div></details>`}
+  <div class="leistenfuss"><button class="haupt" id="sichern">Eintrag speichern</button><button id="abbrechen">${form.id ? 'Abbrechen' : 'Leeren'}</button></div>`;
+}
+
+// Zutaten des letzten Ansatzes (und bereits ausgefüllte) zuerst, der Rest eingeklappt
+function produktGruppen() {
+  const letzter = sortiert().find(e => e.typ === 'ansatz');
+  const ids = new Set([...(letzter?.ansatz.posten || []), ...form.ansatz.posten].map(p => p.produktId));
+  const drin = new Set(form.ansatz.posten.map(p => p.produktId));
+  const sichtbar = D.produkte.filter(p => !p.archiviert || drin.has(p.id));
+  const oben = sichtbar.filter(p => ids.has(p.id)), unten = sichtbar.filter(p => !ids.has(p.id));
+  return oben.length ? [['', oben], ...(unten.length ? [['Weitere Produkte', unten]] : [])] : [['', unten]];
+}
+function letzteProzent(produktId) {
+  for (const e of sortiert()) { const p = e.ansatz?.posten.find(x => x.produktId === produktId); if (p?.prozent) return p.prozent; }
+  return '';
+}
+function proLiterZeigen() {
+  const l = zahl(form.ansatz.liter);
+  document.querySelectorAll('[data-proliter]').forEach(el => {
+    const m = zahl(postenVon(el.dataset.proliter).menge);
+    const einheit = finde('produkte', el.dataset.proliter).einheit;
+    el.textContent = l && m !== '' ? mit(m / l, einheit + '/L', 3) : '';
+  });
+}
+// Rezept auf die eingegebenen Liter umrechnen (Letztes Rezept und Vorlagen)
+function rezeptAnwenden(quelle, text) {
+  if (!(quelle.liter > 0)) return melde('Das Rezept hat keine Literangabe.');
+  const liter = zahl(form.ansatz.liter) || quelle.liter, f = liter / quelle.liter;
+  form.ansatz.liter = liter;
+  form.ansatz.posten = quelle.posten.filter(p => !finde('produkte', p.produktId)?.archiviert).map(p => ({ ...p, menge: Math.round(p.menge * f * 1000) / 1000 }));
+  zeige(); melde(`${text}, auf ${fmt(liter)} L umgerechnet. EC und pH neu messen.`);
+}
+async function vorlageSpeichern() {
+  const name = ($('#vorlagenname').value || '').trim(), liter = zahl(form.ansatz.liter);
+  const roh = form.ansatz.posten.filter(p => String(p.menge ?? '').trim() !== '');
+  if (!name) return melde('Bitte der Vorlage einen Namen geben.');
+  if (!(liter > 0) || !roh.length) return melde('Erst Liter und Mengen eintragen.');
+  const falsch = roh.flatMap(p => [p.menge, p.prozent]).find(keineZahl);
+  if (falsch !== undefined) return melde(`„${falsch}“ ist keine Zahl. Bitte korrigieren.`);
+  const posten = roh.map(p => ({ produktId: p.produktId, menge: zahl(p.menge), ...(finde('produkte', p.produktId)?.prozent && zahl(p.prozent) !== '' ? { prozent: zahl(p.prozent) } : {}) })).filter(p => p.menge > 0);
+  if (!posten.length) return melde('Erst Liter und Mengen eintragen.');
+  const vorhanden = D.rezepte.find(r => r.name.toLowerCase() === name.toLowerCase());
+  if (vorhanden && !confirm(`Vorlage „${vorhanden.name}“ überschreiben?`)) return;
+  const ok = await speichern(() => { if (vorhanden) Object.assign(vorhanden, { liter, posten }); else D.rezepte.push({ id: neueId(), name, liter, posten }); });
+  if (ok) { offen.delete('vorlage'); zeige(); }
+}
+function setzePosten(produktId, key, wert) {
+  let p = form.ansatz.posten.find(x => x.produktId === produktId);
+  if (!p) form.ansatz.posten.push(p = { produktId, menge:'' });
+  p[key] = wert;
+}
+
+async function fotoHochladen(file, png = false) {
+  const bild = await createImageBitmap(file, { imageOrientation:'from-image' });
+  const f = Math.min(1, (png ? 400 : 1600) / Math.max(bild.width, bild.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+  c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height); // entfernt auch GPS-Metadaten
+  const blob = await new Promise(ok => c.toBlob(ok, png ? 'image/png' : 'image/jpeg', 0.85));
+  const r = await fetch('/api/fotos', { method:'POST', headers:{'Content-Type': blob.type}, body: blob });
+  if (!r.ok) throw new Error();
+  return (await r.json()).datei;
+}
+
+async function eintragSpeichern() {
+  const mitMix = form.typ === 'ansatz' || form.typ === 'korrektur';
+  if (!form.datum) return melde('Datum fehlt.');
+  if (form.typ === 'ansatz' && !(zahl(form.ansatz.liter) > 0)) return melde('Beim Ansatz fehlen die Liter.');
+  if (!form.pflanzenIds.length) return melde('Keine Pflanze ausgewählt.');
+  const zahlenfelder = [...Object.values(form.werte),
+    ...(mitMix ? [form.ansatz.liter, form.ansatz.ec, form.ansatz.ph, form.ansatz.ecWasser, ...form.ansatz.posten.flatMap(p => [p.menge, p.prozent])] : []),
+    ...Object.values(form.proPflanze).flatMap(w => [w.liter, w.hoehe, w.runoffEc, w.runoffPh])];
+  const falsch = zahlenfelder.find(keineZahl);
+  if (falsch !== undefined) return melde(`„${falsch}“ ist keine Zahl. Bitte korrigieren.`);
+  const e = structuredClone(form);
+  e.id ||= neueId();
+  for (const k in e.werte) e.werte[k] = zahl(e.werte[k]);
+  if (mitMix) {
+    for (const k of ['liter','ec','ph','ecWasser']) e.ansatz[k] = zahl(e.ansatz[k]);
+    e.ansatz.posten = e.ansatz.posten.map(p => ({ ...p, menge: zahl(p.menge), ...(finde('produkte', p.produktId)?.prozent ? { prozent: zahl(p.prozent ?? letzteProzent(p.produktId)) } : {}) })).filter(p => p.menge !== '' && p.menge !== 0);
+  } else delete e.ansatz;
+  const pp = {};
+  if (MIT_PFLANZE.includes(e.typ)) for (const id of e.pflanzenIds) if (e.proPflanze[id]) {
+    pp[id] = { ...e.proPflanze[id] };
+    for (const k of ['liter','hoehe','runoffEc','runoffPh']) if (k in pp[id]) pp[id][k] = zahl(pp[id][k]);
+  }
+  e.proPflanze = pp;
+  const wieder = e.wieder;
+  delete e.wieder;
+  delete e.geaendert;
+  const ok = await speichern(() => {
+    if (wieder?.text.trim()) D.aufgaben.push({ id: neueId(), text: wieder.text.trim(), pflanzeId: e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '',
+      faellig: plusTage(e.datum, Math.max(0, Math.round(Number(wieder.tage) || 0))), alle: 0, erledigtAm: '' });
+    const i = D.ereignisse.findIndex(x => x.id === e.id);
+    if (i < 0) D.ereignisse.push(e); else D.ereignisse[i] = e;
+  });
+  if (ok) { form = null; fotoZu = ''; location.hash = 'tagebuch'; }
+}
+
+/* ---------- Tagebuch ---------- */
+const da = v => v !== undefined && v !== '' && v !== null;
+const pille = (label, v, einheit = '') => da(v) ? `<span class="wert">${label} <b>${/EC$/.test(label) ? fmtEc(v) : /pH$/.test(label) ? fmtPh(v) : fmt(v)}</b>${einheit ? NB + einheit : ''}</span>` : '';
+
+function eintragKarte(e, bezug) {
+  const d = new Date(e.datum + 'T12:00'), a = e.ansatz;
+  const ps = e.pflanzenIds.map(id => finde('pflanzen', id)).filter(Boolean);
+  const pp = Object.entries(e.proPflanze).filter(([id]) => !filterPflanze || id === filterPflanze);
+  const name = id => esc(finde('pflanzen', id)?.name || '?');
+  const EINHEIT = { temp:['Temperatur','°C'], wtemp:['Wassertemp.','°C'], rlf:['Luftfeuchte','%'], watt:['Leistung','W'] };
+  const werte = (a ? pille('EC', a.ec) + pille('pH', a.ph) + pille('Wasser-EC', a.ecWasser) : '') + WERTE.map(([k, l]) => pille(a && (k === 'ec' || k === 'ph') ? 'Tank-' + l : EINHEIT[k]?.[0] || l, e.werte[k], EINHEIT[k]?.[1])).join('');
+  const hoehen = pp.filter(([, w]) => da(w.hoehe));
+  const max = Math.max(1, ...hoehen.map(([, w]) => w.hoehe));
+  const zeilen = pp.map(([id, w]) => {
+    const t = [mit(w.liter, 'L'), da(w.runoffEc) ? `Runoff-EC ${fmtEc(w.runoffEc)}` : '', da(w.runoffPh) ? `Runoff-pH ${fmtPh(w.runoffPh)}` : '', esc(w.notiz)].filter(Boolean);
+    return t.length ? `<div class="notiz"><b>${name(id)}</b> ${t.join(', ')}</div>` : '';
+  }).join('');
+  const rezept = a ? `<table>${a.posten.map(p => { const pr = finde('produkte', p.produktId);
+    return `<tr><td>${prodName(pr?.name || '?')}${p.prozent ? ` (${mit(p.prozent, '%')})` : ''}</td><td>${mit(p.menge, esc(pr?.einheit), 3)}</td><td class="leise">${a.liter ? mit(p.menge / a.liter, esc(pr?.einheit) + '/L', 3) : ''}</td></tr>`; }).join('')}</table>` : '';
+  const fotos = e.fotos.filter(f => !filterPflanze || !f.pflanzeId || f.pflanzeId === filterPflanze);
+  return `<article class="t-${esc(e.typ)}">
+    <div class="datum"><small>${d.toLocaleDateString('de-DE', { weekday:'short' })}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('de-DE', { month:'short' })}</small>${bezug ? `<small>D${tagVon(bezug, e.datum)}</small>` : ''}</div>
+    <div class="inhalt">
+      <div class="zeile"><span class="titel">${TYPEN[e.typ] || esc(e.typ)}${a && da(a.liter) ? ' ' + mit(a.liter, 'L') : ''}</span><span class="werte">${werte}</span></div>
+      ${ps.length && ps.length < D.pflanzen.filter(p => p.durchgang === ps[0].durchgang).length ? `<div class="leise">nur ${ps.map(p => esc(p.name)).join(', ')}</div>` : ''}
+      ${hoehen.length ? `<div class="balken">${hoehen.map(([id, w]) => `<span>${name(id)}</span><span><i style="background:${farbeVon(id)};width:${Math.max(0, w.hoehe / max * 100)}%"></i></span><b>${mit(w.hoehe, 'cm')}</b>`).join('')}</div>` : ''}
+      ${zeilen}
+      ${a?.posten.length ? `<div class="zutaten">${a.posten.map(p => `<span>${prodName(finde('produkte', p.produktId)?.name.replace(/ \(.*\)/, '') || '?')} <b>${mit(p.menge, esc(finde('produkte', p.produktId)?.einheit), 3)}</b></span>`).join('')}</div>` : ''}
+      ${a?.grund ? `<p class="notiz">Warum: ${esc(a.grund)}</p>` : ''}
+      ${e.notiz ? `<p class="notiz">${esc(e.notiz)}</p>` : ''}
+      ${fotos.length ? `<div class="fotos">${fotos.map(f => `<a href="/fotos/${esc(f.datei)}" target="_blank"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt="Foto"><small>${esc(finde('pflanzen', f.pflanzeId)?.name || 'Übersicht')}</small></a>`).join('')}</div>` : ''}
+      <details data-merk="${esc(e.id)}" ${offen.has(e.id) ? 'open' : ''}><summary>${a ? 'Dosis pro Liter, bearbeiten' : 'Bearbeiten'}</summary>${rezept}
+        <div class="aktionen"><button data-bearbeiten="${esc(e.id)}">Bearbeiten</button><button data-loeschen="${esc(e.id)}">Löschen</button></div></details>
+    </div></article>`;
+}
+
+// Jede Pflanze behält ihre Farbe in Übersicht, Einträgen und Diagrammen
+const farbeVon = id => `var(--p${farbNr(id)})`;
+
+function standKarte(p, ereignisse) {
+  const h = ereignisse.filter(e => da(e.proPflanze[p.id]?.hoehe)).map(e => e.proPflanze[p.id].hoehe).reverse();
+  const bis = letzterTag(p);
+  const max = Math.max(...h, 1);
+  const pts = h.map((v, i) => `${(h.length > 1 ? i / (h.length - 1) : 1) * 100},${40 - v / max * 36}`).join(' ');
+  const flaeche = h.length > 1 ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline vector-effect="non-scaling-stroke" points="${pts}"/></svg>` : '';
+  const zuwachs = h.length > 1 ? h.at(-1) - h.at(-2) : 0;
+  return `<button data-filter="${esc(p.id)}" style="--pf:var(--f${farbNr(p.id)})" class="${filterPflanze === p.id ? 'an' : filterPflanze ? 'blass' : ''}" aria-pressed="${filterPflanze === p.id}">
+    <span class="kopf"><b>${esc(p.name)}</b>${bis && tagVon(p, bis) > 0 ? `<span class="tag">Tag${NB}${tagVon(p, bis)}</span>` : ''}</span>
+    <span class="hoehe">${h.length ? `${fmt(h.at(-1))}<small>${NB}cm</small>` : '–'}</span>
+    <span class="meta">${zuwachs > 0 ? `+${mit(zuwachs, 'cm')} seit letzter Messung` : esc(p.status)}</span>${flaeche}</button>`;
+}
+
+// Kennzahlen des letzten Ansatzes mit Veränderung zum vorherigen
+function kennzahlen(ereignisse) {
+  const [neu, alt] = ereignisse.filter(e => e.typ === 'ansatz');
+  if (!neu) return '';
+  const feldK = (titel, k, format, einheit = '') => {
+    const v = neu.ansatz[k], v0 = alt?.ansatz[k];
+    const diff = da(v) && da(v0) ? Math.round((v - v0) * 100) / 100 : null;
+    return `<div><dt>${titel}</dt><dd>${da(v) ? format(v) : '–'}<small>${einheit}</small></dd><span>${diff === null ? '' : diff === 0 ? 'unverändert' : `${diff > 0 ? '+' : '−'}${format(Math.abs(diff))}${einheit} zum vorigen`}</span></div>`;
+  };
+  const tage = -abstand(neu.datum);
+  return `<dl class="kennzahlen">${feldK('EC', 'ec', fmtEc)}${feldK('pH', 'ph', fmtPh)}${feldK('Ansatz', 'liter', fmt, NB + 'L')}
+    <div><dt>Letzter Ansatz</dt><dd>${tage}<small>${NB}${tage === 1 ? 'Tag' : 'Tage'}</small></dd><span>am ${datumZahl(neu.datum)}</span></div></dl>`;
+}
+
+function seiteTagebuch() {
+  const alle = waehleDurchgang();
+  const ps = D.pflanzen.filter(p => p.durchgang === durchgang);
+  if (!ps.some(p => p.id === filterPflanze)) filterPflanze = '';
+  const ids = ps.map(p => p.id);
+  const imDurchgang = sortiert().filter(e => e.pflanzenIds.some(id => ids.includes(id)));
+  const liste = imDurchgang.filter(e => (!filterPflanze || e.pflanzenIds.includes(filterPflanze)) && (!filterTyp || GRUPPEN[filterTyp].includes(e.typ)));
+  // Wochen zählen ab dem Keimdatum der gewählten bzw. ältesten Pflanze
+  const bezug = finde('pflanzen', filterPflanze) || aeltestePflanze(ps);
+  const wochen = new Map();
+  for (const e of liste) { const w = Math.ceil(tagVon(bezug, e.datum) / 7); if (!wochen.has(w)) wochen.set(w, []); wochen.get(w).push(e); }
+  const spanne = (l, k) => { const v = l.map(e => e.ansatz?.[k]).filter(da); if (!v.length) return ''; const f = k === 'ec' ? fmtEc : fmtPh; const [x, y] = [Math.min(...v), Math.max(...v)]; return `<span class="wert">${k === 'ec' ? 'EC' : 'pH'} <b>${f(x)}${x === y ? '' : '–' + f(y)}</b></span>`; };
+  const maxL = Math.max(1, ...[...wochen.values()].map(literSumme));
+  const leiste = [...wochen].map(([w, l]) => `<button data-woche="${w}" aria-label="Zu Woche ${w} springen"><b>W${w}</b><span class="spur"><i style="width:${literSumme(l) / maxL * 100}%"></i></span><span>${literSumme(l) ? mit(literSumme(l), 'L', 0) : '–'}</span></button>`).join('');
+  return `<header class="seitenkopf"><h1>Tagebuch</h1>
+      ${alle.length > 1 ? `<label class="wahl"><span>Durchgang</span><select id="durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>` : `<p>${esc(durchgang)}</p>`}</header>
+    <div class="tb ${tagebuchAnsicht === 'tabelle' ? 'breit' : ''}">
+      <div class="tb-kopf"><div class="stand">${ps.map(p => standKarte(p, imDurchgang)).join('')}</div>${kennzahlen(imDurchgang)}</div>
+      <aside>${aufgabenBlock()}
+        ${leiste ? `<section class="karte"><h2>Angesetzte Liter pro Woche</h2><div class="wochen">${leiste}</div></section>` : ''}</aside>
+      <div class="tb-liste">
+        <div class="tbleiste"><div class="chips reihe segment">${['', ...Object.keys(GRUPPEN)].map(g => `<button data-gruppe="${g}" class="${filterTyp === g ? 'an' : ''}">${g || 'Alles'}</button>`).join('')}</div>
+          <div class="chips segment ansicht">${[['karten','Karten'],['tabelle','Tabelle']].map(([k, l]) => `<button data-ansicht="${k}" class="${tagebuchAnsicht === k ? 'an' : ''}" aria-pressed="${tagebuchAnsicht === k}">${l}</button>`).join('')}</div></div>
+        ${tagebuchAnsicht === 'tabelle' ? tagebuchTabelle(liste, bezug, ps) : [...wochen].map(([w, l]) => `<div class="wochenkopf" id="w${w}"><h2>Woche ${w}</h2><span class="werte">${l.filter(e => e.typ === 'ansatz').length > 1 ? pille('Ansatz', literSumme(l), 'L') + spanne(l, 'ec') + spanne(l, 'ph') : ''}</span></div><div class="gruppe">${l.map(e => eintragKarte(e, bezug)).join('')}</div>`).join('') || '<p class="karte">Keine Einträge für diese Auswahl. Lege den ersten über „Eintrag“ an.</p>'}
+      </div>
+    </div>`;
+}
+
+/* ---------- Diagramme ---------- */
+function diagramm(titel, reihen) {
+  reihen = reihen.filter(r => r.punkte.length);
+  if (!reihen.length) return `<div class="karte chart"><strong>${titel}</strong><p class="leise">Keine Daten.</p></div>`;
+  const farben = ['var(--wasser)', 'var(--leise)', 'var(--rose)', 'var(--bernstein)', 'var(--blatt)'];
+  const alle = reihen.flatMap(r => r.punkte);
+  const xs = alle.map(p => p[0]), ys = alle.map(p => p[1]);
+  let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  if (x0 === x1) x1++;
+  const rand = (y1 - y0) * .1 || 1; y0 -= rand; y1 += rand;
+  const X = x => 56 + (x - x0) / (x1 - x0) * 532, Y = y => 190 - (y - y0) / (y1 - y0) * 175;
+  const gitter = [0, .5, 1].map(f => { const y = y0 + (y1 - y0) * f; return `<line x1="56" x2="588" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--linie)"/><text x="0" y="${Y(y) + 4}">${fmt(y, 1)}</text>`; }).join('');
+  const linien = reihen.map((r, i) => {
+    const c = r.farbe || farben[i % farben.length], pts = [...r.punkte].sort((a, b) => a[0] - b[0]);
+    const flaeche = reihen.length === 1 && pts.length > 1 ? `<polygon fill="${c}" opacity=".12" points="${X(pts[0][0])},190 ${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')} ${X(pts.at(-1)[0])},190"/>` : '';
+    return flaeche + `<polyline stroke-linejoin="round" fill="none" stroke="${c}" stroke-width="3" points="${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')}"/>` +
+      pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${c}"><title>${esc(r.name)} Tag ${p[0]}: ${fmt(p[1])}</title></circle>`).join('');
+  }).join('');
+  return `<div class="karte chart"><strong>${titel}</strong><svg viewBox="0 0 600 220" role="img" aria-label="${titel}">${gitter}${linien}
+    <text x="56" y="212">Tag ${x0}</text><text x="588" y="212" text-anchor="end">Tag ${x1}</text></svg>
+    <div class="leise">${reihen.map((r, i) => `<span class="legende"><i style="background:${r.farbe || farben[i % farben.length]}"></i>${esc(r.name)} <b>${fmt([...r.punkte].sort((a, b) => a[0] - b[0]).at(-1)[1])}</b></span>`).join(' &nbsp; ')}</div></div>`;
+}
+let verlaufReiter = 'einzeln';
+function seiteDiagramme() {
+  const alle = waehleDurchgang();
+  const reiter = `<div class="chips segment">${[['einzeln','Ein Durchgang'],['vergleich','Vergleich'],['fotos','Fotos'],['auswertung','Auswertung']].map(([k, l]) => `<button data-verlauf="${k}" class="${verlaufReiter === k ? 'an' : ''}">${l}</button>`).join('')}</div>`;
+  if (verlaufReiter === 'auswertung') return `<h1>Verlauf</h1>${reiter}${seiteAuswertung()}`;
+  if (verlaufReiter === 'fotos') return `<h1>Verlauf</h1>${reiter}${seiteFotos(alle)}`;
+  if (verlaufReiter === 'vergleich') return `<h1>Verlauf</h1>${reiter}${seiteVergleich(alle)}`;
+  const ps = D.pflanzen.filter(p => p.durchgang === durchgang);
+  const ids = ps.map(p => p.id);
+  const ev = D.ereignisse.filter(e => e.pflanzenIds.some(id => ids.includes(id)));
+  const bezug = aeltestePflanze(ps);
+  const punkte = (fn, p = bezug) => ev.map(e => [e, fn(e)]).filter(([, v]) => v !== undefined && v !== '').map(([e, v]) => [tagVon(p, e.datum), v]);
+  let summe = 0;
+  const verbrauch = ev.filter(e => e.ansatz?.liter).sort((a, b) => a.datum.localeCompare(b.datum)).map(e => [tagVon(bezug, e.datum), summe += e.ansatz.liter]);
+  return `<h1>Verlauf</h1>${reiter}<label>Durchgang<select id="durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label><p></p>` +
+    (ps.length ? diagramm('Höhe (cm)', ps.map(p => ({ name:p.name, farbe:farbeVon(p.id), punkte: punkte(e => e.proPflanze[p.id]?.hoehe, p) }))) +
+      diagramm('EC', [{ name:'Ansatz', punkte: punkte(e => e.ansatz?.ec) }, { name:'Tankmessung', punkte: punkte(e => e.werte.ec) }]) +
+      diagramm('pH', [{ name:'Ansatz', punkte: punkte(e => e.ansatz?.ph) }, { name:'Tankmessung', punkte: punkte(e => e.werte.ph) }]) +
+      diagramm('Angesetzte Liter (Summe)', [{ name:'Liter', punkte: verbrauch }]) +
+      diagramm('DLI', [{ name:'DLI', punkte: punkte(e => e.werte.dli) }]) : '');
+}
+
+/* ---------- Stammdaten ---------- */
+const STAMM = {
+  chargen: ['Samenchargen (Breeding)', [['name','Bezeichnung'], ['sorteId','Sorte','sorte'], ['mutterId','Mutter','pflanze'], ['vaterId','Vater / Pollen','pflanze'], ['anzahl','Anzahl Samen'], ['getestet','Keimtest: Samen eingelegt'], ['gekeimt','davon gekeimt'], ['notiz','Notiz']]],
+  schraenke: ['Schränke', [['name','Name'], ['licht','Licht'], ['watt','Leistung Licht (Watt)']]],
+  produkte: ['Produkte', [['name','Name'], ['einheit','Einheit'], ['prozent','Konzentration in % erfassen','haken']]],
+  rezepte: ['Rezeptvorlagen', [['name','Name']]],
+};
+function stammZeile(liste, x) {
+  const felder = STAMM[liste][1].map(([k, l, art]) => {
+    if (art === 'sorte') return `<label>${l}<select name="${k}">${optionen(D.sorten, x[k], s => s.name)}</select></label>`;
+    if (art === 'pflanze') return `<label>${l}<select name="${k}">${optionen(D.pflanzen, x[k], p => `${p.name} (${p.durchgang})`)}</select></label>`;
+    if (art === 'haken') return `<label>${l}<br><input type="checkbox" name="${k}" ${x[k] ? 'checked' : ''}></label>`;
+    return feld(l, `name="${k}" ${k === 'name' ? 'required' : ''}`, x[k] ?? '');
+  }).join('');
+  return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
+}
+function seiteStamm() {
+  return '<h1>Mehr</h1>' + designBlock() + Object.entries(STAMM).filter(([k]) => k !== 'chargen').map(([k, [titel]]) =>
+    `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h2>${titel}</h2></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('') + seiteExport();
+}
+
+/* ---------- Rahmen und Ereignisse ---------- */
+const SEITEN = { bericht:() => seiteBericht(), neu:seiteNeu, tagebuch:seiteTagebuch, diagramme:seiteDiagramme, pflanzen:() => seitePflanzen(), stamm:seiteStamm, zucht:() => seiteZucht() };
+const seite = () => { const s = location.hash.slice(1).split('/')[0]; return SEITEN[s] ? s : 'tagebuch'; };
+let gezeichnet = '', ungespeichert = false;
+function zeige() {
+  gezeichnet = heute();
+  designAnwenden();
+  const y = scrollY;
+  $('#app').innerHTML = (D.beispiel ? '<p class="karte leise">Das sind Beispieldaten. Unter „Mehr“ kannst du leer starten.</p>' : '') + SEITEN[seite()]();
+  ungespeichert = false;
+  document.body.dataset.seite = seite();
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('aktiv', a.hash === '#' + seite()));
+  if (seite() === 'neu') proLiterZeigen();
+  if (seite() === 'stamm') fotoPruefen();
+  const n = faelligAnzahl(), z = $('#zaehler'); z.hidden = !n; z.textContent = n;
+  scrollTo(0, y);
+}
+addEventListener('hashchange', () => { offen.delete('p-stamm'); offen.delete('p-ernte'); zeige(); scrollTo(0, 0); });
+
+$('#app').addEventListener('input', ev => {
+  const t = ev.target, d = t.dataset;
+  ungespeichert = true;
+  if (!form || seite() !== 'neu') return;
+  if (t.id !== 'foto') form.geaendert = true;
+  if (d.f) form[d.f] = t.value;
+  if (d.a) form.ansatz[d.a] = t.value;
+  if (d.wv) (form.wieder ||= { text:'', tage:2 })[d.wv] = t.value;
+  if (d.w) form.werte[d.w] = t.value;
+  if (d.pp) (form.proPflanze[d.pp] ||= {})[d.k] = t.value;
+  if (d.menge) setzePosten(d.menge, 'menge', t.value);
+  if (d.prozent) setzePosten(d.prozent, 'prozent', t.value);
+  if (d.menge || d.a === 'liter') proLiterZeigen();
+});
+
+$('#app').addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.dataset.f === 'datum') zeige();
+  if (t.id === 'fotopflanze') fotoZu = t.value;
+  if (t.id === 'durchgang') { durchgang = t.value; zeige(); }
+  if (t.id === 'foto') {
+    const ziel = form, pflanzeId = $('#fotopflanze').value;
+    ziel.geaendert = true;
+    melde('Lade Fotos …');
+    try { for (const f of t.files) ziel.fotos.push({ datei: await fotoHochladen(f), pflanzeId }); melde('Fotos geladen. Noch speichern!'); }
+    catch { melde('Foto konnte nicht geladen werden.'); }
+    if (seite() === 'neu') zeige();
+  }
+});
+
+$('#app').addEventListener('click', async ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if ('bildweg' in d) return;
+  if (await pflanzenKlick(d)) return;
+  if (await zuchtKlick(d)) return;
+  if (await aufgabeKlick(d)) return;
+  if (await exportKlick(b)) return;
+  if (await datenKlick(b)) return;
+  if (fotosKlick(d)) return;
+  if (tabelleKlick(d)) return;
+  if (d.stammweg) return stammLoeschen(d.aus, d.stammweg);
+  if (d.einblenden) { if (await speichern(() => delete finde('produkte', d.einblenden).archiviert)) zeige(); return; }
+  if (form && seite() === 'neu' && (d.pflanze || d.typ || d.text || d.fotoweg || d.vorlage || b.id === 'letztes')) form.geaendert = true;
+  if (d.verlauf) { verlaufReiter = d.verlauf; return zeige(); }
+  if (d.zu) { zuchtReiter = d.zu; location.hash = 'zucht'; return; }
+  if (d.filter) { filterPflanze = filterPflanze === d.filter ? '' : d.filter; zeige(); }
+  else if (d.gruppe !== undefined) { filterTyp = d.gruppe; zeige(); }
+  else if (d.woche) $('#w' + d.woche).scrollIntoView({ block:'start' });
+  else if (d.pflanze) { const l = form.pflanzenIds; form.pflanzenIds = l.includes(d.pflanze) ? l.filter(x => x !== d.pflanze) : [...l, d.pflanze]; zeige(); }
+  else if (d.typ) { form.typ = d.typ; zeige(); }
+  else if (d.text) { form.notiz = [form.notiz, d.text].filter(Boolean).join(', '); zeige(); }
+  else if (d.fotoweg) { form.fotos.splice(Number(d.fotoweg), 1); zeige(); }
+  else if (d.bearbeiten) {
+    form = structuredClone(finde('ereignisse', d.bearbeiten));
+    form.ansatz ||= { liter:'', ec:'', ph:'', ecWasser:'', grund:'', posten:[] };
+    location.hash = 'neu';
+  }
+  else if (d.loeschen) { if (confirm('Eintrag löschen?') && await speichern(() => D.ereignisse = D.ereignisse.filter(e => e.id !== d.loeschen))) { if (form?.id === d.loeschen) form = null; zeige(); } }
+  else if (b.id === 'letztes') {
+    const alt = sortiert().find(e => e.typ === 'ansatz' && e.id !== form.id);
+    if (!alt) return melde('Noch kein Ansatz vorhanden.');
+    rezeptAnwenden(alt.ansatz, `Rezept vom ${datumDe(alt.datum)}`);
+  }
+  else if (d.vorlage) rezeptAnwenden(finde('rezepte', d.vorlage), `Vorlage „${finde('rezepte', d.vorlage).name}“`);
+  else if (b.id === 'alsvorlage') vorlageSpeichern();
+  else if (b.id === 'sichern') { b.disabled = true; await eintragSpeichern(); b.disabled = false; }
+  else if (b.id === 'abbrechen') { form = null; zeige(); }
+});
+
+$('#app').addEventListener('toggle', ev => {
+  const k = ev.target.dataset?.liste || ev.target.dataset?.merk;
+  if (k) ev.target.open ? offen.add(k) : offen.delete(k);
+}, true);
+
+$('#app').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target, w = Object.fromEntries(new FormData(f)), id = f.dataset.id || neueId();
+  if (f.dataset.sendet) return; // Doppeltippen legt sonst alles zweimal an
+  f.dataset.sendet = '1';
+  let ok;
+  if (f.dataset.form === 'regel') ok = await regelSpeichern(id, w);
+  else if (f.dataset.form === 'aufgabe') ok = await aufgabeSpeichern(w);
+  else if (f.dataset.form === 'pollen' || f.dataset.form === 'best') ok = await zuchtSpeichern(f.dataset.form, id, w);
+  else if (f.dataset.form === 'stamm') {
+    const liste = f.dataset.liste;
+    if (liste === 'produkte') w.prozent = 'prozent' in w;
+    ok = await speichern(() => {
+      // Saatgut ohne gewählte Sorte: Sorte gleichen Namens anlegen
+      if (liste === 'chargen' && !w.sorteId) w.sorteId = sorteFuer(w.name, { mutter: elternName(w.mutterId), vater: elternName(w.vaterId) });
+      const x = finde(liste, id); x ? Object.assign(x, w) : D[liste].push({ id, ...w });
+    });
+    if (ok && liste === 'chargen') offen.delete('neu-charge');
+  }
+  else if (f.dataset.form === 'sorte') ok = await sorteSpeichern(id, w);
+  else if (f.dataset.form === 'design') ok = await designSpeichern(w);
+  else if (f.dataset.form === 'pflanze') ok = await pflanzeSpeichern(id, w);
+  else if (f.dataset.form === 'ernte') ok = await ernteSpeichern(id, w);
+  delete f.dataset.sendet;
+  if (ok) zeige();
+});
+
+// Beim Zurückkehren zum Tab den Stand vom anderen Gerät holen
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !D) return;
+  const alt = D.rev;
+  await laden().catch(() => {});
+  // Nie neu zeichnen, solange Eingaben offen sind
+  if ((D.rev !== alt || gezeichnet !== heute()) && !ungespeichert) zeige();
+});
+
+addEventListener('DOMContentLoaded', () => laden().then(zeige).catch(() => $('#app').textContent = 'Server nicht erreichbar. Läuft „node server.js“?'));

@@ -1,0 +1,8 @@
+{
+  "name": "grownlog",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Lokales Anbau- und Zuchttagebuch",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

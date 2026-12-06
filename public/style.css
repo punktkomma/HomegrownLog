@@ -1,0 +1,376 @@
+@font-face { font-family:"Source Sans 3"; src:url(fonts/source-sans-3-latin-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family:"Source Sans 3"; src:url(fonts/source-sans-3-latin-ext-wght-normal.woff2) format("woff2"); font-weight:200 900; font-display:swap; unicode-range:U+0100-02BA, U+1E00-1E9F, U+2113; }
+@font-face { font-family:"Bricolage Grotesque"; src:url(fonts/bricolage-grotesque-latin-opsz-normal.woff2) format("woff2"); font-weight:200 800; font-display:swap; unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family:"Bricolage Grotesque"; src:url(fonts/bricolage-grotesque-latin-ext-opsz-normal.woff2) format("woff2"); font-weight:200 800; font-display:swap; unicode-range:U+0100-02BA, U+1E00-1E9F, U+2113; }
+
+/* ---------- Grundwerte ---------- */
+:root {
+  --bg:#f4f5f7; --karte:#fff; --text:#12131c; --leise:#5b5f70; --linie:#e0e2e9; --feld:#f7f8fa;
+  --akzent:#4a2fd0; --akzent-text:#fff; --weich:#eeebfd;
+  --wasser:#1769aa; --blatt:#08755a; --bernstein:#a85a05; --rose:#c02a60;
+  /* Pflanzenfarben: f = Flächen mit weißer Schrift, p = Linien und Balken */
+  --f0:#4a2fd0; --f1:#bd470a; --f2:#08755a; --f3:#b4245c; --f4:#1769aa; --f5:#7d6200;
+  --p0:var(--f0); --p1:var(--f1); --p2:var(--f2); --p3:var(--f3); --p4:var(--f4); --p5:var(--f5);
+  --r:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark) { :root {
+  --bg:#0e0f16; --karte:#171923; --text:#eceef5; --leise:#9a9eb2; --linie:#2a2d3b; --feld:#11131b;
+  --akzent:#a794ff; --akzent-text:#120d2e; --weich:#272247;
+  --wasser:#64b5f0; --blatt:#4fd1a8; --bernstein:#f2a84d; --rose:#f27ba5;
+  --p0:#a794ff; --p1:#ff9a62; --p2:#4fd1a8; --p3:#f27ba5; --p4:#64b5f0; --p5:#dcbb45;
+  color-scheme:dark;
+} }
+
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:1.0625rem/1.5 "Source Sans 3", system-ui, sans-serif; font-variant-numeric:lining-nums; text-rendering:optimizeLegibility; -webkit-text-size-adjust:100%; hyphens:auto; }
+:focus-visible { outline:3px solid var(--akzent); outline-offset:2px; }
+h1, h2, .marke, .hoehe, .datum b, .stand b, .kennzahlen dd, .fakten b { font-family:"Bricolage Grotesque", system-ui, sans-serif; font-optical-sizing:auto; hyphens:manual; }
+h1 { font-size:2.1rem; font-weight:750; letter-spacing:-.03em; line-height:1.05; margin:0 0 20px; text-wrap:balance; }
+h2 { font-size:1.08rem; font-weight:700; letter-spacing:-.01em; line-height:1.25; margin:24px 0 10px; text-wrap:balance; }
+p { text-wrap:pretty; max-width:68ch; }
+a { color:var(--akzent); }
+main { max-width:900px; margin:0 auto; padding:20px 14px 110px; }
+body[data-seite=tagebuch] main { max-width:1200px; }
+sub { font-size:.72em; line-height:0; vertical-align:-.18em; }
+.leise { color:var(--leise); font-size:.94rem; line-height:1.4; }
+.block { display:block; }
+button, input, select, textarea, nav, .wert, .datum, .titel { hyphens:manual; }
+table, .wert b, .balken b, .posten input, .datum, .wochen, input[type=date], input[type=time], .kennzahlen, .fakten b { font-variant-numeric:lining-nums tabular-nums; }
+
+/* ---------- Navigation ---------- */
+nav { --navtext-leise:color-mix(in srgb, var(--navtext, #fff) 68%, var(--navfarbe, #12121f)); position:fixed; z-index:5; inset:auto 0 0 0; display:flex; background:var(--navfarbe, #12121f); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+nav a { position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0 4px; border-radius:8px; color:var(--navtext-leise); text-decoration:none; font-size:.74rem; font-weight:600; }
+nav a svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+nav a.aktiv { color:var(--navtext, #fff); background:color-mix(in srgb, var(--navtext, #fff) 12%, transparent); }
+nav em { position:absolute; top:0; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ff5c8a; color:#1b0710; font:700 .72rem/18px system-ui; font-style:normal; text-align:center; }
+.marke { display:none; }
+@media (min-width:900px) {
+  body { padding-left:224px; }
+  nav { inset:0 auto 0 0; width:224px; flex-direction:column; gap:2px; padding:22px 12px; }
+  nav a { flex:none; flex-direction:row; gap:12px; padding:9px 12px; font-size:1.02rem; }
+  nav a.aktiv { box-shadow:inset 3px 0 0 var(--akzent); }
+  nav a.plus { order:-1; justify-content:center; margin-bottom:18px; background:var(--navtext, #fff); color:var(--navfarbe, #12121f); box-shadow:none; }
+  nav em { position:static; margin-left:auto; }
+  .marke { order:-2; display:flex; align-items:center; gap:10px; padding:0 6px 26px; color:var(--navtext, #fff); font-size:1.18rem; overflow-wrap:anywhere; font-weight:750; letter-spacing:-.02em; }
+  .marke svg, .marke img { flex:none; width:28px; height:28px; object-fit:contain; }
+  main { padding:34px 32px 60px; }
+}
+
+/* ---------- Flächen und Bedienelemente ---------- */
+.karte { background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); padding:16px 18px; margin-bottom:12px; }
+p.karte { max-width:none; }
+main > p.karte:first-child { padding:8px 14px; font-size:.94rem; border-left:4px solid var(--bernstein); margin-bottom:20px; }
+.zeile { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+label { display:block; color:var(--leise); font-size:.9rem; font-weight:600; }
+input, select, textarea { display:block; width:100%; margin-top:4px; padding:9px 12px; font:inherit; font-weight:400; color:var(--text); background:var(--karte); border:1px solid var(--linie); border-radius:8px; }
+input:hover, select:hover, textarea:hover { border-color:var(--leise); }
+input[type=checkbox] { display:inline; width:19px; height:19px; vertical-align:-3px; accent-color:var(--akzent); }
+input[type=file] { padding:7px; }
+input::file-selector-button { font:inherit; font-weight:600; color:var(--akzent); background:var(--weich); border:0; border-radius:6px; padding:5px 14px; margin-right:12px; cursor:pointer; }
+button { font:inherit; font-weight:600; line-height:1.3; color:var(--text); background:var(--karte); border:1px solid var(--linie); border-radius:8px; padding:8px 14px; cursor:pointer; }
+button:hover { border-color:var(--leise); }
+button.haupt { background:var(--akzent); border-color:var(--akzent); color:var(--akzent-text); padding:11px 26px; }
+summary { cursor:pointer; }
+summary h2 { display:inline-block; margin:8px 0; }
+.raster { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:12px; align-items:end; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.chips button.an { background:var(--text); border-color:var(--text); color:var(--bg); }
+.chips button small { font-weight:400; opacity:.8; }
+.chips.reihe { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+.chips.reihe button { flex:none; }
+.segment { gap:2px; width:max-content; max-width:100%; padding:3px; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); }
+.segment button { border:0; background:none; padding:5px 13px; }
+.pflanzenwahl button { border-left:6px solid var(--pf); }
+.pflanzenwahl button.an { background:var(--pf); border-color:var(--pf); color:#fff; }
+.typwahl { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.typwahl button { padding:10px 2px; font-size:.92rem; overflow-wrap:anywhere; }
+
+/* ---------- Tagebuch ---------- */
+.seitenkopf { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:8px 20px; padding-bottom:14px; margin-bottom:18px; border-bottom:2px solid var(--text); }
+.seitenkopf h1, .seitenkopf p { margin:0; }
+.seitenkopf p { color:var(--leise); }
+.wahl { display:flex; align-items:center; gap:10px; }
+.wahl select { margin:0; width:auto; }
+.tb { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.tb aside .karte h2, .aufgaben h2 { margin:0 0 6px; }
+@media (min-width:1180px) {
+  .tb { grid-template-columns:minmax(0,1fr) 330px; column-gap:24px; align-items:start; }
+  .tb-kopf { grid-column:1 / -1; }
+  .tb-liste { grid-column:1; grid-row:2; }
+  .tb aside { grid-column:2; grid-row:2; }
+}
+
+/* Pflanzentafeln: große Zahl, darunter die Wachstumsfläche */
+.stand { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+.stand button { position:relative; display:flex; flex-direction:column; text-align:left; min-width:0; padding:14px 16px 0; overflow:hidden; border:0; border-radius:var(--r); background:var(--pf); color:#fff; }
+.stand button.an { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.stand button.blass { opacity:.45; }
+.stand .kopf { display:flex; justify-content:space-between; align-items:baseline; gap:6px; flex-wrap:wrap; }
+.stand b { font-size:1.15rem; font-weight:700; }
+.stand .tag { font-size:.9rem; font-weight:600; }
+.stand .hoehe { margin-top:10px; font-size:3.4rem; font-weight:750; letter-spacing:-.04em; line-height:1; }
+.stand .hoehe small { font-size:1.1rem; font-weight:600; letter-spacing:0; }
+.stand .meta { font-size:.88rem; font-weight:400; margin-bottom:4px; }
+.stand svg { display:block; width:calc(100% + 32px); height:56px; margin:auto -16px 0; }
+.stand polygon { fill:rgb(255 255 255 / .2); }
+.stand polyline { fill:none; stroke:#fff; stroke-width:2; }
+
+.kennzahlen { display:grid; grid-template-columns:repeat(4,1fr); margin:10px 0 0; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); }
+.kennzahlen div { padding:12px 16px; min-width:0; }
+.kennzahlen div + div { border-left:1px solid var(--linie); }
+.kennzahlen dt { color:var(--leise); font-size:.9rem; font-weight:600; }
+.kennzahlen dd { margin:0; font-size:1.9rem; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+.kennzahlen dd small { font-size:1rem; font-weight:600; }
+.kennzahlen span { display:block; color:var(--leise); font-size:.84rem; line-height:1.3; }
+
+.wochen { display:grid; gap:2px; }
+.wochen button { display:grid; grid-template-columns:36px 1fr 46px; gap:10px; align-items:center; text-align:right; border:0; background:none; padding:3px 4px; font-size:.9rem; font-weight:400; }
+.wochen button:hover { background:var(--weich); }
+.wochen b { text-align:left; }
+.spur { display:block; height:10px; background:var(--feld); border-radius:2px; overflow:hidden; }
+.spur i { display:block; height:100%; background:var(--wasser); }
+
+.wochenkopf { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin:20px 0 8px; scroll-margin-top:12px; }
+.wochenkopf h2 { margin:0; }
+.gruppe { background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); overflow:hidden; }
+
+/* ---------- Eintrag in der Liste ---------- */
+article { --farbe:var(--akzent); display:grid; grid-template-columns:64px minmax(0,1fr); }
+article + article { border-top:1px solid var(--linie); }
+.t-giessen,.t-zulauf { --farbe:var(--wasser); } .t-messung { --farbe:var(--blatt); } .t-training { --farbe:var(--bernstein); } .t-problem { --farbe:var(--rose); } .t-meilenstein { --farbe:var(--akzent); } .t-wartung,.t-notiz { --farbe:var(--leise); }
+.datum { text-align:center; padding:14px 4px; line-height:1.2; background:var(--feld); border-right:3px solid var(--farbe); }
+.datum b { display:block; font-size:1.65rem; font-weight:700; line-height:1.15; }
+.datum small { display:block; color:var(--leise); font-size:.8rem; }
+.inhalt { min-width:0; padding:12px 16px; }
+.titel { font-size:1.1rem; font-weight:700; color:var(--farbe); }
+.werte { display:flex; flex-wrap:wrap; gap:6px; }
+.wert { white-space:nowrap; padding:0 8px; font-size:.9rem; border:1px solid var(--linie); border-radius:5px; background:var(--karte); }
+.wert b { font-size:1.05rem; font-weight:700; }
+.notiz { margin:8px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.balken { display:grid; grid-template-columns:minmax(40px,auto) 1fr auto; gap:3px 12px; align-items:center; margin-top:8px; font-size:.94rem; }
+.balken i { display:block; height:10px; border-radius:2px; }
+.zutaten { display:flex; flex-wrap:wrap; gap:0 16px; margin-top:6px; color:var(--leise); font-size:.95rem; }
+.zutaten b { color:var(--text); font-weight:600; white-space:nowrap; }
+article details { margin-top:6px; }
+article summary { color:var(--leise); font-size:.86rem; font-weight:600; }
+table { width:100%; border-collapse:collapse; margin:8px 0; font-size:.92rem; }
+td { padding:4px 0; border-bottom:1px solid var(--linie); }
+td + td { text-align:right; padding-left:8px; white-space:nowrap; }
+.aktionen { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+.aktionen button { font-size:.86rem; padding:4px 12px; }
+.fotos { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.fotos a { position:relative; display:block; }
+.fotos img { display:block; width:104px; height:104px; object-fit:cover; border-radius:8px; }
+.fotos a small { position:absolute; left:5px; bottom:5px; padding:0 6px; border-radius:4px; background:rgb(0 0 0 / .65); color:#fff; font-size:.74rem; }
+
+/* ---------- Aufgaben und Regeln ---------- */
+.aufgaben ul { list-style:none; margin:0; padding:0; }
+.aufgaben li { display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--linie); }
+.aufgaben li > span:not(.punkt) { flex:1; min-width:0; line-height:1.35; overflow-wrap:anywhere; }
+.aufgaben li small { display:block; color:var(--leise); font-size:.88rem; }
+.aufgaben li small a { color:inherit; }
+.aufgaben li.spaet small { color:var(--rose); font-weight:600; }
+.aufgaben li.heute small { color:var(--bernstein); font-weight:600; }
+.haken { flex:none; width:24px; height:24px; padding:0; border:2px solid var(--leise); border-radius:6px; background:transparent; }
+.haken:hover { border-color:var(--akzent); background:var(--weich); }
+.punkt { flex:none; width:10px; height:10px; margin:0 7px; border-radius:50%; background:var(--bernstein); }
+.still { flex:none; border:0; background:none; color:var(--leise); font-size:1.4rem; padding:0 6px; }
+.aufgaben details { margin-top:8px; }
+.aufgaben summary, .weitere summary { color:var(--akzent); font-weight:600; padding:3px 0; }
+.aufgaben form { margin-top:8px; }
+.fertig li { color:var(--leise); text-decoration:line-through; }
+.fertig small { display:inline-block !important; margin-left:8px; }
+.regeln { margin:6px 0 0 4px; padding-left:12px; border-left:2px solid var(--linie); }
+.regeln summary { color:var(--text); padding:6px 0; }
+.regeln summary .block { font-weight:400; }
+
+/* ---------- Eingabe ---------- */
+.posten { display:grid; grid-template-columns:minmax(0,1fr) 96px 24px 82px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--linie); }
+.posten input { margin:0; text-align:right; }
+.posten .prozent { grid-column:2; }
+.posten + .raster { margin-top:14px; }
+.weitere { margin:8px 0; }
+.leistenfuss { position:sticky; bottom:calc(74px + env(safe-area-inset-bottom)); display:flex; gap:8px; padding:8px; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); box-shadow:0 8px 24px rgb(10 10 30 / .18); }
+.leistenfuss .haupt { flex:1; }
+
+/* ---------- Pflanzen, Verlauf, Zucht ---------- */
+.status, .marke-status { display:inline-block; margin-left:8px; padding:0 8px; border-radius:5px; font-size:.82rem; font-weight:600; background:var(--weich); color:var(--akzent); vertical-align:2px; }
+.status { background:var(--feld); color:var(--leise); border:1px solid var(--linie); }
+.status.aktiv { color:var(--blatt); }
+.marke-status.fertig { background:var(--feld); color:var(--blatt); }
+.fakten { display:flex; gap:32px; margin-top:10px; }
+.fakten small { display:block; color:var(--leise); font-size:.84rem; }
+.fakten b { font-size:1.5rem; }
+.chart > strong { font:700 1.1rem "Bricolage Grotesque", system-ui, sans-serif; }
+.chart svg { display:block; width:100%; height:auto; margin:10px 0 6px; }
+.chart text { fill:var(--leise); font-size:18px; }
+.legende { display:inline-flex; align-items:center; gap:6px; margin-right:16px; }
+.legende i { width:10px; height:10px; border-radius:2px; }
+.legende b { color:var(--text); font-variant-numeric:tabular-nums; }
+.innen { margin-top:14px; }
+.baum, .quer { overflow-x:auto; }
+.baum ul { list-style:none; margin:0 0 0 10px; padding:0 0 0 16px; border-left:2px solid var(--linie); }
+.baum li { position:relative; padding-top:10px; }
+.baum li::before { content:""; position:absolute; left:-16px; top:28px; width:12px; border-top:2px solid var(--linie); }
+.knoten { display:inline-block; padding:5px 12px; background:var(--feld); border:1px solid var(--linie); border-radius:8px; }
+.knoten.charge { background:var(--weich); border-color:var(--akzent); }
+.knoten small { color:var(--leise); margin-right:4px; }
+.vergleich th, .vergleich td { text-align:right; padding:8px 7px; border-bottom:1px solid var(--linie); white-space:nowrap; }
+.vergleich th:first-child, .vergleich td:first-child { text-align:left; }
+.vergleich th button { border:0; padding:2px 0; background:none; font-size:.86rem; color:var(--leise); }
+.vergleich th button[aria-pressed=true] { color:var(--akzent); text-decoration:underline; text-underline-offset:4px; }
+
+#meldung { position:fixed; z-index:9; display:none; left:50%; transform:translateX(-50%); bottom:calc(150px + env(safe-area-inset-bottom)); width:max-content; max-width:90vw; padding:10px 18px; border-radius:8px; background:var(--text); color:var(--bg); font-weight:600; }
+@media (min-width:900px) {
+  .leistenfuss { bottom:14px; }
+  #meldung { bottom:90px; }
+  .chart text { font-size:11px; }
+}
+@media (max-width:600px) {
+  h1 { font-size:1.9rem; }
+  .stand { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .stand button { padding:10px 10px 0; }
+  .stand .kopf { flex-direction:column; gap:0; }
+  .stand .hoehe { font-size:2.1rem; margin-top:6px; }
+  .stand .hoehe small { font-size:.85rem; }
+  .stand .meta { display:none; }
+  .stand svg { width:calc(100% + 20px); margin:6px -10px 0; height:40px; }
+  .kennzahlen { grid-template-columns:repeat(2,1fr); }
+  .kennzahlen div:nth-child(3) { border-left:0; }
+  .kennzahlen div:nth-child(n+3) { border-top:1px solid var(--linie); }
+  article { grid-template-columns:52px minmax(0,1fr); }
+  .inhalt { padding:10px 12px; }
+}
+
+/* ---------- Marke am Handy ---------- */
+.mobilkopf { padding:12px 14px 0; }
+.mobilkopf .marke { display:flex; align-items:center; gap:8px; font-size:1.05rem; font-weight:750; }
+.mobilkopf svg, .mobilkopf img { width:22px; height:22px; object-fit:contain; }
+@media (min-width:900px) { .mobilkopf { display:none; } }
+
+/* ---------- Galerien, Pflanzen, Sorten ---------- */
+body[data-seite=pflanzen] main, body[data-seite=zucht] main { max-width:1100px; }
+.knopf { display:inline-block; padding:8px 18px; border-radius:8px; background:var(--akzent); color:var(--akzent-text); font-weight:600; text-decoration:none; }
+.seitenkopf { align-items:center; }
+.galerie { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; align-items:start; }
+.pflanzkarte, .sorte { display:block; min-width:0; overflow:hidden; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); color:var(--text); text-decoration:none; }
+.pflanzkarte { border-top:5px solid var(--pf); align-self:stretch; }
+.pflanzkarte:hover { border-color:var(--pf); }
+.titelbild { display:block; width:100%; height:150px; object-fit:cover; }
+.titelbild.leer { display:flex; align-items:center; justify-content:center; background:var(--pf); color:#fff; font:750 3rem "Bricolage Grotesque", system-ui, sans-serif; letter-spacing:-.03em; }
+.titelbild.leer[style*="--p"] { color:var(--karte); }
+.pflanzkarte .text, .sorte .text { display:block; padding:12px 14px; overflow-wrap:anywhere; }
+.pflanzkarte b, .sorte b { font:700 1.25rem "Bricolage Grotesque", system-ui, sans-serif; }
+.pflanzkarte .fakten { flex-wrap:wrap; gap:6px 22px; }
+.pflanzkarte .fakten b, .held .fakten b { font-size:1.2rem; }
+.sorte summary { list-style:none; }
+.sorte summary::-webkit-details-marker { display:none; }
+.sorte[open] { grid-column:1 / -1; }
+.sorte .innen { padding:0 14px 14px; margin:0; }
+.zurueck { display:inline-block; margin-bottom:10px; font-weight:600; text-decoration:none; }
+.zurueck::before { content:"‹ "; }
+.held { display:grid; grid-template-columns:minmax(0,260px) minmax(0,1fr); overflow:hidden; background:var(--karte); border:1px solid var(--linie); border-left:6px solid var(--pf); border-radius:var(--r); }
+.held .titelbild { height:100%; min-height:180px; }
+.held > div { padding:18px 20px; }
+.held h1 { margin:0 0 4px; }
+.held p { margin:0; color:var(--leise); }
+.held .fakten { flex-wrap:wrap; gap:8px 26px; margin-top:14px; }
+.zeitreihe img { width:130px; height:130px; }
+@media (max-width:600px) {
+  .held { grid-template-columns:minmax(0,1fr); }
+  .held .titelbild { height:170px; min-height:0; }
+}
+
+/* ---------- Bildfeld und Farben ---------- */
+.bildfeld { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:12px 0; }
+.bildfeld label { flex:1; min-width:200px; }
+.vorschau:empty { display:none; }
+.vorschau img { display:block; width:72px; height:72px; object-fit:contain; border-radius:8px; background:var(--feld); border:1px solid var(--linie); }
+input[type=color] { height:44px; padding:4px; cursor:pointer; }
+.farbraster { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
+.chart svg { max-width:760px; }
+h1 .status { font-family:"Source Sans 3", system-ui, sans-serif; letter-spacing:0; font-size:.9rem; vertical-align:6px; }
+
+.alslink { padding:0; border:0; background:none; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
+.punktA, .punktB { display:inline-block; width:10px; height:10px; margin-right:6px; border-radius:2px; background:var(--akzent); }
+.punktB { background:var(--bernstein); }
+.chart > strong, .quer > strong { display:block; font:700 1.1rem "Bricolage Grotesque", system-ui, sans-serif; }
+.zweier th, .zweier td { white-space:normal; }
+@media (max-width:600px) {
+  .zweier { table-layout:fixed; font-size:.88rem; }
+  .zweier th, .zweier td { padding:7px 3px; overflow-wrap:anywhere; vertical-align:bottom; }
+  .zweier th:first-child { width:34%; }
+}
+
+/* ---------- Version, Vorlagen, Export, Bericht ---------- */
+nav .version { display:none; }
+@media (min-width:900px) { nav .version { display:block; order:9; margin-top:auto; padding:0 12px; color:var(--navtext-leise); font-size:.82rem; } }
+.vorlagen { margin:10px 0 4px; }
+.vorlagen small { opacity:.7; }
+.vorlage { margin-top:10px; }
+.filter { margin-bottom:12px; }
+.exporte { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:12px 0; }
+.exporte button, .exporte a.knopf { display:block; text-align:center; text-decoration:none; }
+a.knopf { padding:9px 14px; border:1px solid var(--linie); border-radius:8px; background:var(--karte); color:inherit; font:inherit; font-weight:600; }
+.exporte small { display:block; font-weight:400; color:var(--leise); }
+.bericht h1 { margin-bottom:2px; }
+.bericht table { width:100%; border-collapse:collapse; font-size:.92rem; margin:8px 0 18px; }
+.bericht th, .bericht td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--linie); vertical-align:top; }
+.bericht td.zahl, .bericht th.zahl { text-align:right; font-variant-numeric:tabular-nums; }
+.bericht .leiste { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 20px; }
+@media print {
+  nav, .mobilkopf, #meldung, .leiste, .keindruck { display:none !important; }
+  body { padding:0 !important; background:#fff; color:#000; }
+  main { padding:0 !important; max-width:none; }
+  .bericht .chart, .bericht tr, .bericht h2 { break-inside:avoid; }
+  .bericht h2 { break-after:avoid; }
+}
+.bericht img { height:64px; border-radius:4px; margin:4px 4px 0 0; vertical-align:top; }
+@media screen { .bericht { overflow-x:auto; } }
+
+/* ---------- Fotogalerie, Datenprüfung ---------- */
+.fotoraster { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; margin-bottom:10px; }
+.fotoraster button { position:relative; padding:0; border:0; background:none; border-radius:8px; overflow:hidden; cursor:pointer; }
+.fotoraster img { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+.fotoraster small { position:absolute; inset:auto 0 0 0; padding:14px 6px 4px; color:#fff; font-size:.74rem; background:linear-gradient(transparent, rgba(0,0,0,.65)); text-align:left; }
+#lightbox { max-width:min(96vw,1100px); width:100%; padding:10px; border:0; border-radius:12px; background:#0b0b10; color:#fff; }
+#lightbox::backdrop { background:rgba(0,0,0,.8); }
+#lightbox img { display:block; max-width:100%; max-height:76vh; margin:0 auto; border-radius:6px; }
+#lightbox p { margin:8px 0; text-align:center; }
+.lbleiste { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+.befund { margin:8px 0; padding-left:20px; }
+
+/* ---------- Tagebuch als Tabelle ---------- */
+.tbleiste { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-bottom:12px; }
+.tbleiste .segment { margin:0; }
+@media (min-width:1180px) { .tb.breit { grid-template-columns:minmax(0,1fr); } .tb.breit .tb-liste { grid-column:1; } .tb.breit aside { grid-column:1; grid-row:3; } }
+.spalten { margin-bottom:8px; }
+.spaltenwahl { display:flex; flex-wrap:wrap; gap:6px 16px; padding:8px 0; }
+.spaltenwahl label { display:flex; align-items:center; gap:6px; }
+.tabwrap { overflow:auto; max-height:75vh; border:1px solid var(--linie); border-radius:var(--r); background:var(--karte); }
+.tagebuchtabelle { width:100%; border-collapse:separate; border-spacing:0; font-size:.92rem; }
+.tagebuchtabelle th, .tagebuchtabelle td { padding:7px 10px; text-align:left; vertical-align:top; border-bottom:1px solid var(--linie); white-space:nowrap; }
+.tagebuchtabelle thead th { position:sticky; top:0; z-index:2; background:var(--karte); font-weight:700; }
+.tagebuchtabelle .zahl { text-align:right; font-variant-numeric:tabular-nums; }
+.tagebuchtabelle td.breit { white-space:normal; min-width:120px; max-width:260px; }
+.tagebuchtabelle td.tdat { position:sticky; left:0; background:var(--karte); }
+.tagebuchtabelle thead th:first-child { left:0; z-index:3; }
+.tagebuchtabelle td.tdat b { display:block; }
+.tagebuchtabelle td.tdat small { color:var(--leise); }
+.tagebuchtabelle tr.woche th { background:var(--weich); color:var(--akzent); font-size:.84rem; position:static; }
+.tagebuchtabelle .art { display:inline-block; padding:1px 8px; border-radius:5px; font-weight:600; font-size:.84rem; color:var(--farbe, var(--leise)); background:color-mix(in srgb, var(--farbe, var(--leise)) 14%, var(--karte)); }
+.tagebuchtabelle tbody tr:hover td { background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
+.tbleiste .segment { overflow-x:auto; }
+.tagebuchtabelle td button { padding:4px 10px; }
+
+/* ---------- Auswertung ---------- */
+.auswkopf { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:20px 0 8px; }
+.auswkopf h2 { margin:0; }
+.rang { display:grid; grid-template-columns:minmax(120px,auto) minmax(60px,1fr) auto; gap:8px 12px; align-items:center; }
+.rang .rname small { display:block; color:var(--leise); }
+.rang .rbalken { height:14px; border-radius:7px; background:var(--feld, color-mix(in srgb, var(--leise) 14%, transparent)); overflow:hidden; }
+.rang .rbalken i { display:block; height:100%; border-radius:7px; }
+.rang b { font-variant-numeric:tabular-nums; text-align:right; }
+.tagebuchtabelle td.beste { color:var(--akzent); font-weight:700; }
+@media (max-width:600px) { .rang { grid-template-columns:minmax(90px,auto) minmax(40px,1fr) auto; } }

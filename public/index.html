@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GrownLog</title>
+<link rel="icon" id="favicon" href="data:,">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f16" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Hauptmenü">
+  <strong class="marke"></strong>
+  <a href="#tagebuch"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg><span>Tagebuch</span><em id="zaehler" hidden></em></a>
+  <a href="#neu" class="plus"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Eintrag</span></a>
+  <a href="#diagramme"><svg viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg><span>Verlauf</span></a>
+  <a href="#pflanzen"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 4 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/></svg><span>Pflanzen</span></a>
+  <a href="#zucht"><svg viewBox="0 0 24 24"><path d="M12 4v5M6 20v-5h12v5M12 9v6"/><circle cx="12" cy="4" r="1.5"/></svg><span>Zucht</span></a>
+  <a href="#stamm"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16M8 5v4M16 10v4M11 15v4"/></svg><span>Mehr</span></a>
+  <small class="version" id="version"></small>
+</nav>
+<header class="mobilkopf"><strong class="marke"></strong></header>
+<main id="app">Lade …</main>
+<div id="meldung" role="status"></div>
+<script src="app.js"></script>
+<script src="design.js"></script>
+<script src="sorten.js"></script>
+<script src="pflanzen.js"></script>
+<script src="zucht.js"></script>
+<script src="aufgaben.js"></script>
+<script src="vergleich.js"></script>
+<script src="export.js"></script>
+<script src="daten.js"></script>
+<script src="fotos.js"></script>
+<script src="tabelle.js"></script>
+<script src="auswertung.js"></script>
+</body>
+</html>
