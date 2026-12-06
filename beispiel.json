@@ -6,19 +6,25 @@
    "id": "s1",
    "name": "Sorte A",
    "kuerzel": "A",
-   "zuechter": ""
+   "zuechter": "",
+   "blueteSoll": "28",
+   "ernteSoll": "75"
   },
   {
    "id": "s2",
    "name": "Sorte B",
    "kuerzel": "B",
-   "zuechter": ""
+   "zuechter": "",
+   "blueteSoll": "28",
+   "ernteSoll": "75"
   },
   {
    "id": "s3",
    "name": "Sorte C",
    "kuerzel": "C",
-   "zuechter": ""
+   "zuechter": "",
+   "blueteSoll": "28",
+   "ernteSoll": "75"
   },
   {
    "id": "s4",
@@ -150,7 +156,10 @@
    ],
    "ernte": {},
    "beispiel": true,
-   "geschlecht": "weiblich"
+   "geschlecht": "weiblich",
+   "auto": "ja",
+   "bluete": "2026-02-02",
+   "wuchs": "kompakt"
   },
   {
    "id": "p2",
@@ -168,7 +177,10 @@
    ],
    "ernte": {},
    "beispiel": true,
-   "geschlecht": "männlich"
+   "geschlecht": "männlich",
+   "auto": "ja",
+   "bluete": "2026-02-04",
+   "wuchs": "normal"
   },
   {
    "id": "p3",
@@ -185,7 +197,10 @@
     }
    ],
    "ernte": {},
-   "beispiel": true
+   "beispiel": true,
+   "auto": "ja",
+   "bluete": "2026-02-01",
+   "wuchs": "normal"
   },
   {
    "id": "p0",
@@ -212,7 +227,10 @@
     "struktur": 6,
     "resistenz": 8,
     "notiz": "Beispiel"
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-09-30",
+   "wuchs": "streckend"
   },
   {
    "id": "p00",
@@ -239,7 +257,10 @@
     "struktur": 7,
     "resistenz": 7,
     "notiz": "Beispiel"
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-09-29",
+   "wuchs": "normal"
   },
   {
    "id": "p01",
@@ -266,7 +287,10 @@
     "struktur": 5,
     "resistenz": 9,
     "notiz": "Beispiel"
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-10-02",
+   "wuchs": "kompakt"
   },
   {
    "id": "p4",
@@ -303,7 +327,10 @@
     "harz": 9,
     "aroma": 8,
     "resistenz": 7
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-12-29",
+   "wuchs": "kompakt"
   },
   {
    "id": "p5",
@@ -328,7 +355,10 @@
     "vital": 9,
     "struktur": 8,
     "resistenz": 8
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-12-31",
+   "wuchs": "normal"
   },
   {
    "id": "p6",
@@ -365,7 +395,10 @@
     "harz": 4,
     "aroma": 5,
     "resistenz": 6
-   }
+   },
+   "auto": "ja",
+   "bluete": "2025-12-28",
+   "wuchs": "normal"
   }
  ],
  "ereignisse": [

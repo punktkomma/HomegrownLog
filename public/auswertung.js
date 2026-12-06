@@ -12,17 +12,17 @@ function ernteKennzahlen(p) {
   const hoehen = D.ereignisse.map(ev => ev.proPflanze[p.id]?.hoehe).filter(da).map(Number);
   const noten = Object.fromEntries(NOTEN.map(([k]) => [k, da(e[k]) ? Number(e[k]) : '']));
   const trocken = Number(e.trocken), nass = da(e.nass) ? Number(e.nass) : '';
-  return { p, name: p.name, sorte: finde('sorten', p.sorteId)?.name || 'ohne Sorte', durchgang: p.durchgang, schrank: schrankVon(p), keimdatum: p.keimdatum, ernte: e.datum || '',
+  return { p, name: p.name, sorte: finde('sorten', p.sorteId)?.name || 'ohne Sorte', durchgang: p.durchgang, schrank: schrankVon(p), keimdatum: p.keimdatum, ernte: e.datum || '', blueteTag: blueteTag(p),
     nass, trocken, tage: tage > 0 ? tage : '', proTag: tage > 0 ? trocken / tage : '', liter: liter > 0 ? liter : '', proLiter: liter > 0 ? trocken / liter : '',
     verlust: nass > 0 && trocken <= nass ? (1 - trocken / nass) * 100 : '', hoehe: hoehen.length ? Math.max(...hoehen) : '', noten, note: mittel(Object.values(noten)) };
 }
 const alleErnten = () => D.pflanzen.map(ernteKennzahlen).filter(Boolean);
 
-const gruppeVon = (name, l) => ({ name, n: l.length, trocken: mittel(l.map(x => x.trocken)), summe: l.reduce((s, x) => s + x.trocken, 0), tage: mittel(l.map(x => x.tage)),
+const gruppeVon = (name, l) => ({ name, n: l.length, trocken: mittel(l.map(x => x.trocken)), summe: l.reduce((s, x) => s + x.trocken, 0), tage: mittel(l.map(x => x.tage)), blueteTag: mittel(l.map(x => x.blueteTag)),
   proTag: mittel(l.map(x => x.proTag)), proLiter: mittel(l.map(x => x.proLiter)), verlust: mittel(l.map(x => x.verlust)), note: mittel(l.map(x => x.note)), ...Object.fromEntries(NOTEN.map(([k]) => [k, mittel(l.map(x => x.noten[k]))])) });
 const gruppiere = (liste, key) => { const m = new Map(); for (const x of liste) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m].map(([k, l]) => gruppeVon(k, l)); };
 
-const AUSW_SPALTEN = [['n','Pflanzen',0,false], ['trocken','Ø Trocken g',1,true], ['summe','Σ Trocken g',0,false], ['tage','Ø Tage',0,false], ['proTag','g pro Tag',2,true], ['proLiter','g pro Liter',2,true], ['verlust','Verlust %',0,false], ...NOTEN.map(([k, l]) => [k, l, 1, true]), ['note','Ø Note',1,true]];
+const AUSW_SPALTEN = [['n','Pflanzen',0,false], ['trocken','Ø Trocken g',1,true], ['summe','Σ Trocken g',0,false], ['blueteTag','Ø Blüte ab Tag',0,false], ['tage','Ø Tage',0,false], ['proTag','g pro Tag',2,true], ['proLiter','g pro Liter',2,true], ['verlust','Verlust %',0,false], ...NOTEN.map(([k, l]) => [k, l, 1, true]), ['note','Ø Note',1,true]];
 function auswTabelle(titel, gruppen) {
   if (!gruppen.length) return '';
   const best = Object.fromEntries(AUSW_SPALTEN.filter(s => s[3]).map(([k]) => [k, gruppen.length > 1 ? Math.max(...gruppen.map(g => g[k]).filter(da)) : null]));

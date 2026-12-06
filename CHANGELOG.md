@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.0.1
+- Autoflower ist jetzt der Standard: Neue Pflanzen gelten als Autoflower, die Auswahl „Blüht automatisch“, die Spaltungsanzeige und die photoperiodischen Hinweise erscheinen nicht mehr.
+- Unter „Mehr“ gibt es den Schalter „Photoperiodische Sorten aktivieren“. Erst damit sind die Optionen photoperiodisch und Träger sowie die Spaltungsrechnung sichtbar. Der Schalter bleibt beim Speichern von Aussehen erhalten.
+
+## 2.0.0
+- Autoflower-Lebenszyklus an jeder Pflanze: Blütebeginn, Zeitstrahl mit Soll und Ist (Vegetation, Blüte, Ernte), Abweichung in Tagen. Der Knopf „Blüte beginnt heute“ trägt das Datum ein.
+- Soll-Tage für Blüte und Ernte pro Sorte (Standard: Blüte ab Tag 28, Ernte Tag 77).
+- Neue Pflanzenmerkmale: „Blüht automatisch“ (ja, nein, Träger) und Wuchs, auch in der Selektion.
+- Zucht: Autoflower wird als rezessives Merkmal gerechnet. Der Planer zeigt den erwarteten Anteil Autoflower und Träger, Hinweise zu Autoflower × photoperiodisch und die nötige Pflanzenzahl. In „Linien“ steht je Saatgut die gezählte Spaltung gegen die Erwartung.
+- Auswertung und CSV-Export um den Blütebeginn erweitert, Datenprüfung kennt die neuen Felder.
+
 ## 1.9.0
 - Zuchtplaner rechnet jetzt mit der Abstammung der Sorten, nicht nur mit Pflanzen. Beispiel: Hidden Berry Freak (Frosty's Auto Freak × Granite Haze) × Granite Haze ergibt 12,5 % Inzucht (mit derselben Pflanze oder einem Klon 25 %) und 25 % / 75 % Genanteile. Vorher stand dort 0 %.
 - Mutter und Vater im Planer lassen sich auch aus Sorten wählen.
