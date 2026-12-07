@@ -239,3 +239,11 @@ form h3:first-child { margin-top:0; }
 .etiketten .segment { flex-wrap:wrap; max-width:100%; }
 .haken-zeile .ekopien { width:4.5em; margin:0 0 0 auto; padding:4px 8px; }
 .etiketten .haken-zeile { flex-wrap:wrap; }
+
+/* ---------- Fotos im Eintrag ---------- */
+.fotoblock { display:flex; flex-direction:column; gap:10px; }
+.fotoauswahl { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+.fotoauswahl figure { margin:0; display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--linie); border-radius:12px; background:var(--feld); }
+.fotoauswahl img { width:100%; aspect-ratio:4 / 3; object-fit:cover; border-radius:8px; }
+.fotoauswahl label { font-size:.85rem; }
+.fotoauswahl select, .fotoauswahl button { width:100%; }

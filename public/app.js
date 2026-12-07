@@ -159,12 +159,33 @@ function leeresFormular() {
 }
 const postenVon = id => form.ansatz.posten.find(p => p.produktId === id) || {};
 
+// Fotos im Formular: mehrere auf einmal laden, jedes einer Pflanze des Eintrags zuordnen
+function fotoBlock(gewaehlt) {
+  const ziel = gewaehlt.some(p => p.id === fotoZu) ? fotoZu : '';
+  const wahl = (wert, attr) => `<select ${attr}>${optionen(gewaehlt, wert, p => p.name, 'alle / Übersicht')}</select>`;
+  return `<div class="fotoblock"><strong>Fotos</strong>
+    <label>Fotos auswählen (mehrere möglich)<input type="file" id="foto" accept="image/*" multiple></label>
+    <label>Neue Fotos gehören zu${wahl(ziel, 'id="fotopflanze"')}</label>
+    ${form.fotos.length ? `<div class="fotoauswahl">${form.fotos.map((f, i) => `<figure><img src="/fotos/${esc(f.datei)}" alt="Foto ${i + 1}">
+      <label>Pflanze${wahl(gewaehlt.some(p => p.id === f.pflanzeId) ? f.pflanzeId : '', `data-fotozu="${i}" aria-label="Pflanze für Foto ${i + 1}"`)}</label>
+      <button type="button" data-fotoweg="${i}">Entfernen</button></figure>`).join('')}</div>
+    ${form.fotos.length > 1 && gewaehlt.length > 1 ? '<p><button type="button" data-fotoreihum>Reihum auf die Pflanzen verteilen</button></p><p class="leise">Foto 1 zur ersten Pflanze, Foto 2 zur zweiten und so weiter.</p>' : ''}` : '<p class="leise">Noch keine Fotos. Du kannst jedem Foto danach eine Pflanze zuweisen.</p>'}</div>`;
+}
+
+// Tag-Angaben in den Pflanzen-Knöpfen nachziehen, ohne die Seite neu zu zeichnen (sonst springt der Cursor aus dem Datumsfeld)
+function pflanzenTageZeigen() {
+  document.querySelectorAll('.pflanzenwahl [data-pflanze]').forEach(b => {
+    const p = finde('pflanzen', b.dataset.pflanze), k = b.querySelector('small');
+    if (p && k) k.textContent = tagText(p, form.datum).replace(' ', ', ');
+  });
+}
 function seiteNeu() {
   // Ein unberührtes Formular bekommt immer aktuelles Datum, Uhrzeit und Pflanzen
   if (!form || (!form.id && !form.geaendert)) form = leeresFormular();
   const mitMix = form.typ === 'ansatz' || form.typ === 'korrektur';
   const mitProPflanze = MIT_PFLANZE.includes(form.typ);
   const pflanzen = D.pflanzen.filter(p => p.status === 'aktiv' || form.pflanzenIds.includes(p.id));
+  const gewaehlt = pflanzen.filter(p => form.pflanzenIds.includes(p.id));
   return `
   <h1>${form.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h1>
   <div class="raster">${feld('Datum', 'data-f="datum"', form.datum, 'date')}${feld('Uhrzeit', 'data-f="zeit"', form.zeit, 'time')}</div>
@@ -196,9 +217,7 @@ function seiteNeu() {
   <div class="karte">
     ${(NOTIZ_VORSCHLAG[form.typ] || []).map(t => `<button data-text="${t}">${t}</button> `).join('')}
     <label>Notiz<textarea data-f="notiz" rows="3">${esc(form.notiz)}</textarea></label>
-    <label>Fotos<input type="file" id="foto" accept="image/*" multiple></label>
-    <label>Neue Fotos gehören zu<select id="fotopflanze">${optionen(pflanzen, fotoZu, p => p.name, 'alle / Übersicht')}</select></label>
-    <div class="fotos">${form.fotos.map((f, i) => `<span><img src="/fotos/${esc(f.datei)}" alt="Foto"><br><button data-fotoweg="${i}">Entfernen</button></span>`).join('')}</div>
+    ${fotoBlock(gewaehlt)}
   </div>
   ${form.id ? '' : `<details class="karte" data-merk="wieder" ${offen.has('wieder') || form.wieder?.text ? 'open' : ''}><summary>Später nochmal prüfen</summary><div class="raster" style="margin-top:12px">
     ${feld('Was beobachten?', 'data-wv="text"', form.wieder?.text || '')}${feld('In wie vielen Tagen?', 'data-wv="tage" min="0" step="1"', form.wieder?.tage ?? 2, 'number')}</div></details>`}
@@ -277,6 +296,7 @@ async function eintragSpeichern() {
   const falsch = zahlenfelder.find(keineZahl);
   if (falsch !== undefined) return melde(`„${falsch}“ ist keine Zahl. Bitte korrigieren.`);
   const e = structuredClone(form);
+  for (const f of e.fotos) if (f.pflanzeId && !e.pflanzenIds.includes(f.pflanzeId)) f.pflanzeId = ''; // Foto einer abgewählten Pflanze gehört zur Übersicht
   e.id ||= neueId();
   for (const k in e.werte) e.werte[k] = zahl(e.werte[k]);
   if (mitMix) {
@@ -502,16 +522,29 @@ $('#app').addEventListener('input', ev => {
 
 $('#app').addEventListener('change', async ev => {
   const t = ev.target;
-  if (t.dataset.f === 'datum') zeige();
+  if (t.dataset.f === 'datum') pflanzenTageZeigen(); // nur die Tage in den Pflanzen-Knöpfen ändern, die Seite bleibt stehen
   if (t.id === 'fotopflanze') fotoZu = t.value;
+  if (t.dataset.fotozu !== undefined && form?.fotos[Number(t.dataset.fotozu)]) { form.fotos[Number(t.dataset.fotozu)].pflanzeId = t.value; form.geaendert = true; }
   if (t.id === 'durchgang') { durchgang = t.value; zeige(); }
   if (t.id === 'foto') {
-    const ziel = form, pflanzeId = $('#fotopflanze').value;
+    const ziel = form, pflanzeId = $('#fotopflanze').value, dateien = [...t.files], ergebnis = Array(dateien.length).fill(null);
+    t.value = '';
     ziel.geaendert = true;
-    melde('Lade Fotos …');
-    try { for (const f of t.files) ziel.fotos.push({ datei: await fotoHochladen(f), pflanzeId }); melde('Fotos geladen. Noch speichern!'); }
-    catch { melde('Foto konnte nicht geladen werden.'); }
-    if (seite() === 'neu') zeige();
+    let fertig = 0, naechste = 0;
+    melde(`Lade Foto 0 von ${dateien.length} …`);
+    // Drei Fotos gleichzeitig verkleinern und hochladen, die Reihenfolge der Auswahl bleibt erhalten
+    await Promise.all(Array.from({ length: Math.min(3, dateien.length) }, async () => {
+      while (naechste < dateien.length) {
+        const i = naechste++;
+        try { ergebnis[i] = await fotoHochladen(dateien[i]); } catch { /* wird unten gezählt */ }
+        melde(`Lade Foto ${++fertig} von ${dateien.length} …`);
+      }
+    }));
+    const ok = ergebnis.filter(Boolean);
+    for (const datei of ok) ziel.fotos.push({ datei, pflanzeId });
+    const fehler = dateien.length - ok.length;
+    melde(fehler ? `${fehler} von ${dateien.length} Fotos konnten nicht geladen werden (Format?). ${ok.length ? 'Die anderen sind geladen, noch speichern!' : ''}` : `${ok.length} ${ok.length === 1 ? 'Foto' : 'Fotos'} geladen. Noch speichern!`);
+    if (seite() === 'neu' && form === ziel) zeige();
   }
 });
 
@@ -540,6 +573,10 @@ $('#app').addEventListener('click', async ev => {
   else if (d.typ) { form.typ = d.typ; zeige(); }
   else if (d.text) { form.notiz = [form.notiz, d.text].filter(Boolean).join(', '); zeige(); }
   else if (d.fotoweg) { form.fotos.splice(Number(d.fotoweg), 1); zeige(); }
+  else if ('fotoreihum' in d) {
+    const ids = form.pflanzenIds.filter(id => finde('pflanzen', id));
+    form.fotos.forEach((f, i) => { f.pflanzeId = ids[i % ids.length]; }); form.geaendert = true; zeige();
+  }
   else if (d.bearbeiten) {
     form = structuredClone(finde('ereignisse', d.bearbeiten));
     form.ansatz ||= { liter:'', ec:'', ph:'', ecWasser:'', grund:'', posten:[] };
