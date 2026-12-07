@@ -90,7 +90,7 @@ function aufgabenBlock() {
 }
 async function aufgabeSpeichern(w) {
   if (!w.text.trim()) { melde('Bitte eintragen, was zu tun ist.'); return false; }
-  if (!/^\d{4}-\d\d-\d\d$/.test(w.faellig || '')) { melde('Bitte ein gültiges Fälligkeitsdatum eingeben.'); return false; }
+  if (!DATUM.test(w.faellig || '')) { melde('Bitte ein gültiges Fälligkeitsdatum eingeben.'); return false; }
   const ok = await speichern(() => D.aufgaben.push({ id: neueId(), text: w.text.trim(), pflanzeId: w.pflanzeId, faellig: w.faellig, alle: Number(w.alle) || 0, erledigtAm: '' }));
   if (ok) offen.delete('neue-aufgabe');
   return ok;

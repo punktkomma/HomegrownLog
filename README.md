@@ -130,7 +130,7 @@ Den Pfad von Node zeigt `which node`. Passt er nicht zu `/usr/bin/node`, `ExecSt
 3. Den alten Ordner `data/` hineinkopieren (bei Git zusätzlich `.git/`).
 4. Server starten.
 
-Ältere Daten werden beim Laden automatisch angepasst. Die Versionsnummer steht in der Seitenleiste und unter „Mehr“, Änderungen in `CHANGELOG.md`.
+Ältere Daten werden beim Laden automatisch angepasst. Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
 
 ## Aussehen anpassen
 
@@ -151,7 +151,8 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
 
     server.js            Server: Daten, Fotos, Sicherung, Passwort
     beispiel.json        erfundene Beispieldaten
-    package.json         Version (einzige Quelle) und Startbefehl
+    package.json         Version des Servers und Startbefehl
+    public/version.js    Version der Programmdateien (bei Updates beide gleich halten)
     public/
       index.html         Rahmen und Menü
       style.css          Struktur und Layout

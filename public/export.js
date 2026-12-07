@@ -80,7 +80,7 @@ function seiteExport() {
     <label>JSON wiederherstellen (ersetzt alles)<input type="file" id="import" accept=".json,application/json"></label></div>
   ${seiteDatenpruefung()}
   <div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
-  <p class="leise">GrownLog${VERSION ? ' Version ' + esc(VERSION) : ''}</p>`;
+  <p class="leise">GrownLog ${esc(versionText())}</p>`;
 }
 
 /* ---------- Bericht ---------- */
@@ -111,7 +111,7 @@ function seiteBericht() {
   return `<div class="bericht">
     <div class="leiste"><button class="haupt" id="drucken">Drucken oder als PDF speichern</button><button data-zurueck>Zurück</button></div>
     <h1>${esc(einstellungen().name)}: ${esc(gruppe)}</h1>
-    <p class="leise">Erstellt am ${datumZahl(heute())}${VERSION ? ', Version ' + esc(VERSION) : ''}${exp.von || exp.bis ? `. Einträge ${exp.von ? 'ab ' + datumZahl(exp.von) : ''} ${exp.bis ? 'bis ' + datumZahl(exp.bis) : ''}` : ''}. ${ev.length} Einträge${liter ? `, ${mit(liter, 'L', 1)} angesetzt` : ''}.</p>
+    <p class="leise">Erstellt am ${datumZahl(heute())}${', Version ' + esc(FRONT_VERSION)}${exp.von || exp.bis ? `. Einträge ${exp.von ? 'ab ' + datumZahl(exp.von) : ''} ${exp.bis ? 'bis ' + datumZahl(exp.bis) : ''}` : ''}. ${ev.length} Einträge${liter ? `, ${mit(liter, 'L', 1)} angesetzt` : ''}.</p>
     <h2>Pflanzen</h2>
     <table><thead><tr><th>Pflanze</th><th>Sorte</th><th>Keimung</th><th>Status</th><th class="zahl">Nass g</th><th class="zahl">Trocken g</th><th>Bewertung</th></tr></thead><tbody>
     ${ps.map(p => { const e = p.ernte || {}; return `<tr><td>${esc(p.name)}</td><td>${esc(name('sorten', p.sorteId))}</td><td>${datumZahl(p.keimdatum)}</td><td>${esc(p.status)}${e.datum ? `, geerntet ${datumZahl(e.datum)}` : ''}</td>
@@ -127,7 +127,7 @@ function seiteBericht() {
 async function exportKlick(b) {
   const d = b.dataset;
   if (d.csv) download(`grownlog-${d.csv}-${heute()}.csv`, CSVS[d.csv][2](), 'text/csv');
-  else if (b.id === 'json') download(`grownlog-daten-${heute()}.json`, JSON.stringify({ ...D, appVersion: VERSION, exportiertAm: new Date().toISOString() }, null, 1), 'application/json');
+  else if (b.id === 'json') download(`grownlog-daten-${heute()}.json`, JSON.stringify({ ...D, appVersion: FRONT_VERSION, exportiertAm: new Date().toISOString() }, null, 1), 'application/json');
   else if ('bericht' in d) location.hash = 'bericht';
   else if ('zurueck' in d) location.hash = 'stamm';
   else if (b.id === 'drucken') print();

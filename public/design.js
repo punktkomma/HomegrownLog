@@ -13,6 +13,9 @@ function lesbar(farbe, dunkel) {
   for (let i = 0; i < 20 && (dunkel ? helligkeit(f) < .3 : helligkeit(f) > .17); i++) f = mische(f, dunkel ? '#ffffff' : '#000000', .1);
   return f;
 }
+// Server und Programmdateien müssen dieselbe Version haben. Sonst läuft noch der alte Server und muss neu gestartet werden.
+const versionAbweichung = () => !!VERSION && VERSION !== FRONT_VERSION;
+const versionText = () => versionAbweichung() ? `Version ${FRONT_VERSION}, Server noch ${VERSION}: bitte neu starten` : `Version ${FRONT_VERSION}`;
 function einstellungen() {
   const e = D.einstellungen || {};
   return {
@@ -38,7 +41,9 @@ function designAnwenden() {
     s.setProperty('--p' + i, dunkel ? lesbar(f, true) : flaeche);
   });
   document.title = e.name;
-  $('#version').textContent = typeof VERSION === 'string' ? 'Version ' + VERSION : '';
+  const v = $('#version');
+  v.textContent = versionText();
+  v.classList.toggle('warnung', versionAbweichung());
   document.querySelectorAll('.marke').forEach((m, i) => m.innerHTML = `${e.logo ? `<img src="/fotos/${e.logo}" alt="">` : STANDARD_LOGO.replaceAll('LG', 'logo' + i)}<span>${esc(e.name).replace(/([a-zäöü])([A-ZÄÖÜ])/g, '$1<wbr>$2')}</span>`);
   $('#favicon').href = e.logo ? `/fotos/${e.logo}` : 'logo.svg';
 }

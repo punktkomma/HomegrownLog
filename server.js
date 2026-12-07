@@ -3,6 +3,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const VERSION = require('./package.json').version;
 const PORT = Number(process.env.PORT) || 3470;
@@ -72,6 +73,22 @@ function schreiben(daten) {
 function antwort(res, status, inhalt, typ = 'application/json') {
   res.writeHead(status, { 'Content-Type': typ, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
   res.end(typ === 'application/json' ? JSON.stringify(inhalt) : inhalt);
+}
+
+// Dateien ausliefern: ETag (304 statt erneutem Senden) und gzip für Text, das spart vor allem auf dem Raspberry Pi im WLAN Zeit
+const zip = new Map();
+function senden(req, res, pfad, typ, cache) {
+  const st = fs.statSync(pfad), etag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+  const kopf = { 'Content-Type': typ, 'Cache-Control': cache, ETag: etag, 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, kopf); return res.end(); }
+  let daten = fs.readFileSync(pfad);
+  if (/^(text\/|image\/svg)/.test(typ) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && daten.length > 1024) {
+    const z = zip.get(pfad);
+    daten = z?.etag === etag ? z.daten : (zip.set(pfad, { etag, daten: zlib.gzipSync(daten) }), zip.get(pfad).daten);
+    kopf['Content-Encoding'] = 'gzip'; kopf.Vary = 'Accept-Encoding';
+  }
+  res.writeHead(200, { ...kopf, 'Content-Length': daten.length });
+  res.end(daten);
 }
 
 function body(req, maxBytes) {
@@ -167,16 +184,16 @@ http.createServer(async (req, res) => {
       const name = url.slice(7);
       const datei = path.join(FOTOS, name);
       if (!FOTO_NAME.test(name) || !fs.existsSync(datei)) return antwort(res, 404, {});
-      return antwort(res, 200, fs.readFileSync(datei), TYPEN[path.extname(name)]);
+      return senden(req, res, datei, TYPEN[path.extname(name)], 'private, max-age=604800, immutable'); // Fotonamen sind eindeutig und ändern sich nie
     }
 
     // Programmdateien: nur Namen aus Kleinbuchstaben direkt in public/
     const datei = url === '/' ? 'index.html' : /^\/([a-z]+\.(?:js|css|png|svg))$/.exec(url)?.[1];
     if (req.method === 'GET' && datei && fs.existsSync(path.join(PUBLIC, datei)))
-      return antwort(res, 200, fs.readFileSync(path.join(PUBLIC, datei)), TYPEN[path.extname(datei)]);
+      return senden(req, res, path.join(PUBLIC, datei), TYPEN[path.extname(datei)], 'no-cache'); // immer prüfen, aber nur bei Änderung neu laden
     const schrift = req.method === 'GET' && url.match(/^\/fonts\/([a-z0-9-]+\.woff2)$/);
     if (schrift && fs.existsSync(path.join(PUBLIC, 'fonts', schrift[1])))
-      return antwort(res, 200, fs.readFileSync(path.join(PUBLIC, 'fonts', schrift[1])), 'font/woff2');
+      return senden(req, res, path.join(PUBLIC, 'fonts', schrift[1]), 'font/woff2', 'public, max-age=86400');
     antwort(res, 404, {});
   } catch (e) {
     if (e.message === 'zu groß') { if (!res.headersSent) antwort(res, 413, {}); return; }

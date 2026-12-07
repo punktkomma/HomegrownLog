@@ -1,5 +1,12 @@
 # Änderungen
 
+## 3.1.5
+- Version: Die Programmdateien tragen jetzt selbst ihre Version (`public/version.js`, im Menü und unter Mehr sichtbar). Läuft noch ein älterer Server, erscheint oben die Warnung „Server neu starten“. Vorher zeigte die Seite die Version des laufenden Servers und blieb nach einem Update ohne Neustart auf der alten Zahl.
+- Geschwindigkeit bei sehr vielen Einträgen (Test mit 1.800 Einträgen und 73 Pflanzen): Tagebuch 760 ms auf 60 ms, Bericht 330 ms auf 80 ms, Pflanzenübersicht 160 ms auf 15 ms. Ursachen waren die mehrfache Sortierung der Einträge und das Neuaufbauen der Zahlen- und Datumsformate bei jedem Aufruf.
+- Das Tagebuch zeichnet zuerst die neuesten 150 Einträge (ganze Wochen). „Ältere Einträge anzeigen“ lädt weitere, ein Klick auf eine Woche in der Leiste öffnet alles bis dorthin.
+- Server: Programmdateien werden komprimiert (gzip, etwa ein Drittel der Größe) und mit ETag ausgeliefert, sodass der Browser bei unveränderten Dateien nur „nicht geändert“ erhält. Fotos werden eine Woche im Browser zwischengespeichert. Das beschleunigt das Laden besonders auf dem Raspberry Pi.
+- Aufräumen: Das Datumsmuster steht nur noch an einer Stelle.
+
 ## 3.1.4
 - Test mit einer echten daten.json (13 Saatgutchargen, 12 Sorten, 13 Pflanzen, 25 Einträge): alle Seiten, alle CSV-Exporte und die Datenprüfung laufen ohne Fehler.
 - Saatgut-Tabelle: Der Lagerort steht jetzt unter dem Namen, dadurch passt die Tabelle auch auf kleineren Bildschirmen in die Breite.

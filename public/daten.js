@@ -21,11 +21,11 @@ function datenPruefen(d, reparieren = false) {
     const wo = `Pflanze „${p.name}“`;
     verweis(p, 'sorteId', S, wo); verweis(p, 'chargeId', C, wo);
     if (p.umzuege.some(u => !K.has(u.schrankId))) melden(`${wo}: Umzug in gelöschten Schrank`, true, () => p.umzuege = p.umzuege.filter(u => K.has(u.schrankId)));
-    if (!/^\d{4}-\d\d-\d\d$/.test(p.keimdatum || '')) melden(`${wo}: Keimdatum fehlt oder ist ungültig`, false);
+    if (!DATUM.test(p.keimdatum || '')) melden(`${wo}: Keimdatum fehlt oder ist ungültig`, false);
     const e = p.ernte || {};
     zahlen(e, ['nass','trocken','tage', ...NOTEN.map(n => n[0])], wo);
     if (p.wuchs && !WUCHS.some(a => a[0] === p.wuchs)) melden(`${wo}: unbekannter Wuchs „${p.wuchs}“`, true, () => p.wuchs = '');
-    if (p.bluete && !/^\d{4}-\d\d-\d\d$/.test(p.bluete)) melden(`${wo}: Blütebeginn ist kein gültiges Datum`, true, () => p.bluete = '');
+    if (p.bluete && !DATUM.test(p.bluete)) melden(`${wo}: Blütebeginn ist kein gültiges Datum`, true, () => p.bluete = '');
     else if (p.bluete && p.keimdatum && p.bluete < p.keimdatum) melden(`${wo}: Blütebeginn liegt vor dem Keimdatum`, false);
     if (p.status === 'geerntet' && !e.datum) melden(`${wo}: als geerntet markiert, aber ohne Erntedatum`, false);
     if (da(e.nass) && da(e.trocken) && e.trocken > e.nass) melden(`${wo}: Trockengewicht größer als Nassgewicht`, false);
@@ -51,7 +51,7 @@ function datenPruefen(d, reparieren = false) {
   }
   for (const a of d.aufgaben) {
     verweis(a, 'pflanzeId', P, `Erinnerung „${a.text}“`);
-    if (!/^\d{4}-\d\d-\d\d$/.test(a.faellig || '')) melden(`Erinnerung „${a.text}“: Fälligkeitsdatum fehlt oder ist ungültig`, false);
+    if (!DATUM.test(a.faellig || '')) melden(`Erinnerung „${a.text}“: Fälligkeitsdatum fehlt oder ist ungültig`, false);
   }
   for (const r of d.regeln) {
     verweis(r, 'pflanzeId', P, `Regel „${r.text}“`);
@@ -64,7 +64,7 @@ function datenPruefen(d, reparieren = false) {
   const leer = [];
   for (const e of d.ereignisse) {
     const wo = `Eintrag vom ${e.datum}`;
-    if (!/^\d{4}-\d\d-\d\d$/.test(e.datum || '')) melden(`${wo}: Datum fehlt oder ist ungültig`, false);
+    if (!DATUM.test(e.datum || '')) melden(`${wo}: Datum fehlt oder ist ungültig`, false);
     if (!TYPEN[e.typ]) melden(`${wo}: unbekannte Art „${e.typ}“`, true, () => e.typ = 'notiz');
     if (e.pflanzenIds.some(id => !P.has(id))) melden(`${wo}: Verweis auf gelöschte Pflanze`, true, () => e.pflanzenIds = e.pflanzenIds.filter(id => P.has(id)));
     if (!e.pflanzenIds.length || e.pflanzenIds.every(id => !P.has(id))) { melden(`${wo}: gehört zu keiner Pflanze`, true); leer.push(e.id); continue; }

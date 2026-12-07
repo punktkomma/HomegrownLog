@@ -20,7 +20,7 @@ const titelbild = p => bildOder(fotosVon(p.id)[0]?.datei || finde('sorten', p.so
 const photoAn = () => !!D.einstellungen?.photo;
 const AUTO_STANDARD = { bluete: 28, ernte: 77 };
 const WUCHS = [['', 'unbekannt'], ['kompakt', 'kompakt'], ['normal', 'normal'], ['streckend', 'streckt stark']];
-const blueteTag = p => /^\d{4}-\d\d-\d\d$/.test(p.bluete || '') ? tagVon(p, p.bluete) : '';
+const blueteTag = p => DATUM.test(p.bluete || '') ? tagVon(p, p.bluete) : '';
 const sollVon = p => { const s = finde('sorten', p.sorteId), z = k => Number(s?.[k]) > 0 ? Number(s[k]) : '';
   return { bluete: z('blueteSoll') || AUTO_STANDARD.bluete, ernte: z('ernteSoll') || AUTO_STANDARD.ernte, eigene: !!(z('blueteSoll') || z('ernteSoll')), keine: sorteTyp(s) === 'photo' && !(z('blueteSoll') || z('ernteSoll')) }; };
 function zeitstrahl(p) {
@@ -127,7 +127,6 @@ function seitePflanzen() {
   return p ? pflanzeDetail(p) : pflanzenListe();
 }
 
-const DATUM = /^\d{4}-\d\d-\d\d$/;
 async function pflanzeSpeichern(id, w) {
   w.name = (w.name || '').trim(); w.durchgang = (w.durchgang || '').trim();
   if (!w.name || !w.durchgang) { melde('Name und Durchgang dürfen nicht leer sein.'); return false; }

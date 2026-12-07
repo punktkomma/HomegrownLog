@@ -1,7 +1,7 @@
 'use strict';
 let D;                       // gesamte Daten
 let form = null;             // Eintrag in Bearbeitung
-let filterPflanze = '';
+let filterPflanze = '', tagebuchMax = 150; // so viele Einträge zeichnet das Tagebuch zuerst, der Rest folgt auf Knopfdruck
 let fotoZu = '';
 let filterTyp = '';
 let durchgang = '';
@@ -43,23 +43,36 @@ const NOTIZ_VORSCHLAG = {
 const WERTE = [['ec','EC'],['ph','pH'],['temp','Temp. °C'],['wtemp','Wassertemp. °C'],['rlf','RLF %'],['dli','DLI'],['watt','Watt']];
 const NOTEN = [['aroma','Aroma'],['wirkung','Wirkung'],['struktur','Struktur'],['resistenz','Resistenz']];
 
+const DATUM = /^\d{4}-\d\d-\d\d$/; // Datum als JJJJ-MM-TT
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const zahl = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : ''; };
-const fmt = (n, st = 2) => n === '' || n == null ? '' : Number(n).toLocaleString('de-DE', { maximumFractionDigits: st });
+// Zahlen- und Datumsformate einmal anlegen: toLocaleString baut sonst bei jedem Aufruf ein neues Format auf
+const zahlenFormate = {}, zahlFormat = (min, max) => zahlenFormate[min + '-' + max] ||= new Intl.NumberFormat('de-DE', { minimumFractionDigits: min, maximumFractionDigits: max });
+const fmt = (n, st = 2) => n === '' || n == null ? '' : zahlFormat(0, st).format(Number(n));
 const NB = '\u00a0'; // geschütztes Leerzeichen: Zahl und Einheit bleiben zusammen
-const datumZahl = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' });
+const DATUM_ZAHL = new Intl.DateTimeFormat('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' }), DATUM_KURZ = new Intl.DateTimeFormat('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'2-digit' });
+const datumZahl = d => DATUM_ZAHL.format(new Date(d + 'T12:00'));
 const mit = (v, einheit, st) => v === '' || v == null ? '' : `${fmt(v, st)}${NB}${einheit}`;
-const fest = (v, min, max) => v === '' || v == null ? '' : Number(v).toLocaleString('de-DE', { minimumFractionDigits:min, maximumFractionDigits:max });
+const fest = (v, min, max) => v === '' || v == null ? '' : zahlFormat(min, max).format(Number(v));
 const fmtEc = v => fest(v, 1, 2), fmtPh = v => fest(v, 2, 2);
 // Produktnamen sauber setzen, ohne die gespeicherten Daten zu ändern
 const prodName = n => esc(n).replace(/pH-\s*(?=Blüte|Wuchs)/g, 'pH-Minus ').replace(/H2O2/g, 'H<sub>2</sub>O<sub>2</sub>');
 const heute = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const jetzt = () => new Date().toTimeString().slice(0, 5);
-const datumDe = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'2-digit' });
+const datumDe = d => DATUM_KURZ.format(new Date(d + 'T12:00'));
 const finde = (liste, id) => D[liste].find(x => x.id === id);
-const sortiert = () => [...D.ereignisse].sort((a, b) => (b.datum + b.zeit).localeCompare(a.datum + a.zeit));
+// Einträge, neueste zuerst. Die Sortierung wird zwischengespeichert und nur nach Änderungen an den Daten neu berechnet.
+let datenStand = 0, sortiertZwischen = null;
+const sortiert = () => {
+  const z = sortiertZwischen, l = D.ereignisse;
+  if (!z || z.quelle !== l || z.stand !== datenStand || z.n !== l.length) {
+    const liste = l.map(e => [e.datum + e.zeit, e]).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0).map(x => x[1]);
+    sortiertZwischen = { quelle: l, stand: datenStand, n: l.length, liste };
+  }
+  return sortiertZwischen.liste.slice(); // Kopie, weil Aufrufer die Liste umdrehen
+};
 const tagVon = (p, datum) => Math.round((Date.parse(datum) - Date.parse(p.keimdatum)) / 864e5) + 1;
 const tagText = (p, datum) => { const t = tagVon(p, datum); return t > 0 ? `D${String(t).padStart(2,'0')} W${String(Math.ceil(t/7)).padStart(2,'0')}` : ''; };
 const schrankVon = p => finde('schraenke', [...p.umzuege].sort((a,b) => a.datum.localeCompare(b.datum)).at(-1)?.schrankId)?.name || '';
@@ -138,7 +151,7 @@ function speichern(aenderung) {
 }
 async function speichernJetzt(aenderung) {
   try {
-    aenderung();
+    try { aenderung(); } finally { datenStand++; }
     const r = await fetch('/api/daten', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(D) });
     if (r.status === 409) { await laden(); melde('Auf einem anderen Gerät geändert. Neu geladen, bitte nochmal speichern.'); return false; }
     if (!r.ok) throw new Error();
@@ -400,6 +413,11 @@ function seiteTagebuch() {
   for (const e of liste) { const w = Math.ceil(tagVon(bezug, e.datum) / 7); if (!wochen.has(w)) wochen.set(w, []); wochen.get(w).push(e); }
   const spanne = (l, k) => { const v = l.map(e => e.ansatz?.[k]).filter(da); if (!v.length) return ''; const f = k === 'ec' ? fmtEc : fmtPh; const [x, y] = [Math.min(...v), Math.max(...v)]; return `<span class="wert">${k === 'ec' ? 'EC' : 'pH'} <b>${f(x)}${x === y ? '' : '–' + f(y)}</b></span>`; };
   const maxL = Math.max(1, ...[...wochen.values()].map(literSumme));
+  // Nur die neuesten Einträge zeichnen (ganze Wochen), das hält das Tagebuch auch nach Jahren schnell
+  const sichtbar = []; let gezeigt = 0;
+  for (const w of wochen) { if (gezeigt >= tagebuchMax) break; sichtbar.push(w); gezeigt += w[1].length; }
+  const rest = tagebuchAnsicht === 'tabelle' ? Math.max(0, liste.length - tagebuchMax) : liste.length - gezeigt;
+  const mehr = rest > 0 ? `<p><button data-mehr>Ältere Einträge anzeigen (${rest} weitere)</button></p>` : '';
   const leiste = [...wochen].map(([w, l]) => `<button data-woche="${w}" aria-label="Zu Woche ${w} springen"><b>W${w}</b><span class="spur"><i style="width:${literSumme(l) / maxL * 100}%"></i></span><span>${literSumme(l) ? mit(literSumme(l), 'L', 0) : '–'}</span></button>`).join('');
   return `<header class="seitenkopf"><h1>Tagebuch</h1>
       ${alle.length > 1 ? `<label class="wahl"><span>Durchgang</span><select id="durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>` : `<p>${esc(durchgang)}</p>`}</header>
@@ -410,7 +428,7 @@ function seiteTagebuch() {
       <div class="tb-liste">
         <div class="tbleiste"><div class="chips reihe segment">${['', ...Object.keys(GRUPPEN)].map(g => `<button data-gruppe="${g}" class="${filterTyp === g ? 'an' : ''}">${g || 'Alles'}</button>`).join('')}</div>
           <div class="chips segment ansicht">${[['karten','Karten'],['tabelle','Tabelle']].map(([k, l]) => `<button data-ansicht="${k}" class="${tagebuchAnsicht === k ? 'an' : ''}" aria-pressed="${tagebuchAnsicht === k}">${l}</button>`).join('')}</div></div>
-        ${tagebuchAnsicht === 'tabelle' ? tagebuchTabelle(liste, bezug, ps) : [...wochen].map(([w, l]) => `<div class="wochenkopf" id="w${w}"><h2>Woche ${w}</h2><span class="werte">${l.filter(e => e.typ === 'ansatz').length > 1 ? pille('Ansatz', literSumme(l), 'L') + spanne(l, 'ec') + spanne(l, 'ph') : ''}</span></div><div class="gruppe">${l.map(e => eintragKarte(e, bezug)).join('')}</div>`).join('') || '<p class="karte">Keine Einträge für diese Auswahl. Lege den ersten über „Eintrag“ an.</p>'}
+        ${tagebuchAnsicht === 'tabelle' ? tagebuchTabelle(liste.slice(0, tagebuchMax), bezug, ps) : sichtbar.map(([w, l]) => `<div class="wochenkopf" id="w${w}"><h2>Woche ${w}</h2><span class="werte">${l.filter(e => e.typ === 'ansatz').length > 1 ? pille('Ansatz', literSumme(l), 'L') + spanne(l, 'ec') + spanne(l, 'ph') : ''}</span></div><div class="gruppe">${l.map(e => eintragKarte(e, bezug)).join('')}</div>`).join('') || '<p class="karte">Keine Einträge für diese Auswahl. Lege den ersten über „Eintrag“ an.</p>'}${mehr}
       </div>
     </div>`;
 }
@@ -493,7 +511,7 @@ function zeige() {
     console.error(e);
     inhalt = `<h1>Fehler</h1><p class="karte">Diese Seite konnte nicht angezeigt werden (${esc(e.message)}). Prüfe unter <a href="#stamm">Mehr</a> die Daten oder geh zurück zum <a href="#tagebuch">Tagebuch</a>.</p>`;
   }
-  $('#app').innerHTML = (D.beispiel ? '<p class="karte leise keindruck">Das sind Beispieldaten. Unter „Mehr“ kannst du leer starten.</p>' : '') + inhalt;
+  $('#app').innerHTML = (versionAbweichung() ? `<p class="karte hinweis keindruck">Die Programmdateien sind Version ${esc(FRONT_VERSION)}, der Server läuft aber noch mit ${esc(VERSION)}. Bitte den Server beenden und neu starten.</p>` : '') + (D.beispiel ? '<p class="karte leise keindruck">Das sind Beispieldaten. Unter „Mehr“ kannst du leer starten.</p>' : '') + inhalt;
   ungespeichert = false;
   document.body.dataset.seite = seite();
   const navSeite = ['saatgut', 'etiketten'].includes(seite()) ? 'sorten' : seite();
@@ -568,7 +586,11 @@ $('#app').addEventListener('click', async ev => {
   if (d.verlauf) { verlaufReiter = d.verlauf; return zeige(); }
   if (d.filter) { filterPflanze = filterPflanze === d.filter ? '' : d.filter; zeige(); }
   else if (d.gruppe !== undefined) { filterTyp = d.gruppe; zeige(); }
-  else if (d.woche) $('#w' + d.woche)?.scrollIntoView({ block:'start' });
+  else if ('mehr' in d) { tagebuchMax += 150; zeige(); }
+  else if (d.woche) {
+    if (!$('#w' + d.woche)) { tagebuchMax = Infinity; zeige(); } // Woche liegt noch außerhalb des gezeichneten Teils
+    $('#w' + d.woche)?.scrollIntoView({ block:'start' });
+  }
   else if (d.pflanze) { const l = form.pflanzenIds; form.pflanzenIds = l.includes(d.pflanze) ? l.filter(x => x !== d.pflanze) : [...l, d.pflanze]; zeige(); }
   else if (d.typ) { form.typ = d.typ; zeige(); }
   else if (d.text) { form.notiz = [form.notiz, d.text].filter(Boolean).join(', '); zeige(); }

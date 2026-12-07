@@ -126,7 +126,7 @@ async function saatgutSpeichern(id, w) {
 }
 async function entnahmeSpeichern(id, w) {
   if (keineZahl(w.anzahl) || !(zahl(w.anzahl) > 0) || !Number.isInteger(zahl(w.anzahl))) { melde('Bitte eine ganze Zahl über 0 eingeben.'); return false; }
-  if (!/^\d{4}-\d\d-\d\d$/.test(w.datum || '')) { melde('Bitte ein gültiges Datum eingeben.'); return false; }
+  if (!DATUM.test(w.datum || '')) { melde('Bitte ein gültiges Datum eingeben.'); return false; }
   const b = bestand(finde('chargen', id));
   if (b !== '' && zahl(w.anzahl) > b) { melde(`Im Bestand sind nur ${b} Samen.`); return false; }
   return speichern(() => { (finde('chargen', id).entnahmen ||= []).push({ id: neueId(), datum: w.datum, anzahl: zahl(w.anzahl), grund: ENTNAHMEGRUENDE.includes(w.grund) ? w.grund : 'Sonstiges', notiz: (w.notiz || '').trim() }); });
