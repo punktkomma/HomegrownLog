@@ -455,7 +455,7 @@ function stammZeile(liste, x) {
   return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
 }
 function seiteStamm() {
-  return '<h1>Mehr</h1>' + funktionenBlock() + designBlock() + Object.entries(STAMM).map(([k, [titel]]) =>
+  return '<h1>Mehr</h1>' + funktionenBlock() + designBlock() + Object.entries(STAMM).filter(([k]) => k !== 'chargen').map(([k, [titel]]) =>
     `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h2>${titel}</h2></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('') + seiteExport();
 }
 

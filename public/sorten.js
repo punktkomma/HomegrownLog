@@ -91,7 +91,7 @@ async function sorteSpeichern(id, w) {
   w.name = w.name.trim();
   for (const k of ['blueteSoll', 'ernteSoll']) { w[k] = String(w[k] || '').trim(); if (w[k] && !(/^\d+$/.test(w[k]) && Number(w[k]) > 0 && Number(w[k]) < 400)) { melde('Soll-Tage müssen eine ganze Zahl zwischen 1 und 399 sein.'); return false; } }
   if ('typ' in w && !SORTE_TYPEN.some(t => t[0] === w.typ)) w.typ = 'auto';
-  if (!w.name || D.sorten.some(s => s.id !== id && normName(s.name) === normName(w.name))) {
+  if (!w.name || D.sorten.some(s => s.id !== id && normName(s.name) === normName(w.name)))
     melde(w.name ? 'Eine Sorte mit diesem Namen gibt es schon.' : 'Bitte einen Namen eingeben.');
     return false;
   }

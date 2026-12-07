@@ -59,6 +59,55 @@ async function lebenszyklusSpeichern(id, w) {
   return speichern(() => { const p = finde('pflanzen', id); p.bluete = w.bluete || ''; p.wuchs = WUCHS.some(a => a[0] === w.wuchs) ? w.wuchs : ''; });
 }
 
+/* ---------- Autoflower-Lebenszyklus ----------
+   Bei Autoflowern zählt jeder Tag ab der Keimung. Soll-Werte stehen an der Sorte, sonst gelten diese Standardwerte. */
+// Autoflower ist der Standard. Photoperiodische Pflanzen gibt es nur, wenn sie unter „Mehr“ aktiviert sind.
+const photoAn = () => !!D.einstellungen?.photo;
+const autoVon = p => p.auto || (photoAn() ? '' : 'ja');
+const AUTO_STANDARD = { bluete: 28, ernte: 77 };
+const AUTOWERTE = [['', 'unbekannt'], ['ja', 'ja, blüht automatisch'], ['nein', 'nein, photoperiodisch'], ['traeger', 'Träger (photoperiodisch, trägt das Gen)']];
+const WUCHS = [['', 'unbekannt'], ['kompakt', 'kompakt'], ['normal', 'normal'], ['streckend', 'streckt stark']];
+const blueteTag = p => /^\d{4}-\d\d-\d\d$/.test(p.bluete || '') ? tagVon(p, p.bluete) : '';
+const sollVon = p => { const s = finde('sorten', p.sorteId), z = k => Number(s?.[k]) > 0 ? Number(s[k]) : '';
+  return { bluete: z('blueteSoll') || AUTO_STANDARD.bluete, ernte: z('ernteSoll') || AUTO_STANDARD.ernte, eigene: !!(z('blueteSoll') || z('ernteSoll')) }; };
+function zeitstrahl(p) {
+  const soll = sollVon(p), b = blueteTag(p), e = p.ernte?.datum ? tagVon(p, p.ernte.datum) : '', jetzt = p.status === 'aktiv' ? tagVon(p, letzterTag(p) || heute()) : '';
+  const ende = e || (jetzt > 0 ? jetzt : '');
+  const max = Math.ceil(Math.max(soll.ernte * 1.1, ende || 0, b || 0) / 7) * 7, pr = t => `${Math.min(100, Math.max(0, t / max * 100)).toFixed(2)}%`;
+  const vegBis = b || (ende && ende > 0 ? ende : 0);
+  const zeile = (titel, teile, marke) => `<div class="zs-zeile"><span class="zs-titel">${titel}</span><span class="zs-spur">${teile}${marke || ''}</span></div>`;
+  const teil = (von, bis, art) => bis > von ? `<i class="zs-${art}" style="left:${pr(von)};width:${(Math.min(100, (bis - von) / max * 100)).toFixed(2)}%"></i>` : '';
+  const jetztMarke = jetzt > 0 && !e ? `<b class="zs-jetzt" style="left:${pr(jetzt)}" title="Stand: Tag ${jetzt}"></b>` : '';
+  const ticks = Array.from({ length: Math.floor(max / 14) + 1 }, (_, i) => i * 14).map(t => `<span style="left:${pr(t)}">${t}</span>`).join('');
+  const diffB = b ? b - soll.bluete : null, diffE = e ? e - soll.ernte : null;
+  const dtext = (d, w) => d === null ? '' : d === 0 ? `${w}: genau im Soll` : `${w}: ${Math.abs(d)} ${Math.abs(d) === 1 ? 'Tag' : 'Tage'} ${d < 0 ? 'früher' : 'später'} als Soll`;
+  const hinweis = !b && jetzt > soll.bluete + 7 ? `Blütebeginn fehlt. Nach Soll sollte die Blüte ab Tag ${soll.bluete} laufen.` : '';
+  return `<div class="zeitstrahl">
+    ${zeile('Soll', teil(0, soll.bluete, 'veg') + teil(soll.bluete, soll.ernte, 'blu soll'))}
+    ${zeile('Ist', teil(0, vegBis, 'veg') + (b ? teil(b, ende || b, 'blu') : ''), jetztMarke)}
+    <div class="zs-achse"><span class="zs-spur">${ticks}</span></div>
+    <p class="leise zs-legende"><span><i class="zs-punkt veg"></i>Vegetation</span><span><i class="zs-punkt blu"></i>Blüte</span><span>Tage ab Keimung${soll.eigene ? '' : `, Soll ist Standard (Blüte ab Tag ${soll.bluete}, Ernte Tag ${soll.ernte}), änderbar bei der Sorte`}</span></p>
+    <dl class="kennzahlen zs-zahlen">
+      <div><dt>Blüte ab Tag</dt><dd>${b || '–'}</dd><span>${b ? dtext(diffB, '') .replace(/^: /, '') : `Soll ${soll.bluete}`}</span></div>
+      <div><dt>Blütezeit</dt><dd>${b && ende && ende > b ? ende - b : '–'}</dd><span>${b && ende ? 'Tage' : 'noch offen'}</span></div>
+      <div><dt>${e ? 'Ernte am Tag' : 'Stand (Tag)'}</dt><dd>${e || (jetzt > 0 ? jetzt : '–')}</dd><span>${e ? dtext(diffE, '').replace(/^: /, '') : `Ernte nach Soll Tag ${soll.ernte}`}</span></div></dl>
+    ${hinweis ? `<p class="karte hinweis">${hinweis}</p>` : ''}</div>`;
+}
+const autoSichtbar = p => photoAn() || ['nein', 'traeger'].includes(p.auto);
+const autoAuswahl = (name, p) => autoSichtbar(p) ? `<label>Blüht automatisch<select name="${name}">${AUTOWERTE.map(([k, l]) => `<option value="${k}" ${k === (p.auto || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : '';
+function autoForm(p) {
+  return `<form data-form="auto" data-id="${esc(p.id)}"><div class="raster">
+      ${feld('Blütebeginn (erste Blütenhaare)', 'name="bluete"', p.bluete || '', 'date')}
+      ${autoAuswahl('auto', p)}
+      <label>Wuchs<select name="wuchs">${WUCHS.map(([k, l]) => `<option value="${k}" ${k === (p.wuchs || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <button class="haupt">Speichern</button> <button type="button" data-blueteheute="${esc(p.id)}">Blüte beginnt heute</button>
+    ${autoSichtbar(p) ? '<p class="leise">„Blüht automatisch“ brauchst du für die Zucht: Das Merkmal ist rezessiv, die Auswertung rechnet damit die erwartete Spaltung in den Nachkommen.</p>' : ''}</form>`;
+}
+async function autoSpeichern(id, w) {
+  if (w.bluete && !/^\d{4}-\d\d-\d\d$/.test(w.bluete)) { melde('Bitte ein gültiges Datum für den Blütebeginn eingeben.'); return false; }
+  return speichern(() => { const p = finde('pflanzen', id); p.bluete = w.bluete || ''; if ('auto' in w) p.auto = AUTOWERTE.some(a => a[0] === w.auto) ? w.auto : ''; p.wuchs = WUCHS.some(a => a[0] === w.wuchs) ? w.wuchs : ''; });
+}
+
 function pflanzenListe() {
   const liste = neuesteZuerst().filter(p => pflanzenFilter === 'alle' || p.status === pflanzenFilter);
   const gruppen = new Map();
@@ -137,7 +186,7 @@ async function pflanzeSpeichern(id, w) {
   if (neu && c && bestand(c) !== '' && bestand(c) <= 0 && !confirm(`Laut Saatgutverwaltung ist von „${saatgutName(c)}“ nichts mehr da. Trotzdem anlegen?`)) return false;
   const ok = await speichern(() => {
     let p = finde('pflanzen', id);
-    if (!p) D.pflanzen.push(p = { id, umzuege:[], ernte:{} });
+    if (!p) D.pflanzen.push(p = { id, umzuege:[], ernte:{}, auto:'ja' });
     for (const k of ['name','sorteId','chargeId','durchgang','keimdatum','status']) p[k] = w[k];
     p.sorteId ||= finde('chargen', p.chargeId)?.sorteId || '';
     if (w.schrankId) p.umzuege.push({ datum: w.umzug || heute(), schrankId: w.schrankId });
