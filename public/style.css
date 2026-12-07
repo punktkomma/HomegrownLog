@@ -209,13 +209,7 @@ td + td { text-align:right; padding-left:8px; white-space:nowrap; }
 .legende i { width:10px; height:10px; border-radius:2px; }
 .legende b { color:var(--text); font-variant-numeric:tabular-nums; }
 .innen { margin-top:14px; }
-.baum, .quer { overflow-x:auto; }
-.baum ul { list-style:none; margin:0 0 0 10px; padding:0 0 0 16px; border-left:2px solid var(--linie); }
-.baum li { position:relative; padding-top:10px; }
-.baum li::before { content:""; position:absolute; left:-16px; top:28px; width:12px; border-top:2px solid var(--linie); }
-.knoten { display:inline-block; padding:5px 12px; background:var(--feld); border:1px solid var(--linie); border-radius:8px; }
-.knoten.charge { background:var(--weich); border-color:var(--akzent); }
-.knoten small { color:var(--leise); margin-right:4px; }
+.quer { overflow-x:auto; }
 .vergleich th, .vergleich td { text-align:right; padding:8px 7px; border-bottom:1px solid var(--linie); white-space:nowrap; }
 .vergleich th:first-child, .vergleich td:first-child { text-align:left; }
 .vergleich th button { border:0; padding:2px 0; background:none; font-size:.86rem; color:var(--leise); }
@@ -380,7 +374,4 @@ nav .version { display:none; }
 .einstufung.ok { color:var(--blatt); } .einstufung.mittel { color:var(--bernstein); } .einstufung.hoch { color:var(--rose); }
 .kennzahlen dd:empty { display:none; }
 p.hinweis { border-left:4px solid var(--bernstein); padding:8px 14px; }
-.selkopf { margin-bottom:8px; }
 
-.selkarte { margin-bottom:10px; }
-.selzahlen { grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); }

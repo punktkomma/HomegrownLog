@@ -1,6 +1,6 @@
 # GrownLog
 
-Privates Anbau- und Zuchttagebuch für Autoflowers. Läuft lokal auf dem PC oder einem Raspberry Pi, ohne Datenbank, ohne Abhängigkeiten und ohne Internetverbindung. Bedienbar am PC und am Handy.
+Privates Anbautagebuch für Autoflowers. Läuft lokal auf dem PC oder einem Raspberry Pi, ohne Datenbank, ohne Abhängigkeiten und ohne Internetverbindung. Bedienbar am PC und am Handy.
 
 ## Funktionen
 
@@ -10,14 +10,15 @@ Privates Anbau- und Zuchttagebuch für Autoflowers. Läuft lokal auf dem PC oder
 | Eintrag | Ansatz mit Rezept und Dosis pro Liter, Nachdosieren, Gießen, Zulauf, Messung, Training, Problem, Wartung, Meilenstein, Notiz, Fotos, Rezeptvorlagen |
 | Verlauf | Diagramme je Durchgang, Durchgangsvergleich, Fotogalerie mit Zeitraffer, Auswertung (Ertrag, g pro Tag, g pro Liter, g pro Watt, Noten) |
 | Pflanzen | Übersicht und Detailseite, Umzüge zwischen Schränken, Ernte mit Nass- und Trockengewicht und Bewertung |
-| Zucht | Sorten, Bestäubungen, Pollenlager, Saatgut, Selektion, Kreuzungsplaner mit Inzuchtkoeffizient, Linien mit Genanteilen, Stammbaum |
+| Sorten | Sortenverwaltung mit Abstammung (Mutter, Vater, Generation), Züchter, Soll-Tagen und Herstellerangaben, Archiv |
+| Saatgut | Chargen mit Samenart, Herkunft, Eltern, Generation, Menge, Keimtest, Entnahmen und berechnetem Bestand |
 | Mehr | Aussehen (Name, Logo, Farben), Produkte, Schränke, Export, Sicherung, Datenprüfung |
 
 ## Schnellstart
 
 1. Node.js 18 oder neuer installieren.
 2. Im Projektordner `node server.js` starten.
-3. Im Browser `http://localhost:8080` öffnen.
+3. Im Browser `http://localhost:3470` öffnen.
 
 Beim ersten Start entstehen Beispieldaten. Unter „Mehr“ lässt sich leer starten.
 
@@ -25,7 +26,8 @@ Einstellungen per Umgebungsvariable:
 
 | Variable | Bedeutung | Standard |
 |---|---|---|
-| `PORT` | Port des Servers | `8080` |
+| `PORT` | Port des Servers | `3470` |
+| `ERLAUBTE_HOSTS` | Zusätzliche Hostnamen, mit Komma getrennt. IPs, `localhost`, `*.local` und Namen ohne Punkt sind immer erlaubt | leer |
 | `PASSWORT` | Passwortschutz (Benutzername beliebig) | aus |
 | `DATA_DIR` | Ordner für alle Daten | `./data` |
 
@@ -33,7 +35,7 @@ Beispiele: `PASSWORT=geheim node server.js` (Linux/Pi), `$env:PASSWORT="geheim";
 
 ## Zugriff mit dem Handy
 
-Handy und PC im selben WLAN: `http://<IP-des-PCs>:8080`. Windows fragt beim ersten Start nach der Firewall, erlaube nur das private Netzwerk.
+Handy und PC im selben WLAN: `http://<IP-des-PCs>:3470`. Windows fragt beim ersten Start nach der Firewall, erlaube nur das private Netzwerk.
 
 Die Verbindung ist unverschlüsselt (HTTP). Keine Portfreigabe ins Internet, unterwegs nur per VPN.
 
@@ -43,7 +45,7 @@ Alles liegt im Ordner `data/` (oder in `DATA_DIR`):
 
 | Pfad | Inhalt |
 |---|---|
-| `daten.json` | alle Einträge, Pflanzen, Zuchtdaten und Einstellungen |
+| `daten.json` | alle Einträge, Pflanzen, Sorten, Saatgut und Einstellungen |
 | `fotos/` | Fotos, verkleinert auf höchstens 1600 px und ohne Metadaten wie GPS |
 | `backups/` | ein Stand pro Tag mit Änderungen, ohne Fotos und auf demselben Datenträger |
 | `papierkorb/` | aussortierte Fotos, Löschen von Hand |
@@ -54,26 +56,72 @@ Zwei PCs oder Geräte gleichzeitig zu benutzen ist möglich. Der Server meldet e
 
 Die Datenprüfung unter „Mehr“ findet und behebt kaputte Verweise und Zahlen, die als Text gespeichert sind. Unbenutzte Fotos lassen sich dort in den Papierkorb verschieben.
 
-## Raspberry Pi (Autostart)
+## Raspberry Pi einrichten
 
-Ordner samt `data/` nach `/home/pi/grownlog` kopieren und `/etc/systemd/system/grownlog.service` anlegen (Benutzer und Pfade anpassen):
+Gedacht für Raspberry Pi OS (Lite reicht), auf echter Pi-Hardware noch nicht getestet. Der Server braucht nur Node.js 18 oder neuer. Standardport ist `3470`.
+
+**1. Node.js installieren**
+
+    sudo apt update
+    sudo apt install -y nodejs
+    node -v
+
+Zeigt `node -v` weniger als Version 18, Node.js von nodejs.org oder per NodeSource installieren.
+
+**2. Programm kopieren**
+
+Den entpackten Ordner `grownlog` nach `/home/pi/grownlog` kopieren, zum Beispiel per `scp -r grownlog pi@raspberrypi.local:/home/pi/`. Die Daten bleiben in `/home/pi/grownlog/data/`. Wer sie getrennt halten will, setzt `DATA_DIR` (siehe unten).
+
+**3. Testlauf**
+
+    cd /home/pi/grownlog
+    PASSWORT=meinpasswort node server.js
+
+Am PC im selben WLAN `http://raspberrypi.local:3470` öffnen, oder `http://<IP-des-Pi>:3470`. Die IP zeigt `hostname -I`. Mit Strg+C beenden.
+
+**4. Autostart (systemd)**
+
+`/etc/systemd/system/grownlog.service` anlegen (Benutzer und Pfade anpassen):
 
     [Unit]
     Description=GrownLog
-    After=network.target
+    After=network-online.target
+    Wants=network-online.target
 
     [Service]
     User=pi
     WorkingDirectory=/home/pi/grownlog
     ExecStart=/usr/bin/node server.js
-    Restart=always
-    # Environment=PASSWORT=geheim
+    Environment=PORT=3470
+    Environment=PASSWORT=meinpasswort
     # Environment=DATA_DIR=/home/pi/grownlog-daten
+    Restart=always
+    RestartSec=3
 
     [Install]
     WantedBy=multi-user.target
 
-Aktivieren mit `sudo systemctl enable --now grownlog`.
+Dann:
+
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now grownlog
+    systemctl status grownlog
+    journalctl -u grownlog -f
+
+Den Pfad von Node zeigt `which node`. Passt er nicht zu `/usr/bin/node`, `ExecStart` anpassen.
+
+**Hinweise**
+
+- Nur im Heimnetz nutzen und den Port nicht im Router nach außen freigeben. Das Passwort schützt vor Mitbenutzern im WLAN, ersetzt aber keine Verschlüsselung.
+- Eine feste IP oder Reservierung im Router sorgt dafür, dass Handy-Lesezeichen und QR-Codes der Etiketten gültig bleiben.
+- Sicherung: unter „Mehr“ die ZIP-Datei laden oder `data/` per `scp` kopieren.
+- Update: `sudo systemctl stop grownlog`, neuen Programmordner kopieren, `data/` behalten, `sudo systemctl start grownlog`.
+- Port ändern: `PORT` in der Service-Datei setzen und neu starten.
+
+## Addons (Mehr → Erweiterungen)
+
+- **Photoperiodische Sorten:** schaltet den Typ „Photoperiodisch“ bei der Sorte frei.
+- **Saatgut-Etiketten mit QR-Code:** druckt Etiketten (50 × 25, 70 × 35 oder 90 × 45 mm) mit Sorte, Generation, Eltern, Charge, Menge und Lagerort. Der QR-Code öffnet die Saatgutseite. Dafür GrownLog über die Adresse im Heimnetz öffnen (nicht `localhost`), sonst zeigt der QR-Code auf `localhost`. Knöpfe erscheinen unter Saatgut, wenn das Addon an ist. Pro Saatgut stellst du ein, wie viele Etiketten gedruckt werden (1 bis 99). Auswahl und Anzahl werden nicht gespeichert.
 
 ## Update
 
@@ -112,8 +160,10 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
       design.js          Name, Logo, Farben
       aufgaben.js        Erinnerungen und Regeln
       pflanzen.js        Pflanzen und Ernte
-      zucht.js           Sorten, Bestäubungen, Pollen, Saatgut, Stammbaum
-      zuchtplaner.js     Selektion, Planer, Linien
+      sorten.js          Sortenverwaltung
+      etiketten.js       Addon Etiketten
+      qr.js              QR-Code-Erzeugung
+      saatgut.js         Saatgutverwaltung, Entnahmen, Bestand
       sorten.js          Sortenverwaltung
       vergleich.js       Durchgangsvergleich
       auswertung.js      Ertrag und Kennzahlen

@@ -55,14 +55,14 @@ document.addEventListener('change', async ev => {
   const t = ev.target;
   if (!t.dataset?.bild || !t.files[0]) return;
   const box = t.closest('.bildfeld'), senden = t.form.querySelector('button.haupt');
-  senden.disabled = true;
+  if (senden) senden.disabled = true;
   try {
     const datei = await fotoHochladen(t.files[0], t.dataset.bild === 'png');
     box.querySelector('input[type=hidden]').value = datei;
     box.querySelector('.vorschau').innerHTML = `<img src="/fotos/${datei}" alt="">`;
     melde('Bild geladen. Noch speichern!');
   } catch { melde('Bild konnte nicht geladen werden.'); }
-  senden.disabled = false;
+  if (senden) senden.disabled = false;
 });
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-bildweg]');
@@ -84,4 +84,4 @@ function designBlock() {
     <p class="leise">Sehr helle Farben werden für die Lesbarkeit automatisch etwas abgedunkelt.</p>
     <button class="haupt">Aussehen speichern</button> <button type="button" data-designreset>Standard wiederherstellen</button></form>`;
 }
-const designSpeichern = w => speichern(() => D.einstellungen = { name: w.name.trim() === STANDARD.name ? '' : w.name.trim(), logo: w.logo, akzent: w.akzent, nav: w.nav, farben: STANDARD.farben.map((_, i) => w['farbe' + i]) });
+const designSpeichern = w => speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, name: w.name.trim() === STANDARD.name ? '' : w.name.trim(), logo: w.logo, akzent: w.akzent, nav: w.nav, farben: STANDARD.farben.map((_, i) => w['farbe' + i]) });

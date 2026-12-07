@@ -13,7 +13,51 @@ function fakten(p) {
 }
 const faktenHtml = p => `<span class="fakten">${fakten(p).map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span>`;
 const titelbild = p => bildOder(fotosVon(p.id)[0]?.datei || finde('sorten', p.sorteId)?.bild, p.name, farbeVon(p.id));
-const abstammung = s => s ? [s.generation, [s.mutter, s.vater].filter(Boolean).join(' × ')].filter(Boolean).map(esc).join(', ') : '';
+
+/* ---------- Autoflower-Lebenszyklus ----------
+   Bei Autoflowern zählt jeder Tag ab der Keimung. Soll-Werte stehen an der Sorte, sonst gelten diese Standardwerte. */
+// Autoflower ist der Standard. Photoperiodische Pflanzen gibt es nur, wenn sie unter „Mehr“ aktiviert sind.
+const photoAn = () => !!D.einstellungen?.photo;
+const AUTO_STANDARD = { bluete: 28, ernte: 77 };
+const WUCHS = [['', 'unbekannt'], ['kompakt', 'kompakt'], ['normal', 'normal'], ['streckend', 'streckt stark']];
+const blueteTag = p => /^\d{4}-\d\d-\d\d$/.test(p.bluete || '') ? tagVon(p, p.bluete) : '';
+const sollVon = p => { const s = finde('sorten', p.sorteId), z = k => Number(s?.[k]) > 0 ? Number(s[k]) : '';
+  return { bluete: z('blueteSoll') || AUTO_STANDARD.bluete, ernte: z('ernteSoll') || AUTO_STANDARD.ernte, eigene: !!(z('blueteSoll') || z('ernteSoll')), keine: sorteTyp(s) === 'photo' && !(z('blueteSoll') || z('ernteSoll')) }; };
+function zeitstrahl(p) {
+  const soll = sollVon(p), b = blueteTag(p), e = p.ernte?.datum ? tagVon(p, p.ernte.datum) : '', jetzt = p.status === 'aktiv' ? tagVon(p, letzterTag(p) || heute()) : '';
+  const ende = e || (jetzt > 0 ? jetzt : '');
+  const max = Math.ceil(Math.max(soll.ernte * 1.1, ende || 0, b || 0) / 7) * 7, pr = t => `${Math.min(100, Math.max(0, t / max * 100)).toFixed(2)}%`;
+  const vegBis = b || (ende && ende > 0 ? ende : 0);
+  const zeile = (titel, teile, marke) => `<div class="zs-zeile"><span class="zs-titel">${titel}</span><span class="zs-spur">${teile}${marke || ''}</span></div>`;
+  const teil = (von, bis, art) => bis > von ? `<i class="zs-${art}" style="left:${pr(von)};width:${(Math.min(100, (bis - von) / max * 100)).toFixed(2)}%"></i>` : '';
+  const jetztMarke = jetzt > 0 && !e ? `<b class="zs-jetzt" style="left:${pr(jetzt)}" title="Stand: Tag ${jetzt}"></b>` : '';
+  const ticks = Array.from({ length: Math.floor(max / 14) + 1 }, (_, i) => i * 14).map(t => `<span style="left:${pr(t)}">${t}</span>`).join('');
+  const diffB = b ? b - soll.bluete : null, diffE = e ? e - soll.ernte : null;
+  const dtext = (d, w) => d === null ? '' : d === 0 ? `${w}: genau im Soll` : `${w}: ${Math.abs(d)} ${Math.abs(d) === 1 ? 'Tag' : 'Tage'} ${d < 0 ? 'früher' : 'später'} als Soll`;
+  const hinweis = !soll.keine && !b && jetzt > soll.bluete + 7 ? `Blütebeginn fehlt. Nach Soll sollte die Blüte ab Tag ${soll.bluete} laufen.` : '';
+  return `<div class="zeitstrahl">
+    ${soll.keine ? '' : zeile('Soll', teil(0, soll.bluete, 'veg') + teil(soll.bluete, soll.ernte, 'blu soll'))}
+    ${zeile('Ist', teil(0, vegBis, 'veg') + (b ? teil(b, ende || b, 'blu') : ''), jetztMarke)}
+    <div class="zs-achse"><span class="zs-spur">${ticks}</span></div>
+    <p class="leise zs-legende"><span><i class="zs-punkt veg"></i>Vegetation</span><span><i class="zs-punkt blu"></i>Blüte</span><span>Tage ab Keimung${soll.eigene || soll.keine ? '' : `, Soll ist Standard (Blüte ab Tag ${soll.bluete}, Ernte Tag ${soll.ernte}), änderbar bei der Sorte`}</span></p>
+    <dl class="kennzahlen zs-zahlen">
+      <div><dt>Blüte ab Tag</dt><dd>${b || '–'}</dd><span>${b ? (soll.keine ? 'Tage ab Keimung' : dtext(diffB, '').replace(/^: /, '')) : soll.keine ? 'noch offen' : `Soll ${soll.bluete}`}</span></div>
+      <div><dt>Blütezeit</dt><dd>${b && ende && ende > b ? ende - b : '–'}</dd><span>${b && ende ? 'Tage' : 'noch offen'}</span></div>
+      <div><dt>${e ? 'Ernte am Tag' : 'Stand (Tag)'}</dt><dd>${e || (jetzt > 0 ? jetzt : '–')}</dd><span>${e ? (soll.keine ? 'Tage ab Keimung' : dtext(diffE, '').replace(/^: /, '')) : soll.keine ? '' : `Ernte nach Soll Tag ${soll.ernte}`}</span></div></dl>
+    ${hinweis ? `<p class="karte hinweis">${hinweis}</p>` : ''}</div>`;
+}
+function lebenszyklusForm(p) {
+  return `<form data-form="lebenszyklus" data-id="${esc(p.id)}"><div class="raster">
+      ${feld('Blütebeginn (erste Blütenhaare)', 'name="bluete"', p.bluete || '', 'date')}
+      <label>Wuchs<select name="wuchs">${WUCHS.map(([k, l]) => `<option value="${k}" ${k === (p.wuchs || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <button class="haupt">Speichern</button> <button type="button" data-blueteheute="${esc(p.id)}">Blüte beginnt heute</button></form>`;
+}
+async function lebenszyklusSpeichern(id, w) {
+  if (w.bluete && !DATUM.test(w.bluete)) { melde('Bitte ein gültiges Datum für den Blütebeginn eingeben.'); return false; }
+  const kd = finde('pflanzen', id)?.keimdatum;
+  if (w.bluete && kd && w.bluete < kd) { melde('Der Blütebeginn liegt vor dem Keimdatum.'); return false; }
+  return speichern(() => { const p = finde('pflanzen', id); p.bluete = w.bluete || ''; p.wuchs = WUCHS.some(a => a[0] === w.wuchs) ? w.wuchs : ''; });
+}
 
 function pflanzenListe() {
   const liste = neuesteZuerst().filter(p => pflanzenFilter === 'alle' || p.status === pflanzenFilter);
@@ -26,15 +70,15 @@ function pflanzenListe() {
       const s = finde('sorten', p.sorteId);
       return `<a class="pflanzkarte" style="--pf:${farbeVon(p.id)}" href="#pflanzen/${esc(p.id)}">${titelbild(p)}
         <span class="text"><b>${esc(p.name)}</b> <span class="status ${esc(p.status)}">${esc(p.status)}</span>
-        <span class="leise block">${[esc(s?.name), abstammung(s)].filter(Boolean).join(', ') || 'ohne Sorte'}</span>${faktenHtml(p)}</span></a>`;
+        <span class="leise block">${[esc(s?.name), abstammung(finde('chargen', p.chargeId), s)].filter(Boolean).join(', ') || 'ohne Sorte'}</span>${faktenHtml(p)}</span></a>`;
     }).join('')}</div>`).join('') || '<p class="karte">Keine Pflanzen in dieser Ansicht. Lege über „Neue Pflanze“ eine an.</p>'}`;
 }
 
 function stammForm(p) {
   return `<form data-form="pflanze" data-id="${esc(p.id)}">
     <div class="raster">${feld('Name *', 'name="name" required', p.name)}
-      <label>Sorte<select name="sorteId">${optionen(D.sorten, p.sorteId, s => s.name)}</select></label>
-      <label>Saatgut<select name="chargeId">${optionen(D.chargen, p.chargeId, c => c.name)}</select></label>
+      <label>Sorte<select name="sorteId">${optionen(waehlbareSorten(p.sorteId), p.sorteId, s => s.name)}</select></label>
+      <label>Saatgut<select name="chargeId">${optionen(D.chargen, p.chargeId, c => `${saatgutName(c)}${bestand(c) === '' ? '' : `, ${bestand(c)} übrig`}`)}</select></label>
       ${feld('Durchgang *', 'name="durchgang" required', p.durchgang)}
       ${feld('Keimdatum *', 'name="keimdatum" required', p.keimdatum, 'date')}
       <label>Status<select name="status">${['aktiv','geerntet','abgebrochen'].map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -62,8 +106,9 @@ function pflanzeDetail(p) {
   return `${zurueck}
     <header class="held" style="--pf:var(--f${farbNr(p.id)})">${titelbild(p)}
       <div><h1>${esc(p.name)} <span class="status">${esc(p.status)}</span></h1>
-      <p>${[esc(s?.name), abstammung(s), esc(p.durchgang), `gekeimt am ${datumZahl(p.keimdatum)}`].filter(Boolean).join(', ')}</p>${faktenHtml(p)}</div></header>
+      <p>${[s ? `<a href="#sorten/${esc(s.id)}">${esc(s.name)}</a>` : '', finde('chargen', p.chargeId) ? `<a href="#saatgut/${esc(p.chargeId)}">${esc(saatgutName(finde('chargen', p.chargeId)))}</a>` : '', abstammung(finde('chargen', p.chargeId), s), esc(p.durchgang), `gekeimt am ${datumZahl(p.keimdatum)}`].filter(Boolean).join(', ')}</p>${faktenHtml(p)}</div></header>
     <p><button class="haupt" data-eintragfuer="${esc(p.id)}">Eintrag für diese Pflanze</button></p>
+    <div class="karte"><h2 class="zs-kopf">Lebenszyklus</h2>${zeitstrahl(p)}${lebenszyklusForm(p)}</div>
     ${abschnitt('p-stamm', 'Angaben bearbeiten', stammForm(p))}
     ${abschnitt('p-ernte', 'Ernte und Bewertung', ernteForm(p))}
     ${hoehe.length ? diagramm('Höhe (cm)', [{ name:p.name, farbe:farbeVon(p.id), punkte:hoehe }]) : ''}
@@ -74,15 +119,22 @@ function pflanzeDetail(p) {
 function seitePflanzen() {
   const arg = location.hash.split('/')[1];
   if (arg === 'neu') {
-    const p = { id:'', name:'', durchgang: neuesteZuerst()[0]?.durchgang || '', keimdatum: heute(), status:'aktiv', umzuege:[] };
-    return `${zurueck}<h1>Neue Pflanze</h1><div class="karte">${stammForm(p)}</div>`;
+    const c = finde('chargen', location.hash.split('/')[2]);
+    const p = { id:'', name:'', durchgang: neuesteZuerst()[0]?.durchgang || '', keimdatum: heute(), status:'aktiv', umzuege:[], chargeId: c?.id || '', sorteId: c?.sorteId || '' };
+    return `${zurueck}<h1>Neue Pflanze</h1>${c ? `<p class="leise">Saatgut: ${esc(saatgutName(c))}${bestand(c) === '' ? '' : `, ${bestand(c)} Samen übrig`}</p>` : ''}<div class="karte">${stammForm(p)}</div>`;
   }
   const p = arg && finde('pflanzen', arg);
   return p ? pflanzeDetail(p) : pflanzenListe();
 }
 
+const DATUM = /^\d{4}-\d\d-\d\d$/;
 async function pflanzeSpeichern(id, w) {
-  const neu = !finde('pflanzen', id);
+  w.name = (w.name || '').trim(); w.durchgang = (w.durchgang || '').trim();
+  if (!w.name || !w.durchgang) { melde('Name und Durchgang dürfen nicht leer sein.'); return false; }
+  if (!DATUM.test(w.keimdatum || '')) { melde('Bitte ein gültiges Keimdatum eingeben.'); return false; }
+  if (!['aktiv', 'geerntet', 'abgebrochen'].includes(w.status)) w.status = 'aktiv';
+  const neu = !finde('pflanzen', id), c = finde('chargen', w.chargeId);
+  if (neu && c && bestand(c) !== '' && bestand(c) <= 0 && !confirm(`Laut Saatgutverwaltung ist von „${saatgutName(c)}“ nichts mehr da. Trotzdem anlegen?`)) return false;
   const ok = await speichern(() => {
     let p = finde('pflanzen', id);
     if (!p) D.pflanzen.push(p = { id, umzuege:[], ernte:{} });
@@ -97,6 +149,8 @@ async function pflanzeSpeichern(id, w) {
 function ernteSpeichern(id, w) {
   const falsch = [w.nass, w.trocken, w.tage].find(keineZahl);
   if (falsch !== undefined) { melde(`„${falsch}“ ist keine Zahl.`); return false; }
+  if (zahl(w.trocken) !== '' && zahl(w.nass) !== '' && zahl(w.trocken) > zahl(w.nass)) { melde('Das Trockengewicht ist größer als das Nassgewicht.'); return false; }
+  if (NOTEN.some(([k]) => w[k] !== '' && (keineZahl(w[k]) || zahl(w[k]) < 1 || zahl(w[k]) > 10))) { melde('Bewertungen gehen von 1 bis 10.'); return false; }
   return speichern(() => {
     const p = finde('pflanzen', id), e = { datum: w.datum, notiz: w.notiz };
     for (const k of ['nass','trocken','tage', ...NOTEN.map(n => n[0])]) e[k] = zahl(w[k]);
@@ -106,8 +160,6 @@ function ernteSpeichern(id, w) {
 }
 async function pflanzeLoeschen(id) {
   const p = finde('pflanzen', id);
-  const zucht = D.pollen.some(x => x.spenderId === id) || D.bestaeubungen.some(x => x.mutterId === id) || D.chargen.some(c => c.mutterId === id || c.vaterId === id);
-  if (zucht) return alert(`„${p.name}“ gehört zum Stammbaum (Pollen, Bestäubung oder Saatgut) und kann nicht gelöscht werden.`);
   const allein = D.ereignisse.filter(e => e.pflanzenIds.length === 1 && e.pflanzenIds[0] === id).length;
   if (!confirm(`„${p.name}“ endgültig löschen?${allein ? ` Dabei gehen auch ${allein} Einträge verloren, die nur zu dieser Pflanze gehören.` : ''}`)) return;
   const ok = await speichern(() => {
@@ -123,8 +175,9 @@ async function pflanzeLoeschen(id) {
 async function pflanzenKlick(d) {
   if (d.pfilter) { pflanzenFilter = d.pfilter; zeige(); }
   else if (d.pflanzeweg) await pflanzeLoeschen(d.pflanzeweg);
+  else if (d.blueteheute) { if (await speichern(() => { finde('pflanzen', d.blueteheute).bluete = heute(); })) zeige(); }
   else if (d.eintragfuer) { form = leeresFormular(); form.pflanzenIds = [d.eintragfuer]; form.geaendert = true; location.hash = 'neu'; }
-  else if ('designreset' in d) { if (confirm('Name, Logo und Farben zurücksetzen?') && await speichern(() => D.einstellungen = {})) zeige(); }
+  else if ('designreset' in d) { if (confirm('Name, Logo und Farben zurücksetzen?') && await speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten })) zeige(); }
   else return false;
   return true;
 }

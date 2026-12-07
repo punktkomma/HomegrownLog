@@ -11,7 +11,7 @@ function download(name, inhalt, typ) {
 function tabelle(kopf, zeilen) {
   const zelle = v => {
     let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? '');
-    if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s;
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return `"${s.replace(/"/g, '""')}"`;
   };
   return '﻿' + [kopf, ...zeilen].map(z => z.map(zelle).join(';')).join('\r\n');
@@ -40,23 +40,25 @@ const CSVS = {
       return [datumZahl(e.datum), e.zeit, typName(e.typ), p?.name, dg(p), t, t > 0 ? Math.ceil(t / 7) : '', w.hoehe, w.liter, w.runoffEc, w.runoffPh, ...ansatzSpalten(a), ...WERTE.map(([k]) => e.werte[k]), a.grund, e.notiz, w.notiz];
     }))); }],
   pflanzen: ['Pflanzen und Ernte', 'Stammdaten, Gewichte, Bewertungen', () => { const ids = exportPflanzenIds(); return tabelle(
-    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Geschlecht', 'Selektion', 'Selektionsnote', 'Selektionsnotiz', 'Schrank', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
+    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Saatgut', 'Wuchs', 'Blütebeginn', 'Blüte ab Tag', 'Schrank', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
     D.pflanzen.filter(p => ids.includes(p.id)).sort((a, b) => a.keimdatum.localeCompare(b.keimdatum)).map(p => { const e = p.ernte || {};
-      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, p.geschlecht, p.selektion, selNote(p) === '' ? '' : Math.round(selNote(p) * 10) / 10, p.selektionsnotiz, schrankVon(p), e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
+      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, finde('chargen', p.chargeId) ? saatgutName(finde('chargen', p.chargeId)) : '', p.wuchs, p.bluete ? datumZahl(p.bluete) : '', blueteTag(p), schrankVon(p), e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
         e.nass > 0 && e.trocken >= 0 && da(e.trocken) ? Math.round((1 - e.trocken / e.nass) * 1000) / 10 : '', e.tage, ...NOTEN.map(([k]) => e[k]), e.notiz]; })); }],
   auswertung: ['Auswertung', 'Ertrag und Kennzahlen je Pflanze', () => { const ids = exportPflanzenIds(); return tabelle(
     ['Pflanze', 'Sorte', 'Durchgang', 'Schrank', 'Keimdatum', 'Erntedatum', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'g pro Tag', 'Liter (Anteil)', 'g pro Liter', 'Max. Höhe cm', ...NOTEN.map(n => n[1]), 'Ø Note'],
     alleErnten().filter(x => ids.includes(x.p.id)).map(x => [x.name, x.sorte, x.durchgang, x.schrank, datumZahl(x.keimdatum), x.ernte ? datumZahl(x.ernte) : '', x.tage, x.nass, x.trocken,
       x.verlust === '' ? '' : Math.round(x.verlust * 10) / 10, x.proTag === '' ? '' : Math.round(x.proTag * 100) / 100, x.liter === '' ? '' : Math.round(x.liter * 10) / 10, x.proLiter === '' ? '' : Math.round(x.proLiter * 100) / 100,
       x.hoehe, ...NOTEN.map(([k]) => x.noten[k]), x.note === '' ? '' : Math.round(x.note * 10) / 10])); }],
-  zucht: ['Bestäubungen', 'Kreuzungen mit Pollen, Samen und Sorte', () => tabelle(
-    ['Bezeichnung', 'Mutter', 'Pollenspender', 'Pollenart', 'Bestäubt am', 'Stelle', 'Samen geerntet am', 'Anzahl Samen', 'Sorte', 'Notiz'],
-    [...D.bestaeubungen].sort((a, b) => a.datum.localeCompare(b.datum)).map(b => { const po = finde('pollen', b.pollenId);
-      return [b.name, name('pflanzen', b.mutterId), name('pflanzen', po?.spenderId), po?.art, b.datum ? datumZahl(b.datum) : '', b.stelle, b.samenAm ? datumZahl(b.samenAm) : '', b.anzahl, name('sorten', b.sorteId), b.notiz]; })),
+  saatgut: ['Saatgut', 'Bestand, Eltern, Generation, Keimtest', () => tabelle(
+    ['Bezeichnung', 'Sorte', 'Samenart', 'Herkunft', 'Bezugsquelle', 'Chargennummer', 'Datum', 'Mutter', 'Vater', 'Generation', 'Menge', 'Gepflanzt', 'Entnommen', 'Bestand', 'Preis €', 'Lagerort', 'Keimtest eingelegt', 'gekeimt', 'Keimrate %', 'Getestet am', 'Notiz'],
+    [...D.chargen].sort((a, b) => (finde('sorten', a.sorteId)?.name || '').localeCompare(finde('sorten', b.sorteId)?.name || '', 'de')).map(c => { const s = finde('sorten', c.sorteId);
+      return [saatgutName(c), s?.name, c.samenart, c.herkunft, c.bezug, c.chargennr, c.datum ? datumZahl(c.datum) : '', c.mutter ?? s?.mutter, c.vater ?? s?.vater, generationVon(c), c.anzahl, gepflanzt(c), entnommen(c), bestand(c), c.preis, c.lagerort,
+        c.getestet, c.gekeimt, keimrate(c) === '' ? '' : Math.round(keimrate(c) * 10) / 10, c.keimtestDatum ? datumZahl(c.keimtestDatum) : '', c.notiz]; })),
   ],
-  sorten: ['Sorten', 'Abstammung und Generation', () => tabelle(
-    ['Name', 'Kürzel', 'Züchter', 'Mutter', 'Vater', 'Generation', 'Beschreibung'],
-    D.sorten.map(s => [s.name, s.kuerzel, s.zuechter, s.mutter, s.vater, s.generation, s.beschreibung])),
+  sorten: ['Sorten', 'Stammdaten, Abstammung, Bestand', () => tabelle(
+    ['Name', 'Kürzel', 'Züchter', 'Typ', 'Mutter', 'Vater', 'Generation', 'Blüte ab Tag (Soll)', 'Ernte Tag (Soll)', 'Höhe', 'Ertrag', 'THC', 'CBD', 'Aroma', 'Archiviert', 'Saatgut', 'Samen im Bestand', 'Pflanzen', 'Beschreibung', 'Notiz'],
+    alleSortenSortiert().map(s => { const z = sortenZahlen(s);
+      return [s.name, s.kuerzel, s.zuechter, sorteTyp(s) === 'photo' ? 'photoperiodisch' : 'autoflower', s.mutter, s.vater, s.generation, s.blueteSoll, s.ernteSoll, s.hoehe, s.ertrag, s.thc, s.cbd, s.aroma, s.archiviert ? 'ja' : '', z.ch.length, z.bestand, z.pf.length, s.beschreibung, s.notiz]; })),
   ],
 };
 
@@ -67,7 +69,7 @@ function seiteExport() {
   <div class="karte"><strong>Auswahl für CSV und Bericht</strong>
     <div class="raster filter" style="margin-top:10px"><label>Durchgang<select data-exp="durchgang"><option value="">Alle</option>${alle.map(d => `<option ${d === exp.durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
       ${feld('Einträge von', 'data-exp="von"', exp.von, 'date')}${feld('bis', 'data-exp="bis"', exp.bis, 'date')}</div>
-    <p class="leise">${exportEreignisse().length} Einträge in der Auswahl. Pflanzen und Ernte folgen nur dem Durchgang, Zucht und Sorten sind immer vollständig.</p>
+    <p class="leise">${exportEreignisse().length} Einträge in der Auswahl. Pflanzen und Ernte folgen nur dem Durchgang, Sorten und Saatgut sind immer vollständig.</p>
     <div class="exporte">${Object.entries(CSVS).map(([k, [titel, text]]) => `<button data-csv="${k}">${titel}<small>${text}</small></button>`).join('')}
       <button data-bericht class="haupt">Bericht zum Drucken<small>Durchgang mit Verlauf, als PDF speicherbar</small></button></div>
     <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>
@@ -77,7 +79,7 @@ function seiteExport() {
     <p class="leise">ZIP wiederherstellen: Server stoppen, ZIP entpacken, <code>daten.json</code> und den Ordner <code>fotos</code> in <code>data/</code> legen, Server starten.</p>
     <label>JSON wiederherstellen (ersetzt alles)<input type="file" id="import" accept=".json,application/json"></label></div>
   ${seiteDatenpruefung()}
-  <div class="karte"><button id="leeren">Pflanzen, Einträge und Zuchtdaten löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
+  <div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
   <p class="leise">GrownLog${VERSION ? ' Version ' + esc(VERSION) : ''}</p>`;
 }
 
@@ -130,7 +132,7 @@ async function exportKlick(b) {
   else if ('zurueck' in d) location.hash = 'stamm';
   else if (b.id === 'drucken') print();
   else if (b.id === 'leeren') {
-    if (confirm('Wirklich alle Pflanzen, Einträge und Zuchtdaten löschen?') && await speichern(() => { D.pflanzen = []; D.ereignisse = []; D.chargen = []; D.pollen = []; D.bestaeubungen = []; D.aufgaben = []; D.regeln = D.regeln.filter(r => !r.pflanzeId); delete D.beispiel; })) { form = null; zeige(); }
+    if (confirm('Wirklich alle Pflanzen, Einträge und Saatgut löschen?') && await speichern(() => { D.pflanzen = []; D.ereignisse = []; D.chargen = []; D.aufgaben = []; D.regeln = D.regeln.filter(r => !r.pflanzeId); delete D.beispiel; })) { form = null; zeige(); }
   } else return false;
   return true;
 }

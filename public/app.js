@@ -12,11 +12,10 @@ const offen = new Set();
 function verwendung(liste, id) {
   const n = (anzahl, ein, viele) => anzahl ? `${anzahl} ${anzahl === 1 ? ein : viele}` : '';
   return {
-    sorten: () => [n(D.pflanzen.filter(p => p.sorteId === id).length, 'Pflanze', 'Pflanzen'), n(D.chargen.filter(c => c.sorteId === id).length, 'Saatgutcharge', 'Saatgutchargen'), n(D.bestaeubungen.filter(b => b.sorteId === id).length, 'Bestäubung', 'Bestäubungen')],
+    sorten: () => [n(D.pflanzen.filter(p => p.sorteId === id).length, 'Pflanze', 'Pflanzen'), n(D.chargen.filter(c => c.sorteId === id).length, 'Saatgutcharge', 'Saatgutchargen')],
     schraenke: () => [n(D.pflanzen.filter(p => p.umzuege.some(u => u.schrankId === id)).length, 'Pflanze', 'Pflanzen')],
-    produkte: () => [n(D.ereignisse.filter(e => e.ansatz?.posten.some(p => p.produktId === id)).length, 'Eintrag', 'Einträgen'), n(D.rezepte.filter(r => r.posten.some(p => p.produktId === id)).length, 'Vorlage', 'Vorlagen')],
+    produkte: () => [n(D.ereignisse.filter(e => e.ansatz?.posten?.some(p => p.produktId === id)).length, 'Eintrag', 'Einträgen'), n(D.rezepte.filter(r => r.posten?.some(p => p.produktId === id)).length, 'Vorlage', 'Vorlagen')],
     rezepte: () => [],
-    chargen: () => [n(D.pflanzen.filter(p => p.chargeId === id).length, 'Pflanze', 'Pflanzen'), n(D.bestaeubungen.filter(b => b.chargeId === id).length, 'Bestäubung', 'Bestäubungen')],
   }[liste]().filter(Boolean).join(' und ');
 }
 async function stammLoeschen(liste, id) {
@@ -76,6 +75,14 @@ const optionen = (liste, wert, text, leer = '–') => `<option value="">${leer}<
 const feld = (label, attr, wert, typ = 'text') => `<label>${label}<input ${attr} type="${typ}" value="${esc(wert)}" ${typ === 'text' ? 'autocomplete="off"' : ''}></label>`;
 const zfeld = (label, attr, wert) => `<label>${label}<input ${attr} inputmode="decimal" value="${esc(String(wert ?? '').replace('.', ','))}"></label>`;
 
+function funktionenBlock() {
+  return `<h2>Erweiterungen</h2><form data-form="funktionen" class="karte">
+    <label class="haken-zeile"><input type="checkbox" name="photo" ${photoAn() ? 'checked' : ''}> Photoperiodische Sorten</label>
+    <p class="leise">Standard ist Autoflower. Mit dieser Option kannst du bei einer Sorte „Photoperiodisch“ als Typ wählen. Für diese Sorten gelten dann keine Autoflower-Sollwerte für Blüte und Ernte.</p>
+    <label class="haken-zeile"><input type="checkbox" name="etiketten" ${etiketteAn() ? 'checked' : ''}> Saatgut-Etiketten mit QR-Code</label>
+    <p class="leise">Druckt Etiketten für Saatgutbeutel und Dosen. Der QR-Code öffnet die Saatgutseite auf dem Handy. Es erscheint ein Knopf beim Saatgut.</p>
+    <button class="haupt">Speichern</button></form>`;
+}
 function melde(text) {
   const m = $('#meldung'); m.textContent = text; m.classList.remove('aus'); m.style.display = 'block';
   clearTimeout(melde.t); clearTimeout(melde.u);
@@ -89,17 +96,34 @@ async function laden() {
   if (!VERSION) VERSION = await fetch('/api/version').then(v => v.json()).then(v => v.version).catch(() => '');
 }
 function ergaenzen(d) {
-  for (const e of d.ereignisse) { e.werte ||= {}; e.proPflanze ||= {}; e.fotos ||= []; e.pflanzenIds ||= []; }
+  for (const k of ['pflanzen', 'ereignisse', 'produkte', 'sorten', 'schraenke', 'chargen']) if (!Array.isArray(d[k])) d[k] = [];
+  for (const e of d.ereignisse) { e.werte ||= {}; e.proPflanze ||= {}; e.fotos ||= []; e.pflanzenIds ||= []; if (e.ansatz) e.ansatz.posten ||= []; }
   for (const p of d.pflanzen) { p.umzuege ||= []; p.ernte ||= {}; }
-  d.rezepte ||= []; d.pollen ||= []; d.bestaeubungen ||= []; d.aufgaben ||= []; d.regeln ||= []; d.einstellungen ||= {};
+  for (const r of d.rezepte || []) r.posten ||= [];
+  d.rezepte ||= []; d.aufgaben ||= []; d.regeln ||= []; d.einstellungen ||= {};
   if (d.einstellungen.name === 'HomegrownData') delete d.einstellungen.name; // alter Standardname
   // „Fill“ gibt es nicht mehr: als Zulauf-Eintrag weiterführen
   for (const e of d.ereignisse) if (e.typ === 'fill') { e.typ = 'zulauf'; e.notiz = ['Fill', e.notiz].filter(Boolean).join(': '); }
   for (const r of d.regeln) if (r.ausloeser === 'fill') r.ausloeser = 'tank';
-  // Generation steht nur noch bei der Sorte, nicht zusätzlich beim Saatgut
+  // Saatgut: Eltern stehen als Namen im Saatgut (früher Verweise auf Pflanzen), dazu Generation, Menge und Entnahmen
+  const sorteName = id => d.sorten.find(s => s.id === id)?.name || '';
+  const elternVon = pid => { const p = d.pflanzen.find(x => x.id === pid); return p ? sorteName(p.sorteId) || p.name : ''; };
+  for (const s of d.sorten) delete s.verwandt; // Rest der früheren Zuchtplanung
   for (const c of d.chargen) {
-    const s = d.sorten.find(x => x.id === c.sorteId);
-    if (s && c.generation) { s.generation ||= c.generation; delete c.generation; }
+    const s = d.sorten.find(x => x.id === c.sorteId), best = (d.bestaeubungen || []).find(b => b.chargeId === c.id);
+    c.entnahmen ||= [];
+    if (best) {
+      const po = (d.pollen || []).find(x => x.id === best.pollenId);
+      c.mutter ??= elternVon(best.mutterId); c.vater ??= elternVon(po?.spenderId);
+      if (!c.datum && best.samenAm) c.datum = best.samenAm;
+      c.herkunft ||= 'eigene Zucht';
+    }
+    if (c.mutterId) c.mutter ??= elternVon(c.mutterId);
+    if (c.vaterId) c.vater ??= elternVon(c.vaterId);
+    delete c.mutterId; delete c.vaterId;
+    if (!c.generation && s?.generation) c.generation = s.generation;
+    for (const k of ['anzahl', 'getestet', 'gekeimt', 'preis']) if (typeof c[k] === 'string') c[k] = zahl(c[k]);
+    if ((c.mutter || c.vater) && !c.herkunft) c.herkunft = 'eigene Zucht';
   }
   return d;
 }
@@ -269,7 +293,7 @@ async function eintragSpeichern() {
   delete e.wieder;
   delete e.geaendert;
   const ok = await speichern(() => {
-    if (wieder?.text.trim()) D.aufgaben.push({ id: neueId(), text: wieder.text.trim(), pflanzeId: e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '',
+    if (wieder?.text?.trim()) D.aufgaben.push({ id: neueId(), text: wieder.text.trim(), pflanzeId: e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '',
       faellig: plusTage(e.datum, Math.max(0, Math.round(Number(wieder.tage) || 0))), alle: 0, erledigtAm: '' });
     const i = D.ereignisse.findIndex(x => x.id === e.id);
     if (i < 0) D.ereignisse.push(e); else D.ereignisse[i] = e;
@@ -417,7 +441,6 @@ function seiteDiagramme() {
 
 /* ---------- Stammdaten ---------- */
 const STAMM = {
-  chargen: ['Samenchargen (Breeding)', [['name','Bezeichnung'], ['sorteId','Sorte','sorte'], ['mutterId','Mutter','pflanze'], ['vaterId','Vater / Pollen','pflanze'], ['anzahl','Anzahl Samen'], ['getestet','Keimtest: Samen eingelegt'], ['gekeimt','davon gekeimt'], ['notiz','Notiz']]],
   schraenke: ['Schränke', [['name','Name'], ['licht','Licht'], ['watt','Leistung Licht (Watt)']]],
   produkte: ['Produkte', [['name','Name'], ['einheit','Einheit'], ['prozent','Konzentration in % erfassen','haken']]],
   rezepte: ['Rezeptvorlagen', [['name','Name']]],
@@ -432,28 +455,35 @@ function stammZeile(liste, x) {
   return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
 }
 function seiteStamm() {
-  return '<h1>Mehr</h1>' + designBlock() + Object.entries(STAMM).filter(([k]) => k !== 'chargen').map(([k, [titel]]) =>
+  return '<h1>Mehr</h1>' + funktionenBlock() + designBlock() + Object.entries(STAMM).map(([k, [titel]]) =>
     `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h2>${titel}</h2></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('') + seiteExport();
 }
 
 /* ---------- Rahmen und Ereignisse ---------- */
-const SEITEN = { bericht:() => seiteBericht(), neu:seiteNeu, tagebuch:seiteTagebuch, diagramme:seiteDiagramme, pflanzen:() => seitePflanzen(), stamm:seiteStamm, zucht:() => seiteZucht() };
+const SEITEN = { bericht:() => seiteBericht(), neu:seiteNeu, tagebuch:seiteTagebuch, diagramme:seiteDiagramme, pflanzen:() => seitePflanzen(), stamm:seiteStamm, sorten:() => seiteSorten(), saatgut:() => seiteSaatgut(), etiketten:() => seiteEtiketten() };
 const seite = () => { const s = location.hash.slice(1).split('/')[0]; return SEITEN[s] ? s : 'tagebuch'; };
 let gezeichnet = '', ungespeichert = false;
 function zeige() {
   gezeichnet = heute();
   designAnwenden();
   const y = scrollY;
-  $('#app').innerHTML = (D.beispiel ? '<p class="karte leise">Das sind Beispieldaten. Unter „Mehr“ kannst du leer starten.</p>' : '') + SEITEN[seite()]();
+  let inhalt;
+  try { inhalt = SEITEN[seite()](); }
+  catch (e) {
+    console.error(e);
+    inhalt = `<h1>Fehler</h1><p class="karte">Diese Seite konnte nicht angezeigt werden (${esc(e.message)}). Prüfe unter <a href="#stamm">Mehr</a> die Daten oder geh zurück zum <a href="#tagebuch">Tagebuch</a>.</p>`;
+  }
+  $('#app').innerHTML = (D.beispiel ? '<p class="karte leise keindruck">Das sind Beispieldaten. Unter „Mehr“ kannst du leer starten.</p>' : '') + inhalt;
   ungespeichert = false;
   document.body.dataset.seite = seite();
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('aktiv', a.hash === '#' + seite()));
+  const navSeite = ['saatgut', 'etiketten'].includes(seite()) ? 'sorten' : seite();
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('aktiv', a.hash === '#' + navSeite));
   if (seite() === 'neu') proLiterZeigen();
   if (seite() === 'stamm') fotoPruefen();
   const n = faelligAnzahl(), z = $('#zaehler'); z.hidden = !n; z.textContent = n;
   scrollTo(0, y);
 }
-addEventListener('hashchange', () => { offen.delete('p-stamm'); offen.delete('p-ernte'); zeige(); scrollTo(0, 0); const ap = $('#app'); ap.classList.remove('wechsel'); void ap.offsetWidth; ap.classList.add('wechsel'); });
+addEventListener('hashchange', () => { offen.delete('p-stamm'); offen.delete('p-ernte'); offen.delete('s-stamm'); offen.delete('g-stamm'); zeige(); scrollTo(0, 0); const ap = $('#app'); ap.classList.remove('wechsel'); void ap.offsetWidth; ap.classList.add('wechsel'); });
 
 $('#app').addEventListener('input', ev => {
   const t = ev.target, d = t.dataset;
@@ -491,21 +521,21 @@ $('#app').addEventListener('click', async ev => {
   const d = b.dataset;
   if ('bildweg' in d) return;
   if (await pflanzenKlick(d)) return;
-  if (await zuchtKlick(d)) return;
+  if (await sortenKlick(d)) return;
+  if (await saatgutKlick(d)) return;
   if (await aufgabeKlick(d)) return;
   if (await exportKlick(b)) return;
   if (await datenKlick(b)) return;
+  if (etikettKlick(d)) return;
   if (fotosKlick(d)) return;
   if (tabelleKlick(d)) return;
-  if (planerKlick(d)) return;
   if (d.stammweg) return stammLoeschen(d.aus, d.stammweg);
   if (d.einblenden) { if (await speichern(() => delete finde('produkte', d.einblenden).archiviert)) zeige(); return; }
   if (form && seite() === 'neu' && (d.pflanze || d.typ || d.text || d.fotoweg || d.vorlage || b.id === 'letztes')) form.geaendert = true;
   if (d.verlauf) { verlaufReiter = d.verlauf; return zeige(); }
-  if (d.zu) { zuchtReiter = d.zu; location.hash = 'zucht'; return; }
   if (d.filter) { filterPflanze = filterPflanze === d.filter ? '' : d.filter; zeige(); }
   else if (d.gruppe !== undefined) { filterTyp = d.gruppe; zeige(); }
-  else if (d.woche) $('#w' + d.woche).scrollIntoView({ block:'start' });
+  else if (d.woche) $('#w' + d.woche)?.scrollIntoView({ block:'start' });
   else if (d.pflanze) { const l = form.pflanzenIds; form.pflanzenIds = l.includes(d.pflanze) ? l.filter(x => x !== d.pflanze) : [...l, d.pflanze]; zeige(); }
   else if (d.typ) { form.typ = d.typ; zeige(); }
   else if (d.text) { form.notiz = [form.notiz, d.text].filter(Boolean).join(', '); zeige(); }
@@ -538,31 +568,33 @@ $('#app').addEventListener('submit', async ev => {
   if (f.dataset.sendet) return; // Doppeltippen legt sonst alles zweimal an
   f.dataset.sendet = '1';
   let ok;
+  try {
   if (f.dataset.form === 'regel') ok = await regelSpeichern(id, w);
   else if (f.dataset.form === 'aufgabe') ok = await aufgabeSpeichern(w);
-  else if (f.dataset.form === 'pollen' || f.dataset.form === 'best') ok = await zuchtSpeichern(f.dataset.form, id, w);
   else if (f.dataset.form === 'stamm') {
     const liste = f.dataset.liste;
     if (liste === 'produkte') w.prozent = 'prozent' in w;
     ok = await speichern(() => {
-      // Saatgut ohne gewählte Sorte: Sorte gleichen Namens anlegen
-      if (liste === 'chargen' && !w.sorteId) w.sorteId = sorteFuer(w.name, { mutter: elternName(w.mutterId), vater: elternName(w.vaterId) });
       const x = finde(liste, id); x ? Object.assign(x, w) : D[liste].push({ id, ...w });
     });
-    if (ok && liste === 'chargen') offen.delete('neu-charge');
   }
-  else if (f.dataset.form === 'selektion') ok = await selektionSpeichern(w);
+  else if (f.dataset.form === 'saatgut') ok = await saatgutSpeichern(id, w);
+  else if (f.dataset.form === 'entnahme') ok = await entnahmeSpeichern(id, w);
   else if (f.dataset.form === 'sorte') ok = await sorteSpeichern(id, w);
   else if (f.dataset.form === 'design') ok = await designSpeichern(w);
   else if (f.dataset.form === 'pflanze') ok = await pflanzeSpeichern(id, w);
   else if (f.dataset.form === 'ernte') ok = await ernteSpeichern(id, w);
-  delete f.dataset.sendet;
+  else if (f.dataset.form === 'lebenszyklus') ok = await lebenszyklusSpeichern(id, w);
+  else if (f.dataset.form === 'funktionen') ok = await speichern(() => { D.einstellungen.photo = w.photo === 'on'; D.einstellungen.etiketten = w.etiketten === 'on'; });
+  } catch (e) { console.error(e); melde('Nicht gespeichert: ' + e.message); }
+  finally { delete f.dataset.sendet; }
   if (ok) zeige();
 });
 
 // Beim Zurückkehren zum Tab den Stand vom anderen Gerät holen
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible' || !D) return;
+  await speicherKette; // laufende Speichervorgänge zuerst abschließen
   const alt = D.rev;
   await laden().catch(() => {});
   // Nie neu zeichnen, solange Eingaben offen sind

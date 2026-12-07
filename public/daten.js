@@ -4,16 +4,16 @@ const FOTODATEI = /^[a-f0-9]{24}\.(jpg|png)$/;
 function datenPruefen(d, reparieren = false) {
   const m = [];
   const melden = (text, behebbar, tun) => { m.push({ text, behebbar }); if (reparieren && tun) tun(); };
-  const ID = ['pflanzen','sorten','produkte','schraenke','chargen','pollen','bestaeubungen','ereignisse','aufgaben','regeln','rezepte'];
-  const NAME = { pflanzen:'Pflanze', sorten:'Sorte', produkte:'Produkt', schraenke:'Schrank', chargen:'Saatgut', pollen:'Pollen', bestaeubungen:'Bestäubung', ereignisse:'Eintrag', aufgaben:'Erinnerung', regeln:'Regel', rezepte:'Rezeptvorlage' };
+  const ID = ['pflanzen','sorten','produkte','schraenke','chargen','ereignisse','aufgaben','regeln','rezepte'];
+  const NAME = { pflanzen:'Pflanze', sorten:'Sorte', produkte:'Produkt', schraenke:'Schrank', chargen:'Saatgut', ereignisse:'Eintrag', aufgaben:'Erinnerung', regeln:'Regel', rezepte:'Rezeptvorlage' };
   for (const k of ID) {
     const gesehen = new Set();
     for (const x of d[k]) { if (!x.id || gesehen.has(x.id)) melden(`${NAME[k]}: doppelte oder fehlende ID`, true, () => x.id = neueId()); gesehen.add(x.id); }
   }
   const ids = k => new Set(d[k].map(x => x.id));
-  const P = ids('pflanzen'), S = ids('sorten'), PR = ids('produkte'), K = ids('schraenke'), C = ids('chargen'), PO = ids('pollen');
+  const P = ids('pflanzen'), S = ids('sorten'), PR = ids('produkte'), K = ids('schraenke'), C = ids('chargen');
   const zahlen = (o, keys, wo) => { for (const k of keys) if (typeof o[k] === 'string' && o[k].trim() !== '') melden(`${wo}: „${o[k]}“ ist Text statt Zahl`, true, () => o[k] = zahl(o[k])); };
-  const WAS = { sorteId:'eine Sorte', chargeId:'Saatgut', mutterId:'eine Pflanze', vaterId:'eine Pflanze', pollenId:'Pollen', pflanzeId:'eine Pflanze', spenderId:'eine Pflanze' };
+  const WAS = { sorteId:'eine Sorte', chargeId:'Saatgut', pflanzeId:'eine Pflanze' };
   // Verweis auf etwas, das es nicht mehr gibt, leeren
   const verweis = (o, key, menge, wo) => { if (o[key] && !menge.has(o[key])) melden(`${wo}: Verweis auf ${WAS[key]}, das es nicht mehr gibt`, true, () => o[key] = ''); };
 
@@ -24,24 +24,39 @@ function datenPruefen(d, reparieren = false) {
     if (!/^\d{4}-\d\d-\d\d$/.test(p.keimdatum || '')) melden(`${wo}: Keimdatum fehlt oder ist ungültig`, false);
     const e = p.ernte || {};
     zahlen(e, ['nass','trocken','tage', ...NOTEN.map(n => n[0])], wo);
-    if (p.geschlecht && !GESCHLECHT.includes(p.geschlecht)) melden(`${wo}: unbekanntes Geschlecht „${p.geschlecht}“`, true, () => p.geschlecht = 'unbekannt');
-    if (p.selektion && !SELEKTION.includes(p.selektion)) melden(`${wo}: unbekannte Entscheidung „${p.selektion}“`, true, () => p.selektion = 'offen');
-    if (p.sel) { zahlen(p.sel, Object.keys(p.sel), wo); for (const [k, v] of Object.entries(p.sel)) if (da(v) && !(v >= 1 && v <= 10)) melden(`${wo}: Selektionswert „${k}“ liegt nicht zwischen 1 und 10`, false); }
+    if (p.wuchs && !WUCHS.some(a => a[0] === p.wuchs)) melden(`${wo}: unbekannter Wuchs „${p.wuchs}“`, true, () => p.wuchs = '');
+    if (p.bluete && !/^\d{4}-\d\d-\d\d$/.test(p.bluete)) melden(`${wo}: Blütebeginn ist kein gültiges Datum`, true, () => p.bluete = '');
+    else if (p.bluete && p.keimdatum && p.bluete < p.keimdatum) melden(`${wo}: Blütebeginn liegt vor dem Keimdatum`, false);
     if (p.status === 'geerntet' && !e.datum) melden(`${wo}: als geerntet markiert, aber ohne Erntedatum`, false);
     if (da(e.nass) && da(e.trocken) && e.trocken > e.nass) melden(`${wo}: Trockengewicht größer als Nassgewicht`, false);
     for (const [k, l] of NOTEN) if (da(e[k]) && !(e[k] >= 1 && e[k] <= 10)) melden(`${wo}: ${l} liegt nicht zwischen 1 und 10`, false);
   }
+  const namen = new Set();
+  for (const s of d.sorten) {
+    const wo = `Sorte „${s.name}“`, k = normName(s.name);
+    if (namen.has(k)) melden(`${wo}: Name kommt mehrfach vor`, false);
+    namen.add(k);
+    if (s.typ && !SORTE_TYPEN.some(t => t[0] === s.typ)) melden(`${wo}: unbekannter Typ „${s.typ}“`, true, () => s.typ = 'auto');
+    for (const k2 of ['blueteSoll', 'ernteSoll']) if (s[k2] && !/^\d+$/.test(String(s[k2]))) melden(`${wo}: Soll-Tage sind keine ganze Zahl`, false);
+  }
   for (const c of d.chargen) {
-    verweis(c, 'sorteId', S, `Saatgut „${c.name}“`);
-    verweis(c, 'mutterId', P, `Saatgut „${c.name}“`); verweis(c, 'vaterId', P, `Saatgut „${c.name}“`);
+    const wo = `Saatgut „${c.name || c.id}“`;
+    verweis(c, 'sorteId', S, wo);
+    if (!c.sorteId) melden(`${wo}: gehört zu keiner Sorte`, false);
+    zahlen(c, ['anzahl', 'getestet', 'gekeimt', 'preis'], wo);
+    if (da(c.gekeimt) && da(c.getestet) && c.gekeimt > c.getestet) melden(`${wo}: mehr Samen gekeimt als eingelegt`, false);
+    if (!Array.isArray(c.entnahmen)) { melden(`${wo}: Entnahmen fehlen`, true, () => c.entnahmen = []); continue; }
+    for (const e of c.entnahmen) { zahlen(e, ['anzahl'], wo); if (!(e.anzahl > 0)) melden(`${wo}: Entnahme ohne gültige Anzahl`, true, () => c.entnahmen = c.entnahmen.filter(x => x.anzahl > 0)); }
+    if (typeof c.anzahl === 'number' && d.pflanzen.filter(p => p.chargeId === c.id).length + c.entnahmen.reduce((s, e) => s + (Number(e.anzahl) || 0), 0) > c.anzahl) melden(`${wo}: mehr Samen gepflanzt oder entnommen als eingetragen`, false);
   }
-  for (const b of d.bestaeubungen) {
-    const wo = `Bestäubung „${b.name}“`;
-    verweis(b, 'mutterId', P, wo); verweis(b, 'pollenId', PO, wo); verweis(b, 'chargeId', C, wo); verweis(b, 'sorteId', S, wo);
+  for (const a of d.aufgaben) {
+    verweis(a, 'pflanzeId', P, `Erinnerung „${a.text}“`);
+    if (!/^\d{4}-\d\d-\d\d$/.test(a.faellig || '')) melden(`Erinnerung „${a.text}“: Fälligkeitsdatum fehlt oder ist ungültig`, false);
   }
-  for (const x of d.pollen) verweis(x, 'spenderId', P, 'Pollen');
-  for (const a of d.aufgaben) verweis(a, 'pflanzeId', P, `Erinnerung „${a.text}“`);
-  for (const r of d.regeln) verweis(r, 'pflanzeId', P, `Regel „${r.text}“`);
+  for (const r of d.regeln) {
+    verweis(r, 'pflanzeId', P, `Regel „${r.text}“`);
+    if (!AUSLOESER[r.ausloeser]) melden(`Regel „${r.text}“: unbekannter Auslöser`, false);
+  }
   for (const r of d.rezepte) {
     if (r.posten.some(p => !PR.has(p.produktId))) melden(`Vorlage „${r.name}“: Produkt wurde gelöscht`, true, () => r.posten = r.posten.filter(p => PR.has(p.produktId)));
     zahlen(r, ['liter'], `Vorlage „${r.name}“`); r.posten.forEach(p => zahlen(p, ['menge','prozent'], `Vorlage „${r.name}“`));
@@ -49,6 +64,7 @@ function datenPruefen(d, reparieren = false) {
   const leer = [];
   for (const e of d.ereignisse) {
     const wo = `Eintrag vom ${e.datum}`;
+    if (!/^\d{4}-\d\d-\d\d$/.test(e.datum || '')) melden(`${wo}: Datum fehlt oder ist ungültig`, false);
     if (!TYPEN[e.typ]) melden(`${wo}: unbekannte Art „${e.typ}“`, true, () => e.typ = 'notiz');
     if (e.pflanzenIds.some(id => !P.has(id))) melden(`${wo}: Verweis auf gelöschte Pflanze`, true, () => e.pflanzenIds = e.pflanzenIds.filter(id => P.has(id)));
     if (!e.pflanzenIds.length || e.pflanzenIds.every(id => !P.has(id))) { melden(`${wo}: gehört zu keiner Pflanze`, true); leer.push(e.id); continue; }

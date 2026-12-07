@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const VERSION = require('./package.json').version;
-const PORT = Number(process.env.PORT) || 8080;
+const PORT = Number(process.env.PORT) || 3470;
 const PASSWORT = process.env.PASSWORT || '';
 const PUBLIC = path.join(__dirname, 'public');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -16,10 +16,15 @@ const DATEI = path.join(DATA, 'daten.json');
 const FOTO_NAME = /^[a-f0-9]{24}\.(jpg|png)$/;
 const TYPEN = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
 
+const ERLAUBTE_HOSTS = (process.env.ERLAUBTE_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 fs.mkdirSync(FOTOS, { recursive: true });
 fs.mkdirSync(BACKUPS, { recursive: true });
 fs.mkdirSync(PAPIERKORB, { recursive: true });
 if (!fs.existsSync(DATEI)) fs.copyFileSync(path.join(__dirname, 'beispiel.json'), DATEI);
+try { JSON.parse(fs.readFileSync(DATEI, 'utf8')); } catch (e) {
+  console.error(`FEHLER: ${DATEI} ist keine gültige JSON-Datei (${e.message}).\nStelle sie aus einer Sicherung in ${BACKUPS} wieder her und starte neu.`);
+  process.exit(1);
+}
 
 // Vollständige Sicherung als ZIP (ohne Kompression): daten.json und alle Fotos
 const crcTab = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -59,10 +64,13 @@ function schreiben(daten) {
   if (!fs.existsSync(sicherung)) fs.copyFileSync(DATEI, sicherung);
   fs.writeFileSync(DATEI + '.tmp', JSON.stringify(daten, null, 1));
   fs.renameSync(DATEI + '.tmp', DATEI); // atomar: nie eine halbe Datei
+  // Nur die letzten 60 Tagessicherungen behalten, damit der Ordner nicht endlos wächst
+  const alle = fs.readdirSync(BACKUPS).filter(n => /^daten-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+  for (const n of alle.slice(0, -60)) fs.unlinkSync(path.join(BACKUPS, n));
 }
 
 function antwort(res, status, inhalt, typ = 'application/json') {
-  res.writeHead(status, { 'Content-Type': typ, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(status, { 'Content-Type': typ, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
   res.end(typ === 'application/json' ? JSON.stringify(inhalt) : inhalt);
 }
 
@@ -83,11 +91,20 @@ function body(req, maxBytes) {
 function angemeldet(req) {
   if (!PASSWORT) return true;
   const roh = Buffer.from((req.headers.authorization || '').split(' ')[1] || '', 'base64').toString();
-  return roh.slice(roh.indexOf(':') + 1) === PASSWORT;
+  const eingabe = Buffer.from(roh.slice(roh.indexOf(':') + 1)), soll = Buffer.from(PASSWORT);
+  return eingabe.length === soll.length && crypto.timingSafeEqual(eingabe, soll);
 }
+
+// Schutz vor DNS-Rebinding: nur Adressen im Heimnetz (IP, localhost, *.local, Namen ohne Punkt) oder ERLAUBTE_HOSTS
+function hostErlaubt(req) {
+  const h = (req.headers.host || '').toLowerCase().replace(/:\d+$/, '').replace(/^\[|\]$/g, '');
+  return !h || ERLAUBTE_HOSTS.includes(h) || h === 'localhost' || h.endsWith('.local') || !h.includes('.') || /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(':');
+}
+const bildOk = (b, endung) => endung === '.png' ? b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) : b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
 http.createServer(async (req, res) => {
   try {
+    if (!hostErlaubt(req)) return antwort(res, 403, { fehler: 'Host nicht erlaubt. Mit ERLAUBTE_HOSTS=name freigeben.' });
     if (!angemeldet(req)) {
       res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="GrownLog"' });
       return res.end();
@@ -107,12 +124,12 @@ http.createServer(async (req, res) => {
 
     if (url === '/api/daten' && req.method === 'PUT') {
       if (!typ.startsWith('application/json')) return antwort(res, 415, {});
-      const neu = JSON.parse(await body(req, 20e6));
+      let neu; try { neu = JSON.parse(await body(req, 20e6)); } catch { return antwort(res, 400, {}); }
       if (!['pflanzen','ereignisse','produkte','sorten','schraenke','chargen'].every(k => Array.isArray(neu?.[k]) && neu[k].every(x => x && typeof x === 'object' && typeof x.id === 'string'))) return antwort(res, 400, {});
-      const alt = lesen();
+      const alt = lesen(), altRev = Number.isInteger(alt.rev) ? alt.rev : 0;
       // Schutz: PC und Handy überschreiben sich nicht gegenseitig
-      if (neu.rev !== alt.rev) return antwort(res, 409, {});
-      neu.rev = alt.rev + 1;
+      if ((neu.rev ?? 0) !== altRev) return antwort(res, 409, {});
+      neu.rev = altRev + 1;
       schreiben(neu);
       return antwort(res, 200, { rev: neu.rev });
     }
@@ -125,7 +142,7 @@ http.createServer(async (req, res) => {
     // Unbenutzte Fotos in den Papierkorb: Dateien, die in daten.json vorkommen, werden nie angefasst
     if (url === '/api/fotos/aufraeumen' && req.method === 'POST') {
       if (!typ.startsWith('application/json')) return antwort(res, 415, {});
-      const liste = JSON.parse(await body(req, 1e6)).dateien;
+      let liste; try { liste = JSON.parse(await body(req, 1e6)).dateien; } catch { return antwort(res, 400, {}); }
       if (!Array.isArray(liste)) return antwort(res, 400, {});
       const daten = fs.readFileSync(DATEI, 'utf8');
       let n = 0;
@@ -140,7 +157,9 @@ http.createServer(async (req, res) => {
       const endung = { 'image/jpeg':'.jpg', 'image/png':'.png' }[typ];
       if (!endung) return antwort(res, 415, {});
       const name = crypto.randomBytes(12).toString('hex') + endung;
-      fs.writeFileSync(path.join(FOTOS, name), await body(req, 10e6));
+      const bild = await body(req, 10e6);
+      if (!bildOk(bild, endung)) return antwort(res, 400, {});
+      fs.writeFileSync(path.join(FOTOS, name), bild);
       return antwort(res, 200, { datei: name });
     }
 
@@ -160,6 +179,7 @@ http.createServer(async (req, res) => {
       return antwort(res, 200, fs.readFileSync(path.join(PUBLIC, 'fonts', schrift[1])), 'font/woff2');
     antwort(res, 404, {});
   } catch (e) {
+    if (e.message === 'zu groß') { if (!res.headersSent) antwort(res, 413, {}); return; }
     console.error(e);
     if (!res.headersSent) antwort(res, 500, {});
   }

@@ -1,5 +1,50 @@
 # Änderungen
 
+## 3.1.2
+- Etiketten: Die Anzahl der Etiketten ist je Saatgut frei wählbar (1 bis 99). Die Summe steht in der Überschrift der Auswahl, die Vorschau und der Druck zeigen jedes Etikett entsprechend oft.
+
+## 3.1.1
+Prüfung des gesamten Codes auf Fehler und Logiklücken.
+- Server: Anfragen mit fremdem Hostnamen werden abgewiesen (Schutz vor DNS-Rebinding, Freigabe eigener Namen mit `ERLAUBTE_HOSTS`). Fotos werden am Dateikopf als JPEG oder PNG geprüft. Passwortvergleich zeitkonstant. Kaputtes JSON liefert 400 statt 500, zu große Uploads 413. Fehlt `rev` in der Datei, entsteht keine ungültige Revision mehr. Es bleiben die letzten 60 Tagessicherungen. Der Server startet nicht mit einer beschädigten `daten.json`, sondern nennt den Fehler und den Backup-Ordner. Zusätzliche Sicherheits-Header.
+- „Aussehen zurücksetzen“ löschte die Einstellung für das Etiketten-Addon. Behoben.
+- Pflanzen: Name, Durchgang und Keimdatum werden geprüft (keine Leerzeichen-Namen). Blütebeginn vor dem Keimdatum, Trockengewicht über Nassgewicht und Bewertungen außerhalb 1 bis 10 werden abgewiesen.
+- Saatgut: Die Menge darf nicht unter die bereits gepflanzten und entnommenen Samen sinken. Entnahmen brauchen ein gültiges Datum. Wechselt die Sorte eines Saatguts, folgen die zugehörigen Pflanzen. Eltern einer neu angelegten Sorte werden von Leerzeichen befreit.
+- Erinnerungen und Regeln: leere Texte, ungültige Fälligkeitsdaten und unbekannte Auslöser werden abgefangen.
+- Absturzschutz: Ein defekter Datensatz zeigt eine Fehlermeldung statt einer leeren Seite. Fehlende Listen in importierten Daten werden ergänzt. Ein Formular bleibt nach einem Fehler nicht mehr gesperrt. Der Sprung zu einer Woche in der Tabellenansicht wirft keinen Fehler mehr. Beim Zurückkehren in den Tab wird erst fertig gespeichert, dann neu geladen.
+- Datenprüfung erkennt zusätzlich ungültige Datumsangaben bei Einträgen und Erinnerungen sowie unbekannte Regel-Auslöser.
+- CSV-Export schützt auch vor Zellen, die mit Tabulator oder Zeilenumbruch beginnen.
+
+## 3.1.0
+- Neues Addon „Saatgut-Etiketten mit QR-Code“, einschaltbar unter Mehr → Erweiterungen. Etiketten in drei Größen (50 × 25, 70 × 35, 90 × 45 mm) mit Sorte, Generation, Eltern, Charge, Menge und Lagerort. Der QR-Code öffnet die Saatgutseite. Auswahl einzeln oder „alle vorrätigen“, Druck oder PDF.
+- Der QR-Code wird ohne externe Bibliothek im Programm erzeugt (Version 1 bis 10, Fehlerkorrektur M) und wurde mit einem unabhängigen Decoder geprüft.
+- Neuer Standardport: 3470 statt 8080 (mit `PORT` änderbar). Wer bisher 8080 genutzt hat, setzt `PORT=8080` oder passt Lesezeichen an.
+- README: ausführliche Anleitung für Raspberry Pi (Node, Kopieren, Testlauf, systemd, Hinweise) und Beschreibung der Addons.
+- Der Beispiel-Hinweis erscheint nicht mehr im Druck.
+
+## 3.0.1
+- Entnahmen aus dem Saatgut dürfen den Bestand nicht mehr übersteigen.
+- Aufräumen: ungenutzte Funktion und CSS-Regeln aus der Zucht-Zeit entfernt, Code mit ESLint auf undefinierte und doppelte Namen geprüft (keine Fehler).
+- Regressionstests an 3.0 angepasst, neue Tests für Sorten, Saatgut, Lebenszyklus, Migration und Altdaten-Import.
+
+## 3.0.0
+- Das Zuchtfeature ist entfernt: Bestäubungen, Pollenlager, Selektion, Kreuzungsplaner, Linien, Stammbaum und Autoflower-Spaltung.
+- Neu: Sortenverwaltung (Menü „Sorten“). Suche, Filter aktiv/archiviert, Karten mit Saatgut- und Pflanzenzahl, Detailseite. Felder: Name, Kürzel, Züchter, Typ, Mutter, Vater, Generation, Blüte- und Ernte-Soll, Höhe, Ertrag, THC, CBD, Aroma, Beschreibung, Notiz, Bild. Archivieren statt Löschen, Löschen ist bei verwendeten Sorten gesperrt. Umbenennen zieht Mutter/Vater anderer Sorten und Saatgut nach.
+- Neu: Saatgutverwaltung. Pro Charge Sorte, Samenart (feminisiert/regulär), Herkunft (gekauft/eigene Zucht/Tausch/Geschenk), Bezugsquelle, Chargennummer, Datum, Mutter, Vater, Generation, Menge, Preis, Lagerort, Keimtest und Notiz. Der Bestand rechnet sich aus Menge minus gepflanzte Samen minus Entnahmen (Keimtest, verschenkt, getauscht, verloren). Keimrate, Alter, Bestandsbalken und „Pflanze aus diesem Saatgut anlegen“.
+- Migration: Alte Saatgutchargen übernehmen Eltern aus Bestäubung/Pollen und die Generation der Sorte. Alte Zuchtdaten bleiben unverändert in der daten.json, werden aber nicht mehr angezeigt.
+- Datenprüfung, CSV-Export (Saatgut, Sorten, Pflanzen) und Beispieldaten angepasst.
+- Autoflower bleibt Standard, photoperiodisch wird bei der Sorte als Typ gewählt (nur mit aktivem Schalter unter „Mehr“).
+
+## 2.0.1
+- Autoflower ist jetzt der Standard: Neue Pflanzen gelten als Autoflower, die Auswahl „Blüht automatisch“, die Spaltungsanzeige und die photoperiodischen Hinweise erscheinen nicht mehr.
+- Unter „Mehr“ gibt es den Schalter „Photoperiodische Sorten aktivieren“. Erst damit sind die Optionen photoperiodisch und Träger sowie die Spaltungsrechnung sichtbar. Der Schalter bleibt beim Speichern von Aussehen erhalten.
+
+## 2.0.0
+- Autoflower-Lebenszyklus an jeder Pflanze: Blütebeginn, Zeitstrahl mit Soll und Ist (Vegetation, Blüte, Ernte), Abweichung in Tagen. Der Knopf „Blüte beginnt heute“ trägt das Datum ein.
+- Soll-Tage für Blüte und Ernte pro Sorte (Standard: Blüte ab Tag 28, Ernte Tag 77).
+- Neue Pflanzenmerkmale: „Blüht automatisch“ (ja, nein, Träger) und Wuchs, auch in der Selektion.
+- Zucht: Autoflower wird als rezessives Merkmal gerechnet. Der Planer zeigt den erwarteten Anteil Autoflower und Träger, Hinweise zu Autoflower × photoperiodisch und die nötige Pflanzenzahl. In „Linien“ steht je Saatgut die gezählte Spaltung gegen die Erwartung.
+- Auswertung und CSV-Export um den Blütebeginn erweitert, Datenprüfung kennt die neuen Felder.
+
 ## 1.9.0
 - Zuchtplaner rechnet jetzt mit der Abstammung der Sorten, nicht nur mit Pflanzen. Beispiel: Hidden Berry Freak (Frosty's Auto Freak × Granite Haze) × Granite Haze ergibt 12,5 % Inzucht (mit derselben Pflanze oder einem Klon 25 %) und 25 % / 75 % Genanteile. Vorher stand dort 0 %.
 - Mutter und Vater im Planer lassen sich auch aus Sorten wählen.

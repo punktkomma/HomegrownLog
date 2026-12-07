@@ -3,13 +3,8 @@
 const plusTage = (datum, n) => new Date(Date.parse(datum) + n * 864e5).toISOString().slice(0, 10);
 const abstand = datum => Math.round((Date.parse(datum) - Date.parse(heute())) / 864e5);
 const faelligText = n => n < -1 ? `seit ${-n}${NB}Tagen fällig` : n === -1 ? 'seit gestern fällig' : n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n}${NB}Tagen`;
-const REIFE_PRUEFEN = 28; // Tage nach Bestäubung, ab dann Hinweis
 
 function offeneAufgaben() { return D.aufgaben.filter(a => !a.erledigtAm).sort((a, b) => a.faellig.localeCompare(b.faellig)); }
-function reifeHinweise() {
-  return D.bestaeubungen.filter(b => !b.samenAm && -abstand(b.datum) >= REIFE_PRUEFEN)
-    .map(b => ({ text:`Samen an ${finde('pflanzen', b.mutterId)?.name || '?'} prüfen`, tage:-abstand(b.datum) }));
-}
 const faelligAnzahl = () => offeneAufgaben().filter(a => abstand(a.faellig) <= 0).length + faelligeRegeln().length;
 
 /* Regeln: "Wenn seit x Tagen kein ..., dann erinnere mich" */
@@ -37,7 +32,7 @@ const tageText = n => n === 1 ? `1${NB}Tag` : `${n}${NB}Tagen`;
 function regelZeile(r) {
   const p = finde('pflanzen', r.pflanzeId);
   return `<li class="heute"><button class="haken" data-quittieren="${esc(r.id)}" aria-label="Erledigt: ${esc(r.text)}"></button>
-    <span><b>${esc(r.text)}</b><small>${[`seit ${tageText(regelStand(r).tage)}: ${AUSLOESER[r.ausloeser][0]} fehlt`, p ? esc(p.name) : ''].filter(Boolean).join(', ')}</small></span></li>`;
+    <span><b>${esc(r.text)}</b><small>${[`seit ${tageText(regelStand(r).tage)}: ${AUSLOESER[r.ausloeser]?.[0] || r.ausloeser} fehlt`, p ? esc(p.name) : ''].filter(Boolean).join(', ')}</small></span></li>`;
 }
 function regelForm(r) {
   return `<form data-form="regel" data-id="${esc(r.id || '')}"><div class="raster">
@@ -52,10 +47,12 @@ function regelnBlock() {
   const klapp = (k, kopf, inhalt) => `<details data-merk="${esc(k)}" ${offen.has(k) ? 'open' : ''}><summary>${kopf}</summary>${inhalt}</details>`;
   return klapp('regeln', `Regeln (${D.regeln.length})`, `<div class="regeln">${D.regeln.map(r => {
     const s = regelStand(r);
-    return klapp('r-' + r.id, `${esc(r.text)} <span class="leise block">nach ${tageText(r.tage)} ohne ${AUSLOESER[r.ausloeser][0]}, ${r.aktiv ? `aktuell Tag${NB}${s.tage}` : 'pausiert'}</span>`, regelForm(r));
+    return klapp('r-' + r.id, `${esc(r.text)} <span class="leise block">nach ${tageText(r.tage)} ohne ${AUSLOESER[r.ausloeser]?.[0] || esc(r.ausloeser)}, ${r.aktiv ? `aktuell Tag${NB}${s.tage}` : 'pausiert'}</span>`, regelForm(r));
   }).join('')}${klapp('neue-regel', 'Neue Regel', regelForm({ aktiv:true }))}</div>`);
 }
 async function regelSpeichern(id, w) {
+  if (!w.text.trim()) { melde('Bitte eintragen, woran erinnert werden soll.'); return false; }
+  if (!AUSLOESER[w.ausloeser]) { melde('Bitte einen Auslöser wählen.'); return false; }
   const ok = await speichern(() => {
     let r = finde('regeln', id);
     const neu = !r;
@@ -75,10 +72,10 @@ function aufgabeZeile(a) {
 }
 function aufgabenBlock() {
   const alle = offeneAufgaben(), bald = alle.filter(a => abstand(a.faellig) <= 3), spaeter = alle.filter(a => abstand(a.faellig) > 3);
-  const hinweise = reifeHinweise(), regeln = faelligeRegeln();
+  const regeln = faelligeRegeln();
   const erledigt = D.aufgaben.filter(a => a.erledigtAm).slice(-5).reverse();
   return `<section class="karte aufgaben"><h2>Zu tun</h2>
-    ${bald.length || hinweise.length || regeln.length ? `<ul>${regeln.map(regelZeile).join('')}${bald.map(aufgabeZeile).join('')}${hinweise.map(h => `<li><span class="punkt"></span><span><b>${esc(h.text)}</b><small><button class="alslink" data-zu="Bestäubungen">bestäubt vor ${h.tage}${NB}Tagen</button></small></span></li>`).join('')}</ul>` : '<p class="leise">In den nächsten drei Tagen steht nichts an.</p>'}
+    ${bald.length || regeln.length ? `<ul>${regeln.map(regelZeile).join('')}${bald.map(aufgabeZeile).join('')}</ul>` : '<p class="leise">In den nächsten drei Tagen steht nichts an.</p>'}
     ${spaeter.length ? `<details data-merk="spaeter" ${offen.has('spaeter') ? 'open' : ''}><summary>Später (${spaeter.length})</summary><ul>${spaeter.map(aufgabeZeile).join('')}</ul></details>` : ''}
     <details data-merk="neue-aufgabe" ${offen.has('neue-aufgabe') ? 'open' : ''}><summary>Erinnerung anlegen</summary>
       <form data-form="aufgabe"><div class="raster">
@@ -92,6 +89,8 @@ function aufgabenBlock() {
   </section>`;
 }
 async function aufgabeSpeichern(w) {
+  if (!w.text.trim()) { melde('Bitte eintragen, was zu tun ist.'); return false; }
+  if (!/^\d{4}-\d\d-\d\d$/.test(w.faellig || '')) { melde('Bitte ein gültiges Fälligkeitsdatum eingeben.'); return false; }
   const ok = await speichern(() => D.aufgaben.push({ id: neueId(), text: w.text.trim(), pflanzeId: w.pflanzeId, faellig: w.faellig, alle: Number(w.alle) || 0, erledigtAm: '' }));
   if (ok) offen.delete('neue-aufgabe');
   return ok;

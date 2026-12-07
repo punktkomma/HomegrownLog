@@ -6,19 +6,46 @@
    "id": "s1",
    "name": "Sorte A",
    "kuerzel": "A",
-   "zuechter": ""
+   "zuechter": "Beispielsamen",
+   "blueteSoll": "28",
+   "ernteSoll": "75",
+   "generation": "F1",
+   "hoehe": "80 bis 120 cm",
+   "ertrag": "450 g/m²",
+   "thc": "20 %",
+   "cbd": "unter 1 %",
+   "aroma": "Beispielaroma",
+   "beschreibung": "Beispielsorte, nur zur Ansicht."
   },
   {
    "id": "s2",
    "name": "Sorte B",
    "kuerzel": "B",
-   "zuechter": ""
+   "zuechter": "Beispielsamen",
+   "blueteSoll": "28",
+   "ernteSoll": "75",
+   "generation": "F1",
+   "hoehe": "80 bis 120 cm",
+   "ertrag": "450 g/m²",
+   "thc": "20 %",
+   "cbd": "unter 1 %",
+   "aroma": "Beispielaroma",
+   "beschreibung": "Beispielsorte, nur zur Ansicht."
   },
   {
    "id": "s3",
    "name": "Sorte C",
    "kuerzel": "C",
-   "zuechter": ""
+   "zuechter": "Beispielsamen",
+   "blueteSoll": "28",
+   "ernteSoll": "75",
+   "generation": "F1",
+   "hoehe": "80 bis 120 cm",
+   "ertrag": "450 g/m²",
+   "thc": "20 %",
+   "cbd": "unter 1 %",
+   "aroma": "Beispielaroma",
+   "beschreibung": "Beispielsorte, nur zur Ansicht."
   },
   {
    "id": "s4",
@@ -27,7 +54,8 @@
    "zuechter": "",
    "mutter": "Sorte A",
    "vater": "Sorte B",
-   "generation": "F1"
+   "generation": "F1",
+   "beschreibung": "Beispielkreuzung aus Sorte A und Sorte B."
   },
   {
    "id": "s5",
@@ -42,25 +70,116 @@
  "chargen": [
   {
    "id": "c1",
-   "name": "Beispielkreuzung",
-   "sorteId": "s4",
-   "mutterId": "p1",
-   "vaterId": "p2",
-   "anzahl": 40,
-   "getestet": 10,
-   "gekeimt": 9,
-   "notiz": "Beispiel"
+   "name": "",
+   "sorteId": "s1",
+   "samenart": "feminisiert",
+   "herkunft": "gekauft",
+   "bezug": "Beispielshop",
+   "chargennr": "A-1001",
+   "datum": "2025-08-01",
+   "mutter": "",
+   "vater": "",
+   "generation": "F1",
+   "anzahl": 10,
+   "preis": 30,
+   "lagerort": "Kühlschrank",
+   "getestet": "",
+   "gekeimt": "",
+   "keimtestDatum": "",
+   "notiz": "Beispiel",
+   "entnahmen": [
+    {
+     "id": "e1",
+     "datum": "2025-08-20",
+     "anzahl": 1,
+     "grund": "Keimtest",
+     "notiz": "Beispiel"
+    }
+   ]
   },
   {
    "id": "c2",
-   "name": "Beispiel BX1",
-   "sorteId": "s5",
-   "mutterId": "p4",
-   "vaterId": "p1",
-   "anzahl": 25,
+   "name": "",
+   "sorteId": "s2",
+   "samenart": "feminisiert",
+   "herkunft": "gekauft",
+   "bezug": "Beispielshop",
+   "chargennr": "B-2002",
+   "datum": "2025-08-01",
+   "mutter": "",
+   "vater": "",
+   "generation": "F1",
+   "anzahl": 10,
+   "preis": 30,
+   "lagerort": "Kühlschrank",
    "getestet": "",
    "gekeimt": "",
-   "notiz": "Beispiel"
+   "keimtestDatum": "",
+   "notiz": "Beispiel",
+   "entnahmen": []
+  },
+  {
+   "id": "c3",
+   "name": "",
+   "sorteId": "s3",
+   "samenart": "feminisiert",
+   "herkunft": "gekauft",
+   "bezug": "Beispielshop",
+   "chargennr": "C-3003",
+   "datum": "2025-08-01",
+   "mutter": "",
+   "vater": "",
+   "generation": "F1",
+   "anzahl": 10,
+   "preis": 30,
+   "lagerort": "Kühlschrank",
+   "getestet": "",
+   "gekeimt": "",
+   "keimtestDatum": "",
+   "notiz": "Beispiel",
+   "entnahmen": []
+  },
+  {
+   "id": "c4",
+   "name": "Beispielkreuzung F1",
+   "sorteId": "s4",
+   "samenart": "feminisiert",
+   "herkunft": "eigene Zucht",
+   "bezug": "",
+   "chargennr": "",
+   "datum": "2025-12-10",
+   "mutter": "Sorte A",
+   "vater": "Sorte B",
+   "generation": "F1",
+   "anzahl": 40,
+   "preis": "",
+   "lagerort": "Dose",
+   "getestet": 10,
+   "gekeimt": 9,
+   "keimtestDatum": "2025-12-20",
+   "notiz": "Beispiel",
+   "entnahmen": []
+  },
+  {
+   "id": "c5",
+   "name": "Beispiel BX1",
+   "sorteId": "s5",
+   "samenart": "feminisiert",
+   "herkunft": "eigene Zucht",
+   "bezug": "",
+   "chargennr": "",
+   "datum": "2026-04-01",
+   "mutter": "Beispielkreuzung",
+   "vater": "Sorte A",
+   "generation": "BX1",
+   "anzahl": 25,
+   "preis": "",
+   "lagerort": "Dose",
+   "getestet": "",
+   "gekeimt": "",
+   "keimtestDatum": "",
+   "notiz": "Beispiel",
+   "entnahmen": []
   }
  ],
  "schraenke": [
@@ -138,7 +257,7 @@
    "id": "p1",
    "name": "Pflanze A",
    "sorteId": "s1",
-   "chargeId": "",
+   "chargeId": "c1",
    "durchgang": "Beispieldurchgang",
    "keimdatum": "2026-01-05",
    "status": "aktiv",
@@ -150,13 +269,14 @@
    ],
    "ernte": {},
    "beispiel": true,
-   "geschlecht": "weiblich"
+   "bluete": "2026-02-02",
+   "wuchs": "kompakt"
   },
   {
    "id": "p2",
    "name": "Pflanze B",
    "sorteId": "s2",
-   "chargeId": "",
+   "chargeId": "c2",
    "durchgang": "Beispieldurchgang",
    "keimdatum": "2026-01-05",
    "status": "aktiv",
@@ -168,13 +288,14 @@
    ],
    "ernte": {},
    "beispiel": true,
-   "geschlecht": "männlich"
+   "bluete": "2026-02-04",
+   "wuchs": "normal"
   },
   {
    "id": "p3",
    "name": "Pflanze C",
    "sorteId": "s3",
-   "chargeId": "",
+   "chargeId": "c3",
    "durchgang": "Beispieldurchgang",
    "keimdatum": "2026-01-05",
    "status": "aktiv",
@@ -185,13 +306,15 @@
     }
    ],
    "ernte": {},
-   "beispiel": true
+   "beispiel": true,
+   "bluete": "2026-02-01",
+   "wuchs": "normal"
   },
   {
    "id": "p0",
    "name": "Pflanze Alt",
    "sorteId": "s1",
-   "chargeId": "",
+   "chargeId": "c1",
    "durchgang": "Beispiel davor",
    "keimdatum": "2025-09-01",
    "status": "geerntet",
@@ -212,13 +335,15 @@
     "struktur": 6,
     "resistenz": 8,
     "notiz": "Beispiel"
-   }
+   },
+   "bluete": "2025-09-30",
+   "wuchs": "streckend"
   },
   {
    "id": "p00",
    "name": "Pflanze Alt 2",
    "sorteId": "s2",
-   "chargeId": "",
+   "chargeId": "c2",
    "durchgang": "Beispiel davor",
    "keimdatum": "2025-09-01",
    "status": "geerntet",
@@ -239,13 +364,15 @@
     "struktur": 7,
     "resistenz": 7,
     "notiz": "Beispiel"
-   }
+   },
+   "bluete": "2025-09-29",
+   "wuchs": "normal"
   },
   {
    "id": "p01",
    "name": "Pflanze Alt 3",
    "sorteId": "s3",
-   "chargeId": "",
+   "chargeId": "c3",
    "durchgang": "Beispiel davor",
    "keimdatum": "2025-09-01",
    "status": "geerntet",
@@ -266,13 +393,15 @@
     "struktur": 5,
     "resistenz": 9,
     "notiz": "Beispiel"
-   }
+   },
+   "bluete": "2025-10-02",
+   "wuchs": "kompakt"
   },
   {
    "id": "p4",
    "name": "F1 Nr. 1",
    "sorteId": "s4",
-   "chargeId": "c1",
+   "chargeId": "c4",
    "durchgang": "Beispiel F1",
    "keimdatum": "2025-12-01",
    "status": "geerntet",
@@ -294,22 +423,14 @@
     "resistenz": 7,
     "notiz": "Beispiel"
    },
-   "geschlecht": "weiblich",
-   "selektion": "behalten",
-   "selektionsnotiz": "kompakt, viel Harz",
-   "sel": {
-    "vital": 8,
-    "struktur": 8,
-    "harz": 9,
-    "aroma": 8,
-    "resistenz": 7
-   }
+   "bluete": "2025-12-29",
+   "wuchs": "kompakt"
   },
   {
    "id": "p5",
    "name": "F1 Nr. 2",
    "sorteId": "s4",
-   "chargeId": "c1",
+   "chargeId": "c4",
    "durchgang": "Beispiel F1",
    "keimdatum": "2025-12-01",
    "status": "abgebrochen",
@@ -321,20 +442,14 @@
     }
    ],
    "ernte": {},
-   "geschlecht": "männlich",
-   "selektion": "behalten",
-   "selektionsnotiz": "kräftig, Pollen genommen",
-   "sel": {
-    "vital": 9,
-    "struktur": 8,
-    "resistenz": 8
-   }
+   "bluete": "2025-12-31",
+   "wuchs": "normal"
   },
   {
    "id": "p6",
    "name": "F1 Nr. 3",
    "sorteId": "s4",
-   "chargeId": "c1",
+   "chargeId": "c4",
    "durchgang": "Beispiel F1",
    "keimdatum": "2025-12-01",
    "status": "geerntet",
@@ -356,16 +471,8 @@
     "resistenz": 6,
     "notiz": "Beispiel"
    },
-   "geschlecht": "weiblich",
-   "selektion": "aussortiert",
-   "selektionsnotiz": "wenig Aroma",
-   "sel": {
-    "vital": 5,
-    "struktur": 5,
-    "harz": 4,
-    "aroma": 5,
-    "resistenz": 6
-   }
+   "bluete": "2025-12-28",
+   "wuchs": "normal"
   }
  ],
  "ereignisse": [
@@ -956,41 +1063,6 @@
    },
    "proPflanze": {},
    "fotos": []
-  }
- ],
- "pollen": [
-  {
-   "id": "po1",
-   "spenderId": "p2",
-   "art": "reversiert",
-   "datum": "2026-02-20",
-   "lagerort": "Dose 1",
-   "vorrat": "vorhanden",
-   "notiz": "Beispiel"
-  },
-  {
-   "id": "po2",
-   "spenderId": "p5",
-   "art": "männlich",
-   "datum": "2026-01-20",
-   "lagerort": "Dose 2",
-   "vorrat": "vorhanden",
-   "notiz": "Beispiel"
-  }
- ],
- "bestaeubungen": [
-  {
-   "id": "b1",
-   "name": "Beispiel Nachzucht",
-   "mutterId": "p1",
-   "pollenId": "po1",
-   "datum": "2026-02-22",
-   "stelle": "unterer Trieb",
-   "notiz": "",
-   "samenAm": "",
-   "anzahl": "",
-   "chargeId": "",
-   "sorteId": ""
   }
  ],
  "aufgaben": [
