@@ -33,6 +33,7 @@ Prüfung des gesamten Codes auf Fehler und Logiklücken.
 - Migration: Alte Saatgutchargen übernehmen Eltern aus Bestäubung/Pollen und die Generation der Sorte. Alte Zuchtdaten bleiben unverändert in der daten.json, werden aber nicht mehr angezeigt.
 - Datenprüfung, CSV-Export (Saatgut, Sorten, Pflanzen) und Beispieldaten angepasst.
 - Autoflower bleibt Standard, photoperiodisch wird bei der Sorte als Typ gewählt (nur mit aktivem Schalter unter „Mehr“).
+
 ## 2.0.1
 - Autoflower ist jetzt der Standard: Neue Pflanzen gelten als Autoflower, die Auswahl „Blüht automatisch“, die Spaltungsanzeige und die photoperiodischen Hinweise erscheinen nicht mehr.
 - Unter „Mehr“ gibt es den Schalter „Photoperiodische Sorten aktivieren“. Erst damit sind die Optionen photoperiodisch und Träger sowie die Spaltungsrechnung sichtbar. Der Schalter bleibt beim Speichern von Aussehen erhalten.
