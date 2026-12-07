@@ -52,12 +52,12 @@ function saatgutListe() {
   return `${listen()}<header class="seitenkopf"><h1>Saatgut</h1>${etiketteAn() ? '<a class="knopf zweit" href="#etiketten">Etiketten</a> ' : ''}<a class="knopf" href="#saatgut/neu">Neues Saatgut</a></header>
     ${sortenTabs('saatgut')}
     <div class="werkzeug">${suchfeld('Saatgut suchen')}<div class="chips reihe segment">${[['alle', 'Alle'], ['vorrat', 'Vorrätig'], ['leer', 'Aufgebraucht']].map(([k, l]) => `<button data-gfilter="${k}" class="${saatgutFilter === k ? 'an' : ''}">${l} <small>${n(k)}</small></button>`).join('')}</div></div>
-    ${liste.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th>Eltern</th><th>Herkunft</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th><th>Lagerort</th></tr></thead><tbody>
+    ${liste.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th>Eltern</th><th>Herkunft</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th></tr></thead><tbody>
       ${liste.map(c => { const s = finde('sorten', c.sorteId);
-        return `<tr data-text="${esc([saatgutName(c), s?.name, c.mutter, c.vater, c.bezug, c.chargennr, c.lagerort, c.herkunft].join(' ').toLowerCase())}"><td><a href="#saatgut/${esc(c.id)}"><b>${esc(saatgutName(c))}</b></a>${s && c.name ? `<small class="leise block">${esc(s.name)}</small>` : ''}</td>
+        return `<tr data-text="${esc([saatgutName(c), s?.name, c.mutter, c.vater, c.bezug, c.chargennr, c.lagerort, c.herkunft].join(' ').toLowerCase())}"><td><a href="#saatgut/${esc(c.id)}"><b>${esc(saatgutName(c))}</b></a>${(s && c.name) || c.lagerort ? `<small class="leise block">${esc([s && c.name ? s.name : '', c.lagerort].filter(Boolean).join(', '))}</small>` : ''}</td>
           <td>${esc(generationVon(c)) || '–'}</td><td class="breit">${esc(elternText(c, s)) || '–'}</td><td>${esc([c.herkunft, jahrVon(c)].filter(Boolean).join(', ')) || '–'}</td>
-          <td class="zahl">${bestandStufe(c) ? `<span class="einstufung ${bestandStufe(c)}">${bestandText(c)}</span>` : bestandText(c)}</td><td class="zahl">${keimrateText(c)}</td><td>${esc(c.lagerort) || '–'}</td></tr>`; }).join('')}</tbody>
-      <tfoot><tr><td colspan="4"><b>Samen im Bestand (Chargen mit Menge)</b></td><td class="zahl"><b>${summe}</b></td><td colspan="2"></td></tr></tfoot></table></div>`
+          <td class="zahl">${bestandStufe(c) ? `<span class="einstufung ${bestandStufe(c)}">${bestandText(c)}</span>` : bestandText(c)}</td><td class="zahl">${keimrateText(c)}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td colspan="4"><b>Samen im Bestand (Chargen mit Menge)</b></td><td class="zahl"><b>${summe}</b></td><td></td></tr></tfoot></table></div>`
       : `<p class="karte">${D.chargen.length ? 'Kein Saatgut in dieser Ansicht.' : 'Noch kein Saatgut. Lege mit „Neues Saatgut“ die erste Charge an.'}</p>`}`;
 }
 

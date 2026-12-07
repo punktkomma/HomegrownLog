@@ -351,7 +351,7 @@ function eintragKarte(e, bezug) {
       ${a?.posten.length ? `<div class="zutaten">${a.posten.map(p => `<span>${prodName(finde('produkte', p.produktId)?.name.replace(/ \(.*\)/, '') || '?')} <b>${mit(p.menge, esc(finde('produkte', p.produktId)?.einheit), 3)}</b></span>`).join('')}</div>` : ''}
       ${a?.grund ? `<p class="notiz">Warum: ${esc(a.grund)}</p>` : ''}
       ${e.notiz ? `<p class="notiz">${esc(e.notiz)}</p>` : ''}
-      ${fotos.length ? `<div class="fotos">${fotos.map(f => `<a href="/fotos/${esc(f.datei)}" target="_blank"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt="Foto"><small>${esc(finde('pflanzen', f.pflanzeId)?.name || 'Übersicht')}</small></a>`).join('')}</div>` : ''}
+      ${fotos.length ? `<div class="fotos">${fotos.map(f => `<a href="/fotos/${esc(f.datei)}" target="_blank"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt="Foto"><small>${esc(finde('pflanzen', f.pflanzeId || (e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : ''))?.name || 'Übersicht')}</small></a>`).join('')}</div>` : ''}
       <details data-merk="${esc(e.id)}" ${offen.has(e.id) ? 'open' : ''}><summary>${a ? 'Dosis pro Liter, bearbeiten' : 'Bearbeiten'}</summary>${rezept}
         <div class="aktionen"><button data-bearbeiten="${esc(e.id)}">Bearbeiten</button><button data-loeschen="${esc(e.id)}">Löschen</button></div></details>
     </div></article>`;

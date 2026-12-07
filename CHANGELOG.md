@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.1.4
+- Test mit einer echten daten.json (13 Saatgutchargen, 12 Sorten, 13 Pflanzen, 25 Einträge): alle Seiten, alle CSV-Exporte und die Datenprüfung laufen ohne Fehler.
+- Saatgut-Tabelle: Der Lagerort steht jetzt unter dem Namen, dadurch passt die Tabelle auch auf kleineren Bildschirmen in die Breite.
+- Pflanzenseite: Die Kopfzeile benennt Sorte und Saatgut ausdrücklich ("Sorte …, Saatgut …").
+- Fotos bei Einträgen mit nur einer Pflanze tragen deren Namen statt "Übersicht".
+
 ## 3.1.3
 - Neuer Eintrag: Das Datumsfeld nahm nur eine Ziffer an, weil jede gültige Zwischeneingabe die Seite neu gezeichnet hat. Jetzt bleibt das Feld stehen, nur die Tagesangaben in den Pflanzenknöpfen werden nachgeführt.
 - Fotos im Eintrag: Mehrere Fotos werden bis zu drei gleichzeitig geladen, mit Fortschrittsanzeige ("Lade Foto 2 von 5"). Fotos, die nicht geladen werden können, werden gezählt und gemeldet, die übrigen bleiben erhalten. Jedes Foto hat eine Vorschau mit eigener Pflanzenauswahl, dazu der Knopf "Reihum auf die Pflanzen verteilen". Zur Auswahl stehen nur die Pflanzen des Eintrags. Wird eine Pflanze abgewählt, wandern ihre Fotos in die Übersicht.
