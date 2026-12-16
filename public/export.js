@@ -40,14 +40,14 @@ const CSVS = {
       return [datumZahl(e.datum), e.zeit, typName(e.typ), p?.name, dg(p), t, t > 0 ? Math.ceil(t / 7) : '', w.hoehe, w.liter, w.runoffEc, w.runoffPh, ...ansatzSpalten(a), ...WERTE.map(([k]) => e.werte[k]), a.grund, e.notiz, w.notiz];
     }))); }],
   pflanzen: ['Pflanzen und Ernte', 'Stammdaten, Gewichte, Bewertungen', () => { const ids = exportPflanzenIds(); return tabelle(
-    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Saatgut', 'Wuchs', 'Blütebeginn', 'Blüte ab Tag', 'Schrank', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
+    ['Pflanze', 'Sorte', 'Durchgang', 'Keimdatum', 'Status', 'Saatgut', 'Wuchs', 'Blütebeginn', 'Blüte ab Tag', 'Schrank', 'Medium', 'Topf L', 'Ernte am', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'Trocknungstage', ...NOTEN.map(n => n[1]), 'Erntenotiz'],
     D.pflanzen.filter(p => ids.includes(p.id)).sort((a, b) => a.keimdatum.localeCompare(b.keimdatum)).map(p => { const e = p.ernte || {};
-      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, finde('chargen', p.chargeId) ? saatgutName(finde('chargen', p.chargeId)) : '', p.wuchs, p.bluete ? datumZahl(p.bluete) : '', blueteTag(p), schrankVon(p), e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
+      return [p.name, name('sorten', p.sorteId), p.durchgang, datumZahl(p.keimdatum), p.status, finde('chargen', p.chargeId) ? saatgutName(finde('chargen', p.chargeId)) : '', p.wuchs, p.bluete ? datumZahl(p.bluete) : '', blueteTag(p), schrankVon(p), p.medium, p.topf, e.datum ? datumZahl(e.datum) : '', e.datum ? tagVon(p, e.datum) : '', e.nass, e.trocken,
         e.nass > 0 && e.trocken >= 0 && da(e.trocken) ? Math.round((1 - e.trocken / e.nass) * 1000) / 10 : '', e.tage, ...NOTEN.map(([k]) => e[k]), e.notiz]; })); }],
   auswertung: ['Auswertung', 'Ertrag und Kennzahlen je Pflanze', () => { const ids = exportPflanzenIds(); return tabelle(
-    ['Pflanze', 'Sorte', 'Durchgang', 'Schrank', 'Keimdatum', 'Erntedatum', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'g pro Tag', 'Liter (Anteil)', 'g pro Liter', 'Max. Höhe cm', ...NOTEN.map(n => n[1]), 'Ø Note'],
-    alleErnten().filter(x => ids.includes(x.p.id)).map(x => [x.name, x.sorte, x.durchgang, x.schrank, datumZahl(x.keimdatum), x.ernte ? datumZahl(x.ernte) : '', x.tage, x.nass, x.trocken,
-      x.verlust === '' ? '' : Math.round(x.verlust * 10) / 10, x.proTag === '' ? '' : Math.round(x.proTag * 100) / 100, x.liter === '' ? '' : Math.round(x.liter * 10) / 10, x.proLiter === '' ? '' : Math.round(x.proLiter * 100) / 100,
+    ['Pflanze', 'Sorte', 'Durchgang', 'Schrank', 'Medium', 'Topf L', 'Keimdatum', 'Erntedatum', 'Tage bis Ernte', 'Nass g', 'Trocken g', 'Trocknungsverlust %', 'g pro Tag', 'Liter (Anteil)', 'g pro Liter', 'g pro L Topf', 'Max. Höhe cm', ...NOTEN.map(n => n[1]), 'Ø Note'],
+    alleErnten().filter(x => ids.includes(x.p.id)).map(x => [x.name, x.sorte, x.durchgang, x.schrank, x.medium, x.topf, datumZahl(x.keimdatum), x.ernte ? datumZahl(x.ernte) : '', x.tage, x.nass, x.trocken,
+      x.verlust === '' ? '' : Math.round(x.verlust * 10) / 10, x.proTag === '' ? '' : Math.round(x.proTag * 100) / 100, x.liter === '' ? '' : Math.round(x.liter * 10) / 10, x.proLiter === '' ? '' : Math.round(x.proLiter * 100) / 100, x.proTopf === '' ? '' : Math.round(x.proTopf * 10) / 10,
       x.hoehe, ...NOTEN.map(([k]) => x.noten[k]), x.note === '' ? '' : Math.round(x.note * 10) / 10])); }],
   saatgut: ['Saatgut', 'Bestand, Eltern, Generation, Keimtest', () => tabelle(
     ['Bezeichnung', 'Sorte', 'Samenart', 'Herkunft', 'Bezugsquelle', 'Chargennummer', 'Datum', 'Mutter', 'Vater', 'Generation', 'Menge', 'Gepflanzt', 'Entnommen', 'Bestand', 'Preis €', 'Lagerort', 'Keimtest eingelegt', 'gekeimt', 'Keimrate %', 'Getestet am', 'Notiz'],

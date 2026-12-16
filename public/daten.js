@@ -24,6 +24,8 @@ function datenPruefen(d, reparieren = false) {
     if (!DATUM.test(p.keimdatum || '')) melden(`${wo}: Keimdatum fehlt oder ist ungültig`, false);
     const e = p.ernte || {};
     zahlen(e, ['nass','trocken','tage', ...NOTEN.map(n => n[0])], wo);
+    if (p.medium && !MEDIEN.includes(p.medium)) melden(`${wo}: unbekanntes Medium „${p.medium}“`, true, () => p.medium = '');
+    if (da(p.topf) && !(Number(p.topf) > 0)) melden(`${wo}: Topfgröße „${p.topf}“ ist keine positive Zahl`, true, () => p.topf = '');
     if (p.wuchs && !WUCHS.some(a => a[0] === p.wuchs)) melden(`${wo}: unbekannter Wuchs „${p.wuchs}“`, true, () => p.wuchs = '');
     if (p.bluete && !DATUM.test(p.bluete)) melden(`${wo}: Blütebeginn ist kein gültiges Datum`, true, () => p.bluete = '');
     else if (p.bluete && p.keimdatum && p.bluete < p.keimdatum) melden(`${wo}: Blütebeginn liegt vor dem Keimdatum`, false);

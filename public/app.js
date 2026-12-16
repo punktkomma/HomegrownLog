@@ -111,7 +111,7 @@ async function laden() {
 function ergaenzen(d) {
   for (const k of ['pflanzen', 'ereignisse', 'produkte', 'sorten', 'schraenke', 'chargen']) if (!Array.isArray(d[k])) d[k] = [];
   for (const e of d.ereignisse) { e.werte ||= {}; e.proPflanze ||= {}; e.fotos ||= []; e.pflanzenIds ||= []; if (e.ansatz) e.ansatz.posten ||= []; }
-  for (const p of d.pflanzen) { p.umzuege ||= []; p.ernte ||= {}; }
+  for (const p of d.pflanzen) { p.umzuege ||= []; p.ernte ||= {}; p.medium ||= ''; p.topf ??= ''; }
   for (const r of d.rezepte || []) r.posten ||= [];
   d.rezepte ||= []; d.aufgaben ||= []; d.regeln ||= []; d.einstellungen ||= {};
   if (d.einstellungen.name === 'HomegrownData') delete d.einstellungen.name; // alter Standardname

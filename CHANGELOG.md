@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.5.0
+- Pflanze: neue Felder „Medium“ (Erde, Coco, Hydro, Living Soil, Steinwolle, Sonstiges) und „Topfgröße in Litern“ (Dezimalzahl, z. B. 7,5). Beides steht auf der Pflanzenkarte und im Formular, die Topfgröße wird geprüft (Zahl größer 0).
+- Auswertung: neue Spalte „g pro L Topf“ (Trockengewicht geteilt durch Topfvolumen) sowie die Abschnitte „Nach Medium“ und „Nach Topfgröße“. Sie erscheinen, sobald mindestens eine geerntete Pflanze die Angabe hat.
+- CSV-Export „Pflanzen und Ernte“ und „Auswertung“ enthalten Medium und Topf (L), die Auswertung zusätzlich „g pro L Topf“.
+- Prüfung unter „Mehr“ meldet unbekannte Medien und ungültige Topfgrößen. Ältere Daten bleiben unverändert, die Felder sind dort leer.
+
 ## 3.4.0
 - Hell/Dunkel lässt sich jetzt von Hand einstellen: Automatisch (wie das Gerät), Hell oder Dunkel. Umschalten per Knopf unten im Menü am Rechner oder unter „Mehr“, „Aussehen“, „Darstellung auf diesem Gerät“.
 - Die Wahl gilt pro Gerät (Handy und PC können verschieden sein), wird im Browser gemerkt und nicht in `daten.json` gespeichert. Sie wird vor dem ersten Zeichnen gesetzt, es gibt kein Aufblitzen.

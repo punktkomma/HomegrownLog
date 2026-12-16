@@ -9,7 +9,7 @@ function fakten(p) {
   const bis = letzterTag(p);
   const tag = bis ? tagVon(p, bis) : 0;
   const hoehe = letzteHoehe(p);
-  return [['Tag', tag > 0 ? tag : ''], ['Woche', tag > 0 ? Math.ceil(tag / 7) : ''], ['Höhe', mit(hoehe, 'cm')], ['Trocken', mit(p.ernte?.trocken, 'g')], ['Schrank', esc(schrankVon(p))]].filter(([, v]) => da(v));
+  return [['Tag', tag > 0 ? tag : ''], ['Woche', tag > 0 ? Math.ceil(tag / 7) : ''], ['Höhe', mit(hoehe, 'cm')], ['Trocken', mit(p.ernte?.trocken, 'g')], ['Schrank', esc(schrankVon(p))], ['Medium', esc(p.medium)], ['Topf', topfText(p)]].filter(([, v]) => da(v));
 }
 const faktenHtml = p => `<span class="fakten">${fakten(p).map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span>`;
 const titelbild = p => bildOder(fotosVon(p.id)[0]?.datei || finde('sorten', p.sorteId)?.bild, p.name, farbeVon(p.id));
@@ -19,6 +19,8 @@ const titelbild = p => bildOder(fotosVon(p.id)[0]?.datei || finde('sorten', p.so
 // Autoflower ist der Standard. Photoperiodische Pflanzen gibt es nur, wenn sie unter „Mehr“ aktiviert sind.
 const photoAn = () => !!D.einstellungen?.photo;
 const AUTO_STANDARD = { bluete: 28, ernte: 77 };
+const MEDIEN = ['Erde', 'Coco', 'Hydro', 'Living Soil', 'Steinwolle', 'Sonstiges'];
+const topfText = p => Number(p.topf) > 0 ? `${fmt(p.topf)} L` : '';
 const WUCHS = [['', 'unbekannt'], ['kompakt', 'kompakt'], ['normal', 'normal'], ['streckend', 'streckt stark']];
 const blueteTag = p => DATUM.test(p.bluete || '') ? tagVon(p, p.bluete) : '';
 const sollVon = p => { const s = finde('sorten', p.sorteId), z = k => Number(s?.[k]) > 0 ? Number(s[k]) : '';
@@ -79,6 +81,8 @@ function stammForm(p) {
     <div class="raster">${feld('Name *', 'name="name" required', p.name)}
       <label>Sorte<select name="sorteId">${optionen(waehlbareSorten(p.sorteId), p.sorteId, s => s.name)}</select></label>
       <label>Saatgut<select name="chargeId">${optionen(D.chargen, p.chargeId, c => `${saatgutName(c)}${bestand(c) === '' ? '' : `, ${bestand(c)} übrig`}`)}</select></label>
+      <label>Medium<select name="medium"><option value="">nicht angegeben</option>${MEDIEN.map(m => `<option ${m === p.medium ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      ${zfeld('Topfgröße in Litern', 'name="topf" placeholder="z. B. 11"', p.topf)}
       ${feld('Durchgang *', 'name="durchgang" required', p.durchgang)}
       ${feld('Keimdatum *', 'name="keimdatum" required', p.keimdatum, 'date')}
       <label>Status<select name="status">${['aktiv','geerntet','abgebrochen'].map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -132,12 +136,14 @@ async function pflanzeSpeichern(id, w) {
   if (!w.name || !w.durchgang) { melde('Name und Durchgang dürfen nicht leer sein.'); return false; }
   if (!DATUM.test(w.keimdatum || '')) { melde('Bitte ein gültiges Keimdatum eingeben.'); return false; }
   if (!['aktiv', 'geerntet', 'abgebrochen'].includes(w.status)) w.status = 'aktiv';
+  if (keineZahl(w.topf) || (zahl(w.topf) !== '' && (zahl(w.topf) <= 0 || zahl(w.topf) > 500))) { melde('Die Topfgröße muss eine Zahl in Litern sein (größer 0).'); return false; }
   const neu = !finde('pflanzen', id), c = finde('chargen', w.chargeId);
   if (neu && c && bestand(c) !== '' && bestand(c) <= 0 && !confirm(`Laut Saatgutverwaltung ist von „${saatgutName(c)}“ nichts mehr da. Trotzdem anlegen?`)) return false;
   const ok = await speichern(() => {
     let p = finde('pflanzen', id);
     if (!p) D.pflanzen.push(p = { id, umzuege:[], ernte:{} });
     for (const k of ['name','sorteId','chargeId','durchgang','keimdatum','status']) p[k] = w[k];
+    p.medium = MEDIEN.includes(w.medium) ? w.medium : ''; p.topf = zahl(w.topf);
     p.sorteId ||= finde('chargen', p.chargeId)?.sorteId || '';
     if (w.schrankId) p.umzuege.push({ datum: w.umzug || heute(), schrankId: w.schrankId });
   });
