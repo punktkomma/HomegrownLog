@@ -65,7 +65,7 @@ function saatgutDetail(c) {
   const s = finde('sorten', c.sorteId), b = bestand(c), g = gepflanzt(c), e = entnommen(c);
   const pf = D.pflanzen.filter(p => p.chargeId === c.id);
   const i = Math.max(0, alleSortenSortiert().findIndex(x => x.id === c.sorteId));
-  const karte = (t, w, k = '') => `<div><dt>${t}</dt><dd>${w}</dd><span>${k}</span></div>`;
+  const karte = (t, w, k = '') => `<div><dt>${t}</dt><dd>${w}</dd><dd class="sub">${k}</dd></div>`;
   const alter = c.datum ? Math.max(0, Math.round((Date.parse(heute()) - Date.parse(c.datum)) / 2629800000)) : '';
   const anteil = Number.isFinite(c.anzahl) && c.anzahl > 0 ? Math.max(0, Math.min(100, b / c.anzahl * 100)) : 0;
   const eintraege = [...(c.entnahmen || [])].sort((x, y) => y.datum.localeCompare(x.datum));

@@ -28,18 +28,65 @@ function tabellenZeile(e, bezug, ps) {
     ${an('fotos') ? `<td class="zahl">${e.fotos.length || ''}</td>` : ''}
     <td><button data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button></td></tr>`;
 }
+// Leere Tage: auch Tage ohne Eintrag erscheinen, von der Keimung bis zum prognostizierten Ende (Ernte nach Soll)
+let tabLeer = true;
+try { tabLeer = localStorage.getItem('grownlog-leeretage') !== 'aus'; } catch {}
+const WOCHENTAG = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'UTC' });
+const tagPlus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const kurzDatum = d => { const z = datumZahl(d); return z.slice(0, 6) + z.slice(8); };
+// Ernte nach Soll bzw. tatsächliche Ernte. Ohne Soll (Photo ohne Angabe) oder bei beendeten Pflanzen gibt es keine Prognose.
+const prognoseEnde = ps => ps.reduce((m, p) => { const s = sollVon(p), d = p.ernte?.datum || (p.status === 'aktiv' && !s.keine ? tagPlus(p.keimdatum, s.ernte - 1) : ''); return d > m ? d : m; }, '');
+function meilensteine(ps) {
+  const m = new Map(), alle = ps.length;
+  const add = (d, text, name) => { const z = m.get(d) || new Map(); z.set(text, [...(z.get(text) || []), name]); m.set(d, z); };
+  for (const p of ps) {
+    const s = sollVon(p);
+    if (s.keine) continue;
+    if (!p.bluete) add(tagPlus(p.keimdatum, s.bluete - 1), 'Blüte nach Soll', p.name);
+    if (!p.ernte?.datum && p.status === 'aktiv') add(tagPlus(p.keimdatum, s.ernte - 1), 'Ernte nach Soll', p.name);
+  }
+  // je Tag Zeilen "Ernte nach Soll: A, B" bzw. ohne Namen, wenn nur eine Pflanze betrachtet wird
+  return new Map([...m].map(([d, z]) => [d, [...z].map(([text, namen]) => alle > 1 ? `${text}: ${namen.length === alle ? 'alle Pflanzen' : namen.join(', ')}` : text)]));
+}
+function leerZeile(d, bezug, sp, anzahl, ms, heut) {
+  const t = bezug ? tagVon(bezug, d) : 0, zukunft = d > heut, an = k => tabSpalten.has(k);
+  const frei = sp.length - (an('tag') ? 1 : 0), hin = ms.get(d);
+  return `<tr class="leertag${zukunft ? ' zukunft' : ''}${d === heut ? ' heute' : ''}${hin ? ' meilenstein' : ''}"${d === heut ? ' id="heutezeile"' : ''}>
+    <td class="tdat"><b>${kurzDatum(d)}</b><small>${WOCHENTAG.format(new Date(d + 'T12:00Z'))}</small></td>
+    ${an('tag') ? `<td class="zahl">${t > 0 ? t : ''}</td>` : ''}
+    <td>${hin ? `<span class="leise">${hin.map(esc).join('<br>')}</span>` : d === heut ? '<span class="leise">Heute</span>' : ''}</td>
+    ${frei > 0 ? `<td colspan="${frei}"></td>` : ''}
+    <td><button data-eintragam="${d}" aria-label="Eintrag für den ${datumZahl(d)} anlegen">Eintrag</button></td></tr>`;
+}
 function tagebuchTabelle(liste, bezug, ps) {
-  const zeilen = tabRichtung === 'auf' ? [...liste].reverse() : liste;
-  const sp = SPALTEN.filter(([k]) => tabSpalten.has(k)), anzahl = sp.length + 3;
+  const sp = SPALTEN.filter(([k]) => tabSpalten.has(k)), anzahl = sp.length + 3, heut = heute();
+  const auf = tabRichtung === 'auf';
+  // Einträge je Tag (liste ist neueste zuerst); ohne leere Tage gilt weiter die Begrenzung auf tagebuchMax
+  const proTag = new Map();
+  for (const e of tabLeer ? liste : liste.slice(0, tagebuchMax)) { if (!proTag.has(e.datum)) proTag.set(e.datum, []); proTag.get(e.datum).push(e); }
+  let tage = [...proTag.keys()];
+  if (tabLeer && bezug) {
+    const imBlick = filterPflanze ? [bezug] : ps, ende = prognoseEnde(imBlick);
+    const von = [bezug.keimdatum, ...tage].sort()[0], bis = [ende, imBlick.some(p => p.status === 'aktiv') && (!ende || heut <= tagPlus(ende, 21)) ? heut : '', ...tage].sort().at(-1);
+    const alleTage = new Set(tage);
+    for (let d = bezug.keimdatum; d <= bis && alleTage.size < 800; d = tagPlus(d, 1)) alleTage.add(d);
+    tage = [...alleTage].filter(d => d >= von).sort();
+  } else tage.sort();
+  if (!auf) tage.reverse();
+  const ms = tabLeer ? meilensteine(filterPflanze ? [bezug] : ps) : new Map();
   let woche = null;
-  const body = zeilen.map(e => {
-    const w = Math.ceil(tagVon(bezug, e.datum) / 7);
+  const body = tage.map(d => {
+    const w = bezug ? Math.ceil(tagVon(bezug, d) / 7) : 0;
     const kopf = w !== woche ? `<tr class="woche"><th colspan="${anzahl}">Woche ${w}</th></tr>` : '';
     woche = w;
-    return kopf + tabellenZeile(e, bezug, ps);
+    const es = proTag.get(d);
+    if (!es) return kopf + leerZeile(d, bezug, sp, anzahl, ms, heut);
+    return kopf + (auf ? [...es].reverse() : es).map(e => tabellenZeile(e, bezug, ps)).join('');
   }).join('');
   return `<details class="spalten" data-merk="spalten" ${offen.has('spalten') ? 'open' : ''}><summary>Spalten</summary>
       <div class="spaltenwahl">${SPALTEN.map(([k, l]) => `<label><input type="checkbox" data-spalte="${k}" ${tabSpalten.has(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div></details>
+    <div class="tabwerkzeug"><label class="schalter"><input type="checkbox" data-leeretage ${tabLeer ? 'checked' : ''}> Tage ohne Eintrag anzeigen</label>
+      ${tabLeer && body.includes('id="heutezeile"') ? '<button type="button" data-zuheute>Zu heute springen</button>' : ''}</div>
     <div class="tabwrap"><table class="tagebuchtabelle"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
       ${tabSpalten.has('tag') ? '<th class="zahl">Tag</th>' : ''}<th>Art</th>
@@ -48,11 +95,14 @@ function tagebuchTabelle(liste, bezug, ps) {
 }
 function tabelleKlick(d) {
   if (d.ansicht) { tagebuchAnsicht = d.ansicht; try { localStorage.setItem('grownlog-ansicht', d.ansicht); } catch {} zeige(); }
+  else if ('zuheute' in d) { document.getElementById('heutezeile')?.scrollIntoView({ block: 'center' }); }
+  else if (d.eintragam) { form = leeresFormular(); form.datum = d.eintragam; form.pflanzenIds = filterPflanze ? [filterPflanze] : form.pflanzenIds; form.geaendert = true; location.hash = 'neu'; }
   else if ('tabsort' in d) { tabRichtung = tabRichtung === 'ab' ? 'auf' : 'ab'; zeige(); }
   else return false;
   return true;
 }
 $('#app').addEventListener('change', ev => {
+  if (ev.target.dataset?.leeretage !== undefined) { tabLeer = ev.target.checked; try { localStorage.setItem('grownlog-leeretage', tabLeer ? 'an' : 'aus'); } catch {} zeige(); return; }
   const k = ev.target.dataset?.spalte;
   if (!k) return;
   ev.target.checked ? tabSpalten.add(k) : tabSpalten.delete(k);

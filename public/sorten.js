@@ -61,7 +61,7 @@ function sorteDetail(s) {
   const z = sortenZahlen(s), e = alleErnten().filter(x => x.p.sorteId === s.id);
   const m = (f, st = 0) => { const v = mittel(e.map(f)); return v === '' ? '–' : fmt(v, st); };
   const i = alleSortenSortiert().indexOf(s), eltern = [s.mutter, s.vater].filter(Boolean).map(esc).join(' × ');
-  const karte = (t, w, k = '') => `<div><dt>${t}</dt><dd>${w}</dd><span>${k}</span></div>`;
+  const karte = (t, w, k = '') => `<div><dt>${t}</dt><dd>${w}</dd><dd class="sub">${k}</dd></div>`;
   const angaben = [['Blüte ab Tag', s.blueteSoll], ['Ernte am Tag', s.ernteSoll], ['Höhe', s.hoehe], ['Ertrag', s.ertrag], ['THC', s.thc], ['CBD', s.cbd], ['Aroma', s.aroma]].filter(([, v]) => v);
   return `<a class="zurueck" href="#sorten">Alle Sorten</a>
     <header class="held" style="--pf:var(--f${i % 6})">${bildOder(s.bild, s.kuerzel || s.name, `var(--f${i % 6})`)}

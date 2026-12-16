@@ -1,5 +1,36 @@
 # Änderungen
 
+## 3.4.0
+- Hell/Dunkel lässt sich jetzt von Hand einstellen: Automatisch (wie das Gerät), Hell oder Dunkel. Umschalten per Knopf unten im Menü am Rechner oder unter „Mehr“, „Aussehen“, „Darstellung auf diesem Gerät“.
+- Die Wahl gilt pro Gerät (Handy und PC können verschieden sein), wird im Browser gemerkt und nicht in `daten.json` gespeichert. Sie wird vor dem ersten Zeichnen gesetzt, es gibt kein Aufblitzen.
+- Gedruckte Berichte sind immer hell, auch bei dunkler Darstellung. Die Farbe der Adressleiste am Handy folgt der Wahl.
+
+## 3.3.0
+Oberfläche nach den sieben UI-Prinzipien von Figma geprüft (Hierarchie, schrittweises Aufdecken, Konsistenz, Kontrast, Barrierefreiheit, Nähe, Ausrichtung), geprüft mit axe-core (0 Verstöße), Screenshots hell/dunkel am Rechner und Handy.
+- Barrierefreiheit: Am Touchscreen sind alle Knöpfe, Filter, Eingabefelder und Aufklapp-Überschriften mindestens 44 px hoch. Die kleinen Haken und × bei „Zu tun“ haben eine größere Trefferfläche. Kennzahlen sind als saubere Listenstruktur ausgezeichnet. Mindestschrift 12 px (Menüleiste war 11,8 px).
+- Kontrast: Die Textfarbe auf Akzent- und Menüfarbe wird jetzt nach dem tatsächlichen Kontrastverhältnis gewählt (bei selbst gewählten Farben mindestens 4,5:1 im Test mit gelb, blau, grau, grün).
+- Schrittweises Aufdecken: „Angesetzte Liter pro Woche“ ist im Tagebuch am Handy eingeklappt, damit die Einträge schneller erreichbar sind. Am großen Bildschirm bleibt sie offen. Die Wahl wird gemerkt.
+- Konsistenz: Filter, Umschalter und Aufklapp-Überschriften haben dieselbe Mindesthöhe. Unterhalb des Inhalts ist am Handy mehr Platz, damit nichts hinter Menü und Speichern-Leiste verschwindet.
+- Fehler behoben: Wurde direkt nach dem Aufklappen von „Saatgut auswählen“ (Etiketten) neu gezeichnet, konnte die Auswahl wieder zuklappen. Der Zustand wird jetzt beim Zeichnen direkt gelesen.
+
+## 3.2.2
+- Fotos, Großansicht: „Zurück“ und „Weiter“ liegen jetzt direkt nebeneinander, größer (44 px hoch) und am Handy über die volle Breite. Abspielen, Tempo und Schließen stehen daneben.
+- Blättern per Pfeiltasten, Home/Ende und Leertaste (Abspielen), am Handy per Wischen nach links/rechts.
+- Zeitraffer mit wählbarem Tempo (langsam, normal, schnell), das auch während des Abspielens wirkt.
+- Die Nachbarfotos werden vorgeladen, damit das Blättern ohne Wartezeit läuft.
+
+## 3.2.1
+- „Zu heute springen“ tat nichts, wenn heute nicht in der Tabelle stand (z. B. Ernte nach Soll schon überschritten). Heute wird jetzt angezeigt, solange noch Pflanzen aktiv sind und die Ernte nach Soll höchstens 3 Wochen zurückliegt. Sonst erscheint der Knopf nicht.
+- Die Spalte „Art“ in leeren Zeilen ist mehrzeilig und gruppiert: „Ernte nach Soll: alle Pflanzen“ bzw. mit den Namen, wenn nur einige betroffen sind.
+- Der Schalter „Tage ohne Eintrag anzeigen“ steht jetzt sichtbar über der Tabelle statt unter „Spalten“.
+
+## 3.2.0
+- Tagebuch als Tabelle: Es erscheinen jetzt alle Tage von der Keimung bis zum prognostizierten Ende (Ernte nach Soll der Sorte, sonst Standard Tag 77), nicht nur Tage mit Einträgen. Leere Tage sind gedämpft, Tage in der Zukunft blasser, „heute“ ist markiert. Tag und Wochentag stehen in jeder Zeile.
+- Blüte und Ernte nach Soll stehen als Hinweis in der passenden Zeile (nur solange die Blüte noch nicht eingetragen bzw. nicht geerntet ist).
+- „Eintrag“ in einer leeren Zeile öffnet einen neuen Eintrag mit genau diesem Datum.
+- „Zu heute springen“ und eine Option unter „Spalten“, um Tage ohne Eintrag wieder auszublenden (wird gemerkt).
+- Die Prognose gilt für die gewählte Pflanze, ohne Auswahl für alle Pflanzen des Durchgangs. Photoperiodische Pflanzen ohne Soll und bereits beendete Pflanzen bekommen keine Prognose.
+
 ## 3.1.5
 - Version: Die Programmdateien tragen jetzt selbst ihre Version (`public/version.js`, im Menü und unter Mehr sichtbar). Läuft noch ein älterer Server, erscheint oben die Warnung „Server neu starten“. Vorher zeigte die Seite die Version des laufenden Servers und blieb nach einem Update ohne Neustart auf der alten Zahl.
 - Geschwindigkeit bei sehr vielen Einträgen (Test mit 1.800 Einträgen und 73 Pflanzen): Tagebuch 760 ms auf 60 ms, Bericht 330 ms auf 80 ms, Pflanzenübersicht 160 ms auf 15 ms. Ursachen waren die mehrfache Sortierung der Einträge und das Neuaufbauen der Zahlen- und Datumsformate bei jedem Aufruf.

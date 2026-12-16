@@ -9,12 +9,12 @@
   --leuchten: color-mix(in srgb, var(--akzent) 55%, transparent);
   --schnell: .16s cubic-bezier(.2, .7, .3, 1);
 }
-@media (prefers-color-scheme:dark) { :root {
+:root[data-modus=dunkel] {
   --kante: inset 0 1px 0 rgb(255 255 255 / .06);
   --schatten: 0 1px 2px rgb(0 0 0 / .4), 0 14px 34px -16px rgb(0 0 0 / .75);
   --schatten-hoch: 0 2px 4px rgb(0 0 0 / .5), 0 22px 44px -16px rgb(0 0 0 / .9);
   --glas: color-mix(in srgb, var(--karte) 78%, transparent);
-} }
+}
 
 /* ---------- Hintergrund: weiches Licht und feines Punktraster ---------- */
 body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
@@ -138,6 +138,13 @@ article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
 
 /* ---------- Tabellen und Auswertung ---------- */
 .tagebuchtabelle thead th { background:var(--glas); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.tabwerkzeug { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:8px 0; }
+.tabwerkzeug .schalter { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.tagebuchtabelle tr.leertag td span.leise { white-space:normal; display:inline-block; line-height:1.35; }
+.tagebuchtabelle tr.leertag td { color:var(--leise); padding-block:4px; }
+.tagebuchtabelle tr.zukunft td { opacity:.7; }
+.tagebuchtabelle tr.meilenstein td { font-weight:600; color:var(--text, inherit); }
+.tagebuchtabelle tr.heute td { box-shadow:inset 0 2px 0 var(--akzent), inset 0 -2px 0 var(--akzent); }
 .tagebuchtabelle .art { border-radius:999px; padding:1px 10px; }
 .rang .rbalken { height:12px; box-shadow:inset 0 1px 2px rgb(16 24 40 / .12); }
 .rang .rbalken i { background-image:linear-gradient(180deg, rgb(255 255 255 / .28), transparent 60%) !important; box-shadow:0 0 12px -2px currentColor; }

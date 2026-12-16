@@ -393,14 +393,17 @@ function kennzahlen(ereignisse) {
   const feldK = (titel, k, format, einheit = '') => {
     const v = neu.ansatz[k], v0 = alt?.ansatz[k];
     const diff = da(v) && da(v0) ? Math.round((v - v0) * 100) / 100 : null;
-    return `<div><dt>${titel}</dt><dd>${da(v) ? format(v) : '–'}<small>${einheit}</small></dd><span>${diff === null ? '' : diff === 0 ? 'unverändert' : `${diff > 0 ? '+' : '−'}${format(Math.abs(diff))}${einheit} zum vorigen`}</span></div>`;
+    return `<div><dt>${titel}</dt><dd>${da(v) ? format(v) : '–'}<small>${einheit}</small></dd><dd class="sub">${diff === null ? '' : diff === 0 ? 'unverändert' : `${diff > 0 ? '+' : '−'}${format(Math.abs(diff))}${einheit} zum vorigen`}</dd></div>`;
   };
   const tage = -abstand(neu.datum);
   return `<dl class="kennzahlen">${feldK('EC', 'ec', fmtEc)}${feldK('pH', 'ph', fmtPh)}${feldK('Ansatz', 'liter', fmt, NB + 'L')}
-    <div><dt>Letzter Ansatz</dt><dd>${tage}<small>${NB}${tage === 1 ? 'Tag' : 'Tage'}</small></dd><span>am ${datumZahl(neu.datum)}</span></div></dl>`;
+    <div><dt>Letzter Ansatz</dt><dd>${tage}<small>${NB}${tage === 1 ? 'Tag' : 'Tage'}</small></dd><dd class="sub">am ${datumZahl(neu.datum)}</dd></div></dl>`;
 }
 
+let wochenWahl = null; // null = Standard: am großen Bildschirm offen, am Handy zu (weniger scrollen bis zu den Einträgen)
 function seiteTagebuch() {
+  const wl = document.querySelector('.wochenleiste'); if (wl) wochenWahl = wl.open;
+  const wochenOffen = wochenWahl ?? matchMedia('(min-width:900px)').matches;
   const alle = waehleDurchgang();
   const ps = D.pflanzen.filter(p => p.durchgang === durchgang);
   if (!ps.some(p => p.id === filterPflanze)) filterPflanze = '';
@@ -416,7 +419,7 @@ function seiteTagebuch() {
   // Nur die neuesten Einträge zeichnen (ganze Wochen), das hält das Tagebuch auch nach Jahren schnell
   const sichtbar = []; let gezeigt = 0;
   for (const w of wochen) { if (gezeigt >= tagebuchMax) break; sichtbar.push(w); gezeigt += w[1].length; }
-  const rest = tagebuchAnsicht === 'tabelle' ? Math.max(0, liste.length - tagebuchMax) : liste.length - gezeigt;
+  const rest = tagebuchAnsicht === 'tabelle' ? (tabLeer ? 0 : Math.max(0, liste.length - tagebuchMax)) : liste.length - gezeigt;
   const mehr = rest > 0 ? `<p><button data-mehr>Ältere Einträge anzeigen (${rest} weitere)</button></p>` : '';
   const leiste = [...wochen].map(([w, l]) => `<button data-woche="${w}" aria-label="Zu Woche ${w} springen"><b>W${w}</b><span class="spur"><i style="width:${literSumme(l) / maxL * 100}%"></i></span><span>${literSumme(l) ? mit(literSumme(l), 'L', 0) : '–'}</span></button>`).join('');
   return `<header class="seitenkopf"><h1>Tagebuch</h1>
@@ -424,11 +427,11 @@ function seiteTagebuch() {
     <div class="tb ${tagebuchAnsicht === 'tabelle' ? 'breit' : ''}">
       <div class="tb-kopf"><div class="stand">${ps.map(p => standKarte(p, imDurchgang)).join('')}</div>${kennzahlen(imDurchgang)}</div>
       <aside>${aufgabenBlock()}
-        ${leiste ? `<section class="karte"><h2>Angesetzte Liter pro Woche</h2><div class="wochen">${leiste}</div></section>` : ''}</aside>
+        ${leiste ? `<details class="karte wochenleiste" data-merk="wochenleiste" ${wochenOffen ? 'open' : ''}><summary><h2>Angesetzte Liter pro Woche</h2></summary><div class="wochen">${leiste}</div></details>` : ''}</aside>
       <div class="tb-liste">
         <div class="tbleiste"><div class="chips reihe segment">${['', ...Object.keys(GRUPPEN)].map(g => `<button data-gruppe="${g}" class="${filterTyp === g ? 'an' : ''}">${g || 'Alles'}</button>`).join('')}</div>
           <div class="chips segment ansicht">${[['karten','Karten'],['tabelle','Tabelle']].map(([k, l]) => `<button data-ansicht="${k}" class="${tagebuchAnsicht === k ? 'an' : ''}" aria-pressed="${tagebuchAnsicht === k}">${l}</button>`).join('')}</div></div>
-        ${tagebuchAnsicht === 'tabelle' ? tagebuchTabelle(liste.slice(0, tagebuchMax), bezug, ps) : sichtbar.map(([w, l]) => `<div class="wochenkopf" id="w${w}"><h2>Woche ${w}</h2><span class="werte">${l.filter(e => e.typ === 'ansatz').length > 1 ? pille('Ansatz', literSumme(l), 'L') + spanne(l, 'ec') + spanne(l, 'ph') : ''}</span></div><div class="gruppe">${l.map(e => eintragKarte(e, bezug)).join('')}</div>`).join('') || '<p class="karte">Keine Einträge für diese Auswahl. Lege den ersten über „Eintrag“ an.</p>'}${mehr}
+        ${tagebuchAnsicht === 'tabelle' ? tagebuchTabelle(liste, bezug, ps) : sichtbar.map(([w, l]) => `<div class="wochenkopf" id="w${w}"><h2>Woche ${w}</h2><span class="werte">${l.filter(e => e.typ === 'ansatz').length > 1 ? pille('Ansatz', literSumme(l), 'L') + spanne(l, 'ec') + spanne(l, 'ph') : ''}</span></div><div class="gruppe">${l.map(e => eintragKarte(e, bezug)).join('')}</div>`).join('') || '<p class="karte">Keine Einträge für diese Auswahl. Lege den ersten über „Eintrag“ an.</p>'}${mehr}
       </div>
     </div>`;
 }
@@ -618,7 +621,8 @@ $('#app').addEventListener('click', async ev => {
 
 $('#app').addEventListener('toggle', ev => {
   const k = ev.target.dataset?.liste || ev.target.dataset?.merk;
-  if (k) ev.target.open ? offen.add(k) : offen.delete(k);
+  if (k === 'wochenleiste') wochenWahl = ev.target.open;
+  else if (k) ev.target.open ? offen.add(k) : offen.delete(k);
 }, true);
 
 $('#app').addEventListener('submit', async ev => {

@@ -52,7 +52,7 @@ function seiteAuswertung() {
   const summe = l.reduce((s, x) => s + x.trocken, 0), bestePflanze = [...l].sort((a, b) => b.trocken - a.trocken)[0];
   const [titel, einheit, st] = RANG[auswSort];
   const rang = l.filter(x => da(x[auswSort])).sort((a, b) => b[auswSort] - a[auswSort]), max = Math.max(...rang.map(x => x[auswSort]), 1e-9);
-  const karte = (t, w, einh, klein) => `<div><dt>${t}</dt><dd>${w}<small>${einh}</small></dd><span>${klein}</span></div>`;
+  const karte = (t, w, einh, klein) => `<div><dt>${t}</dt><dd>${w}<small>${einh}</small></dd><dd class="sub">${klein}</dd></div>`;
   const tage = mittel(l.map(x => x.tage));
   return `<dl class="kennzahlen">
       ${karte('Geerntet', l.length, NB + (l.length === 1 ? 'Pflanze' : 'Pflanzen'), (n => `${n} ${n === 1 ? 'Durchgang' : 'Durchgänge'}`)(new Set(l.map(x => x.durchgang)).size))}

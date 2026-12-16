@@ -26,15 +26,15 @@ function einstellungen() {
     farben: STANDARD.farben.map((f, i) => istFarbe(e.farben?.[i]) ? e.farben[i] : f),
   };
 }
-const dunkelModus = matchMedia('(prefers-color-scheme: dark)');
+const textAuf = (bg, hell = '#ffffff', dunkel = '#12101f') => { const l = helligkeit(bg), k = c => { const x = helligkeit(c); return (Math.max(l, x) + .05) / (Math.min(l, x) + .05); }; return k(hell) >= k(dunkel) ? hell : dunkel; }; // wählt die Textfarbe mit dem höheren Kontrast
 function designAnwenden() {
-  const e = einstellungen(), dunkel = dunkelModus.matches, s = document.documentElement.style;
+  const e = einstellungen(), dunkel = istDunkel(), s = document.documentElement.style;
   const akzent = lesbar(e.akzent, dunkel);
   s.setProperty('--akzent', akzent);
-  s.setProperty('--akzent-text', helligkeit(akzent) > .25 ? '#12101f' : '#ffffff');
+  s.setProperty('--akzent-text', textAuf(akzent));
   s.setProperty('--weich', `color-mix(in srgb, ${akzent} 14%, var(--karte))`);
   s.setProperty('--navfarbe', e.nav);
-  s.setProperty('--navtext', helligkeit(e.nav) > .3 ? '#12121f' : '#ffffff');
+  s.setProperty('--navtext', textAuf(e.nav, '#ffffff', '#12121f'));
   e.farben.forEach((f, i) => {
     const flaeche = lesbar(f, false);
     s.setProperty('--f' + i, flaeche);
@@ -47,7 +47,6 @@ function designAnwenden() {
   document.querySelectorAll('.marke').forEach((m, i) => m.innerHTML = `${e.logo ? `<img src="/fotos/${e.logo}" alt="">` : STANDARD_LOGO.replaceAll('LG', 'logo' + i)}<span>${esc(e.name).replace(/([a-zäöü])([A-ZÄÖÜ])/g, '$1<wbr>$2')}</span>`);
   $('#favicon').href = e.logo ? `/fotos/${e.logo}` : 'logo.svg';
 }
-dunkelModus.addEventListener('change', () => D && designAnwenden());
 
 // Bildfeld für Formulare: lädt sofort hoch, gespeichert wird mit dem Formular
 function bildFeld(name, titel, datei, png = false) {
@@ -82,7 +81,9 @@ document.addEventListener('click', ev => {
 function designBlock() {
   const e = einstellungen();
   const farbe = (name, titel, wert) => `<label>${titel}<input type="color" name="${name}" value="${wert}"></label>`;
-  return `<h2>Aussehen</h2><form data-form="design" class="karte">
+  return `<h2>Aussehen</h2><div class="karte"><label>Darstellung auf diesem Gerät<select id="modus">${MODI.map(([k, l]) => `<option value="${k}" ${k === modusWahl ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <p class="leise">Hell, dunkel oder wie das Gerät. Gilt nur hier und wird nicht mit den Daten gespeichert.</p></div>
+    <form data-form="design" class="karte">
     <div class="raster">${feld('Name der App', 'name="name" maxlength="30"', e.name)}${farbe('akzent', 'Hauptfarbe', e.akzent)}${farbe('nav', 'Menüfarbe', e.nav)}</div>
     <p class="leise">Pflanzenfarben</p><div class="raster farbraster">${e.farben.map((f, i) => farbe('farbe' + i, `Farbe ${i + 1}`, f)).join('')}</div>
     ${bildFeld('logo', 'Eigenes Logo (quadratisch wirkt am besten)', e.logo, true)}

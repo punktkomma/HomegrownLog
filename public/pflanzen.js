@@ -41,9 +41,9 @@ function zeitstrahl(p) {
     <div class="zs-achse"><span class="zs-spur">${ticks}</span></div>
     <p class="leise zs-legende"><span><i class="zs-punkt veg"></i>Vegetation</span><span><i class="zs-punkt blu"></i>Blüte</span><span>Tage ab Keimung${soll.eigene || soll.keine ? '' : `, Soll ist Standard (Blüte ab Tag ${soll.bluete}, Ernte Tag ${soll.ernte}), änderbar bei der Sorte`}</span></p>
     <dl class="kennzahlen zs-zahlen">
-      <div><dt>Blüte ab Tag</dt><dd>${b || '–'}</dd><span>${b ? (soll.keine ? 'Tage ab Keimung' : dtext(diffB, '').replace(/^: /, '')) : soll.keine ? 'noch offen' : `Soll ${soll.bluete}`}</span></div>
-      <div><dt>Blütezeit</dt><dd>${b && ende && ende > b ? ende - b : '–'}</dd><span>${b && ende ? 'Tage' : 'noch offen'}</span></div>
-      <div><dt>${e ? 'Ernte am Tag' : 'Stand (Tag)'}</dt><dd>${e || (jetzt > 0 ? jetzt : '–')}</dd><span>${e ? (soll.keine ? 'Tage ab Keimung' : dtext(diffE, '').replace(/^: /, '')) : soll.keine ? '' : `Ernte nach Soll Tag ${soll.ernte}`}</span></div></dl>
+      <div><dt>Blüte ab Tag</dt><dd>${b || '–'}</dd><dd class="sub">${b ? (soll.keine ? 'Tage ab Keimung' : dtext(diffB, '').replace(/^: /, '')) : soll.keine ? 'noch offen' : `Soll ${soll.bluete}`}</dd></div>
+      <div><dt>Blütezeit</dt><dd>${b && ende && ende > b ? ende - b : '–'}</dd><dd class="sub">${b && ende ? 'Tage' : 'noch offen'}</dd></div>
+      <div><dt>${e ? 'Ernte am Tag' : 'Stand (Tag)'}</dt><dd>${e || (jetzt > 0 ? jetzt : '–')}</dd><dd class="sub">${e ? (soll.keine ? 'Tage ab Keimung' : dtext(diffE, '').replace(/^: /, '')) : soll.keine ? '' : `Ernte nach Soll Tag ${soll.ernte}`}</dd></div></dl>
     ${hinweis ? `<p class="karte hinweis">${hinweis}</p>` : ''}</div>`;
 }
 function lebenszyklusForm(p) {

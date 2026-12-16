@@ -13,6 +13,7 @@ function etikettKarte(c) {
   return `<div class="etikett"><div class="et-text"><b>${esc(s?.name || saatgutName(c))}</b>${zeilen}</div>${qrSvg(etikettLink(c)) || ''}</div>`;
 }
 function seiteEtiketten() {
+  const offenDom = document.querySelector('.etiketten details'); if (offenDom) etikett.offen = offenDom.open; // Zustand direkt lesen, das toggle-Ereignis kommt sonst evtl. nach dem Neuzeichnen
   if (!etiketteAn()) return `<a class="zurueck" href="#stamm">Mehr</a><h1>Etiketten</h1><p class="karte">Das Addon ist ausgeschaltet. Aktiviere es unter „Mehr“ → Erweiterungen.</p>`;
   const vorgabe = location.hash.split('/')[1];
   if (vorgabe && finde('chargen', vorgabe)) { etikett.ids = [vorgabe]; location.replace('#etiketten'); }
