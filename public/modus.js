@@ -11,8 +11,6 @@ function modusAnwenden() {
   document.documentElement.dataset.modus = dunkel ? 'dunkel' : 'hell';
   const m = document.getElementById('themefarbe');
   if (m) m.content = dunkel ? '#0e0f16' : '#f4f5f7';
-  const k = document.getElementById('modusknopf');
-  if (k) { const text = { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel' }[modusWahl]; k.textContent = `Darstellung: ${text}`; k.setAttribute('aria-label', `Darstellung: ${text}. Antippen zum Wechseln`); }
   try { if (typeof designAnwenden === 'function' && D) designAnwenden(); } catch {} // Pflanzenfarben hängen vom Modus ab
 }
 function modusSetzen(m) {
@@ -26,6 +24,5 @@ addEventListener('afterprint', () => { druckModus = false; modusAnwenden(); });
 document.documentElement.dataset.modus = istDunkel() ? 'dunkel' : 'hell';
 document.addEventListener('DOMContentLoaded', () => {
   modusAnwenden();
-  document.getElementById('modusknopf')?.addEventListener('click', () => modusSetzen(MODI[(MODI.findIndex(x => x[0] === modusWahl) + 1) % MODI.length][0]));
 });
 document.addEventListener('change', ev => { if (ev.target.id === 'modus') modusSetzen(ev.target.value); });

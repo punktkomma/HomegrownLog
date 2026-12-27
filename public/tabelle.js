@@ -4,6 +4,10 @@ let tagebuchAnsicht = 'karten', tabRichtung = 'ab';
 try { tagebuchAnsicht = localStorage.getItem('grownlog-ansicht') === 'tabelle' ? 'tabelle' : 'karten'; } catch {}
 const SPALTEN = [['tag','Tag'], ['pflanzen','Pflanzen'], ['liter','Liter'], ['ec','EC'], ['ph','pH'], ['wasserec','Wasser-EC'], ['rezept','Rezept'], ['messwerte','Messwerte'], ['pflanzenwerte','Je Pflanze'], ['notiz','Notiz'], ['fotos','Fotos']];
 const tabSpalten = new Set(['tag','pflanzen','liter','ec','ph','rezept','pflanzenwerte','notiz','fotos']);
+try {
+  const gemerkt = JSON.parse(localStorage.getItem('grownlog-spalten') || 'null');
+  if (Array.isArray(gemerkt)) { tabSpalten.clear(); for (const k of gemerkt) if (SPALTEN.some(s => s[0] === k)) tabSpalten.add(k); }
+} catch {}
 
 function tabellenZeile(e, bezug, ps) {
   const a = e.ansatz, an = k => tabSpalten.has(k);
@@ -19,14 +23,14 @@ function tabellenZeile(e, bezug, ps) {
   return `<tr class="t-${esc(e.typ)}">
     <td class="tdat"><b>${datumZahl(e.datum).slice(0, 6)}${datumZahl(e.datum).slice(8)}</b><small>${esc(e.zeit || '')}</small></td>
     ${an('tag') ? `<td class="zahl">${bezug && tagVon(bezug, e.datum) > 0 ? tagVon(bezug, e.datum) : ''}</td>` : ''}
-    <td><span class="art">${esc(TYPEN[e.typ] || e.typ)}</span></td>
+    <td class="tart"><span class="art">${esc(TYPEN[e.typ] || e.typ)}</span></td>
     ${an('pflanzen') ? `<td>${alle ? '<span class="leise">alle</span>' : namen.map(p => esc(p.name)).join(', ')}</td>` : ''}
     ${an('liter') ? zahlZelle(a?.liter, v => fmt(v)) : ''}${an('ec') ? zahlZelle(a?.ec, fmtEc) : ''}${an('ph') ? zahlZelle(a?.ph, fmtPh) : ''}${an('wasserec') ? zahlZelle(a?.ecWasser, fmtEc) : ''}
     ${an('rezept') ? `<td class="breit">${rezept}</td>` : ''}${an('messwerte') ? `<td>${esc(messwerte.join(', '))}</td>` : ''}
     ${an('pflanzenwerte') ? `<td class="breit">${je.join('<br>')}</td>` : ''}
     ${an('notiz') ? `<td class="breit">${esc([a?.grund && 'Warum: ' + a.grund, e.notiz].filter(Boolean).join('. '))}</td>` : ''}
     ${an('fotos') ? `<td class="zahl">${e.fotos.length || ''}</td>` : ''}
-    <td><button data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button></td></tr>`;
+    <td class="aktion"><button class="klein" data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button></td></tr>`;
 }
 // Leere Tage: auch Tage ohne Eintrag erscheinen, von der Keimung bis zum prognostizierten Ende (Ernte nach Soll)
 let tabLeer = true;
@@ -54,9 +58,9 @@ function leerZeile(d, bezug, sp, anzahl, ms, heut) {
   return `<tr class="leertag${zukunft ? ' zukunft' : ''}${d === heut ? ' heute' : ''}${hin ? ' meilenstein' : ''}"${d === heut ? ' id="heutezeile"' : ''}>
     <td class="tdat"><b>${kurzDatum(d)}</b><small>${WOCHENTAG.format(new Date(d + 'T12:00Z'))}</small></td>
     ${an('tag') ? `<td class="zahl">${t > 0 ? t : ''}</td>` : ''}
-    <td>${hin ? `<span class="leise">${hin.map(esc).join('<br>')}</span>` : d === heut ? '<span class="leise">Heute</span>' : ''}</td>
+    <td class="tart">${hin ? `<span class="leise">${hin.map(esc).join('<br>')}</span>` : d === heut ? '<span class="leise">Heute</span>' : ''}</td>
     ${frei > 0 ? `<td colspan="${frei}"></td>` : ''}
-    <td><button data-eintragam="${d}" aria-label="Eintrag für den ${datumZahl(d)} anlegen">Eintrag</button></td></tr>`;
+    <td class="aktion"><button class="klein leer" data-eintragam="${d}" aria-label="Eintrag für den ${datumZahl(d)} anlegen">Eintrag</button></td></tr>`;
 }
 function tagebuchTabelle(liste, bezug, ps) {
   const sp = SPALTEN.filter(([k]) => tabSpalten.has(k)), anzahl = sp.length + 3, heut = heute();
@@ -90,7 +94,7 @@ function tagebuchTabelle(liste, bezug, ps) {
     <div class="tabwrap"><table class="tagebuchtabelle"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
       ${tabSpalten.has('tag') ? '<th class="zahl">Tag</th>' : ''}<th>Art</th>
-      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : ''}">${l}</th>`).join('')}<th></th></tr></thead>
+      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${anzahl}">Keine Einträge für diese Auswahl.</td></tr>`}</tbody></table></div>`;
 }
 function tabelleKlick(d) {
@@ -106,5 +110,6 @@ $('#app').addEventListener('change', ev => {
   const k = ev.target.dataset?.spalte;
   if (!k) return;
   ev.target.checked ? tabSpalten.add(k) : tabSpalten.delete(k);
+  try { localStorage.setItem('grownlog-spalten', JSON.stringify([...tabSpalten])); } catch {}
   zeige();
 });

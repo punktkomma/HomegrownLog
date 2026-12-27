@@ -84,7 +84,7 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 3. Den alten Ordner `data/` hineinkopieren (bei Git zusätzlich `.git/`).
 4. Server starten.
 
-Ältere Daten werden beim Laden automatisch angepasst. Hell/Dunkel stellst du unten im Menü oder unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
+Ältere Daten werden beim Laden automatisch angepasst. Hell/Dunkel stellst du unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
 
 ## Aussehen anpassen
 

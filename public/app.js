@@ -379,10 +379,16 @@ function standKarte(p, ereignisse) {
   const pts = h.map((v, i) => `${(h.length > 1 ? i / (h.length - 1) : 1) * 100},${40 - v / max * 36}`).join(' ');
   const flaeche = h.length > 1 ? `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline vector-effect="non-scaling-stroke" points="${pts}"/></svg>` : '';
   const zuwachs = h.length > 1 ? h.at(-1) - h.at(-2) : 0;
+  const tag = bis ? tagVon(p, bis) : 0, soll = sollVon(p), aktiv = p.status === 'aktiv';
+  const phase = !aktiv ? p.status : p.bluete ? 'Blüte' : 'Wuchs';
+  const ziel = aktiv && !soll.keine && tag > 0 ? soll.ernte : 0, rest = ziel - tag;
+  const zielText = ziel ? (rest > 0 ? `Tag${NB}${tag} von ${ziel}, noch ${rest}${NB}${rest === 1 ? 'Tag' : 'Tage'}` : `Tag${NB}${tag}, Soll-Ernte erreicht`) : (tag > 0 ? `Tag${NB}${tag}, Woche${NB}${Math.ceil(tag / 7)}` : '');
+  const balken = ziel ? `<span class="fortschritt" role="img" aria-label="${Math.min(100, Math.round(tag / ziel * 100))} Prozent bis zur Soll-Ernte"><i style="width:${Math.min(100, tag / ziel * 100).toFixed(1)}%"></i></span>` : '';
   return `<button data-filter="${esc(p.id)}" style="--pf:var(--f${farbNr(p.id)})" class="${filterPflanze === p.id ? 'an' : filterPflanze ? 'blass' : ''}" aria-pressed="${filterPflanze === p.id}">
-    <span class="kopf"><b>${esc(p.name)}</b>${bis && tagVon(p, bis) > 0 ? `<span class="tag">Tag${NB}${tagVon(p, bis)}</span>` : ''}</span>
+    <span class="kopf"><i class="punkt ${esc(p.status)}"></i><b>${esc(p.name)}</b><span class="phase">${esc(phase)}</span></span>
     <span class="hoehe">${h.length ? `${fmt(h.at(-1))}<small>${NB}cm</small>` : '–'}</span>
-    <span class="meta">${zuwachs > 0 ? `+${mit(zuwachs, 'cm')} seit letzter Messung` : esc(p.status)}</span>${flaeche}</button>`;
+    <span class="meta">${zuwachs > 0 ? `+${mit(zuwachs, 'cm')} seit letzter Messung` : h.length ? 'keine neue Messung' : 'noch keine Höhe'}</span>
+    ${balken}<span class="ziel">${zielText}</span>${flaeche}</button>`;
 }
 
 // Kennzahlen des letzten Ansatzes mit Veränderung zum vorherigen

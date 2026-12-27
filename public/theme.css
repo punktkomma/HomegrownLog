@@ -98,19 +98,6 @@ input, select, textarea { border-radius:10px; background:color-mix(in srgb, var(
 .pflanzenwahl button.an { background:linear-gradient(180deg, color-mix(in srgb, var(--pf) 88%, white), var(--pf)); border-color:var(--pf); color:#fff; box-shadow:inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 14px -6px var(--pf); }
 .typwahl button { border-radius:12px; }
 
-/* ---------- Pflanzentafeln: Farbverlauf, Glanz, Leuchten ---------- */
-.stand button { background:
-    radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .22), transparent 55%),
-    linear-gradient(160deg, color-mix(in srgb, var(--pf) 86%, white), var(--pf) 55%, color-mix(in srgb, var(--pf) 80%, black));
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .3), 0 14px 26px -14px var(--pf); transition:transform var(--schnell), box-shadow var(--schnell), opacity var(--schnell); }
-.stand button::before { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, transparent 32%, rgb(255 255 255 / .24) 48%, transparent 62%); transform:translateX(-130%); transition:transform .8s cubic-bezier(.2, .7, .3, 1); }
-.stand button:hover { transform:translateY(-3px); box-shadow:inset 0 1px 0 rgb(255 255 255 / .35), 0 20px 32px -14px var(--pf); }
-.stand button:hover::before { transform:translateX(130%); }
-.stand button:active { transform:translateY(-1px) scale(.99); }
-.stand .hoehe { text-shadow:0 2px 14px rgb(0 0 0 / .22); }
-.stand polygon { fill:rgb(255 255 255 / .24); }
-.stand polyline { filter:drop-shadow(0 0 4px rgb(255 255 255 / .55)); }
-
 /* ---------- Einträge im Tagebuch ---------- */
 article { transition:background var(--schnell); }
 article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
@@ -310,7 +297,6 @@ button { letter-spacing:.005em; }
 :root[data-modus=dunkel] button:not(.haupt):not(.alslink):not(.haken):not(.still) { border-color:#363b54; }
 :root[data-modus=dunkel] tbody tr:hover td { background:rgb(255 255 255 / .03); }
 /* leuchtende Farbflächen und Fotos dämpfen, damit sie nicht blenden */
-:root[data-modus=dunkel] .stand button { filter:saturate(.82) brightness(.84); }
 :root[data-modus=dunkel] .titelbild.leer, :root[data-modus=dunkel] .titelbild.leer[style*="--p"] { color:#f4f5fb; background:radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / .12), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--pf) 55%, #0e1019), color-mix(in srgb, var(--pf) 30%, #0e1019)); text-shadow:none; }
 :root[data-modus=dunkel] img.titelbild, :root[data-modus=dunkel] .fotoraster img, :root[data-modus=dunkel] .zeitreihe img, :root[data-modus=dunkel] .bild-sorte { filter:brightness(.9); }
 :root[data-modus=dunkel] body::before { opacity:.7; }
@@ -366,3 +352,94 @@ input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLe
 .zahl, td, .kennzahl { font-variant-numeric:tabular-nums; }
 :root[data-modus=dunkel] body { font-weight:420; }
 @media (prefers-color-scheme:dark) { :root:not([data-modus=hell]) body { font-weight:420; } }
+
+/* ---------- Pflanzen-Übersicht im Tagebuch ---------- */
+.stand { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+.stand button { position:relative; display:flex; flex-direction:column; gap:2px; text-align:left; min-width:0; padding:14px 16px 0; overflow:hidden; cursor:pointer;
+  color:var(--text); background:var(--karte); border:1px solid var(--linie); border-top:4px solid var(--pf); border-radius:var(--r);
+  transition:transform var(--schnell), box-shadow var(--schnell), border-color var(--schnell), opacity var(--schnell), background-color var(--schnell); }
+.stand button:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--pf) 55%, var(--linie)); border-top-color:var(--pf); box-shadow:0 12px 24px -14px var(--pf); }
+.stand button:active { transform:translateY(0); box-shadow:none; }
+.stand button:focus-visible { outline:2px solid var(--akzent); outline-offset:2px; }
+.stand button.an { background:color-mix(in srgb, var(--pf) 9%, var(--karte)); border-color:var(--pf); box-shadow:0 0 0 1px var(--pf); }
+.stand button.blass { opacity:.55; }
+.stand button.blass:hover { opacity:1; }
+.stand .kopf { display:flex; align-items:center; gap:8px; min-width:0; }
+.stand .kopf b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.05rem; font-weight:600; }
+.stand .punkt { flex:none; width:9px; height:9px; border-radius:50%; background:var(--pf); }
+.stand .punkt.geerntet, .stand .punkt.abgebrochen { background:transparent; box-shadow:inset 0 0 0 2px var(--pf); }
+.stand .phase { flex:none; font-size:.8rem; color:var(--leise); }
+.stand .hoehe { margin-top:8px; font-size:2.4rem; font-weight:650; letter-spacing:-.03em; line-height:1; }
+.stand .hoehe small { font-size:.95rem; font-weight:500; letter-spacing:0; color:var(--leise); }
+.stand .meta { font-size:.85rem; color:var(--leise); min-height:1.3em; }
+.stand .fortschritt { display:block; height:6px; margin-top:10px; border-radius:99px; background:color-mix(in srgb, var(--pf) 16%, var(--feld)); overflow:hidden; }
+.stand .fortschritt i { display:block; height:100%; border-radius:inherit; background:var(--pf); }
+.stand .ziel { font-size:.8rem; color:var(--leise); margin-top:5px; min-height:1.3em; }
+.stand svg { display:block; width:calc(100% + 32px); height:44px; margin:6px -16px 0; }
+.stand polygon { fill:color-mix(in srgb, var(--pf) 18%, transparent); }
+.stand polyline { fill:none; stroke:var(--pf); stroke-width:2; }
+.stand button:not(:has(svg)) { padding-bottom:14px; }
+@media (max-width:600px) {
+  .stand { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .stand button { padding:10px 10px 0; }
+  .stand .meta, .stand .ziel { display:none; }
+  .stand .fortschritt { margin-bottom:8px; }
+  .stand .phase { display:none; }
+  .stand .hoehe { font-size:1.9rem; }
+  .stand .kopf b { font-size:.9rem; }
+  .stand .punkt { display:none; }
+  .stand svg { width:calc(100% + 20px); margin:0 -10px 0; height:30px; }
+}
+@media (prefers-reduced-motion:reduce) { .stand button, .stand button:hover { transform:none; } }
+
+/* ---------- Tabellen: Übersicht und Bedienung ---------- */
+.nursr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.tagebuchtabelle { table-layout:auto; }
+.tagebuchtabelle th, .tagebuchtabelle td { vertical-align:middle; }
+.tagebuchtabelle td { white-space:nowrap; }
+.tagebuchtabelle td.breit { white-space:normal; min-width:0; max-width:none; width:auto; }
+.tagebuchtabelle td.tdat { white-space:nowrap; }
+.tagebuchtabelle td.tdat b, .tagebuchtabelle td.tdat small { display:inline; }
+.tagebuchtabelle td.tdat small { margin-left:6px; color:var(--leise); }
+.tagebuchtabelle td.tdat b + small::before { content:""; }
+.tagebuchtabelle td.zahl, .tagebuchtabelle th.zahl { text-align:right; font-variant-numeric:tabular-nums; }
+.tagebuchtabelle th, .tagebuchtabelle td { border-bottom:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
+/* Aktionsspalte: schmal, rechts, bleibt beim Scrollen sichtbar */
+.tagebuchtabelle th.aktion, .tagebuchtabelle td.aktion { position:sticky; right:0; width:1%; text-align:right; background:var(--karte); padding-left:8px; box-shadow:-8px 0 8px -8px rgb(0 0 0 / .12); }
+.tagebuchtabelle thead th.aktion { z-index:3; }
+.tagebuchtabelle button.klein { padding:3px 11px; min-height:0; font-size:.8rem; }
+.tagebuchtabelle button.leer { background:transparent; border-color:transparent; color:var(--leise); opacity:.0; transition:opacity var(--schnell), background-color var(--schnell); }
+.tagebuchtabelle tr:hover button.leer, .tagebuchtabelle button.leer:focus-visible { opacity:1; border-color:var(--linie); }
+@media (hover:none) { .tagebuchtabelle button.leer { opacity:1; border-color:var(--linie); } }
+.tagebuchtabelle tbody tr:hover td.aktion { background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
+.tagebuchtabelle tr.leertag td { padding-block:2px; height:34px; }
+.tagebuchtabelle tr.leertag td.tdat { color:var(--leise); }
+.tagebuchtabelle tr.leertag td span.leise { white-space:nowrap; }
+.tagebuchtabelle tr.woche th { padding-block:6px; font-size:.78rem; letter-spacing:.03em; }
+.tagebuchtabelle tr:not(.leertag):not(.woche) td { padding-block:9px; }
+.tagebuchtabelle tr.t-ansatz td:first-child, .tagebuchtabelle tr:not(.leertag):not(.woche) td.tdat { color:var(--text); }
+.tagebuchtabelle thead th { white-space:nowrap; }
+/* Auswertungstabellen: Kopf darf umbrechen, erste Spalte bleibt sichtbar, nichts wird abgeschnitten */
+.auswtabelle thead th { white-space:normal; vertical-align:bottom; line-height:1.25; padding-block:10px; min-width:3.6rem; }
+.auswtabelle thead th:first-child { min-width:0; text-align:left; color:var(--leise); }
+.auswtabelle td.tdat { position:sticky; left:0; z-index:1; font-weight:400; }
+.auswtabelle th, .auswtabelle td { padding-inline:10px; }
+.auswtabelle tbody tr:last-child td { border-bottom:0; }
+.tabwrap { scrollbar-width:thin; }
+.tabwrap { max-width:100%; }
+.tagebuchtabelle, .tagebuchtabelle th, .tagebuchtabelle td { hyphens:manual; -webkit-hyphens:manual; overflow-wrap:normal; word-break:normal; }
+.tagebuchtabelle td.breit { min-width:11rem; }
+.tagebuchtabelle th:nth-child(3), .tagebuchtabelle td:nth-child(3) { width:1%; }
+.tagebuchtabelle th.aktion { box-shadow:none; }
+.auswtabelle th:nth-child(3), .auswtabelle td:nth-child(3) { width:auto; }
+.tagebuchtabelle td.breit { min-width:8.5rem; }
+.tagebuchtabelle th.aktion, .tagebuchtabelle td.aktion { box-shadow:none; border-left:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
+.tagebuchtabelle tr.leertag td.aktion { border-left-color:transparent; }
+.tagebuchtabelle td.tart { white-space:normal; width:1%; min-width:7rem; max-width:11rem; }
+.tagebuchtabelle tr.leertag td.tart span.leise { white-space:normal; display:inline-block; line-height:1.3; }
+.tagebuchtabelle th:nth-child(3), .tagebuchtabelle td:nth-child(3) { width:auto; }
+.tagebuchtabelle td.tart { width:1%; }
+.tagebuchtabelle td.breit { min-width:7rem; }
+.tagebuchtabelle th, .tagebuchtabelle td { padding-inline:9px; }
+.tagebuchtabelle td.aktion button { white-space:nowrap; }
+.zurueck { display:inline-flex; align-items:center; min-height:var(--hoehe-klick,36px); }

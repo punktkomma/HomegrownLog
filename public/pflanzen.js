@@ -68,7 +68,7 @@ function pflanzenListe() {
   const anzahl = s => D.pflanzen.filter(p => s === 'alle' || p.status === s).length;
   return `<header class="seitenkopf"><h1>Pflanzen</h1><a class="knopf" href="#pflanzen/neu">Neue Pflanze</a></header>
     <div class="chips reihe segment">${['alle','aktiv','geerntet','abgebrochen'].map(s => `<button data-pfilter="${s}" class="${pflanzenFilter === s ? 'an' : ''}">${s[0].toUpperCase() + s.slice(1)} <small>${anzahl(s)}</small></button>`).join('')}</div>
-    ${[...gruppen].map(([name, ps]) => `<h2>${esc(name)}</h2><div class="galerie">${ps.map(p => {
+    ${[...gruppen].map(([name, ps]) => `<div class="gruppenkopf"><h2>${esc(name)}</h2><button type="button" class="klein" data-dgname="${esc(name)}" aria-label="Durchgang ${esc(name)} umbenennen">Umbenennen</button></div><div class="galerie">${ps.map(p => {
       const s = finde('sorten', p.sorteId);
       return `<a class="pflanzkarte" style="--pf:${farbeVon(p.id)}" href="#pflanzen/${esc(p.id)}"><span class="bild">${titelbild(p)}<span class="status ${esc(p.status)}">${esc(p.status)}</span></span>
         <span class="text"><b>${esc(p.name)}</b>
@@ -83,7 +83,7 @@ function stammForm(p) {
       <label>Saatgut<select name="chargeId">${optionen(D.chargen, p.chargeId, c => `${saatgutName(c)}${bestand(c) === '' ? '' : `, ${bestand(c)} übrig`}`)}</select></label>
       <label>Medium<select name="medium"><option value="">nicht angegeben</option>${MEDIEN.map(m => `<option ${m === p.medium ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       ${zfeld('Topfgröße in Litern', 'name="topf" placeholder="z. B. 11"', p.topf)}
-      ${feld('Durchgang *', 'name="durchgang" required', p.durchgang)}
+      ${feld('Durchgang *', 'name="durchgang" required list="durchgangliste"', p.durchgang)}<datalist id="durchgangliste">${[...new Set(D.pflanzen.map(x => x.durchgang))].map(d => `<option value="${esc(d)}">`).join('')}</datalist>
       ${feld('Keimdatum *', 'name="keimdatum" required', p.keimdatum, 'date')}
       <label>Status<select name="status">${['aktiv','geerntet','abgebrochen'].map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
       <label>${p.id ? 'Umziehen nach' : 'Schrank'}<select name="schrankId">${optionen(D.schraenke, '', s => s.name, p.id ? 'nicht umziehen' : 'keiner')}</select></label>
@@ -177,8 +177,20 @@ async function pflanzeLoeschen(id) {
   });
   if (ok) { if (form) form.pflanzenIds = form.pflanzenIds.filter(x => x !== id); location.hash = 'pflanzen'; }
 }
+// Benennt einen Durchgang für alle seine Pflanzen um. Existiert der neue Name schon, werden die Durchgänge zusammengelegt.
+async function durchgangUmbenennen(alt) {
+  const eingabe = prompt(`Neuer Name für den Durchgang „${alt}“:`, alt);
+  if (eingabe === null) return;
+  const neu = eingabe.trim();
+  if (!neu || neu === alt) return;
+  if (neu.length > 80) { melde('Der Name ist zu lang (höchstens 80 Zeichen).'); return; }
+  if (D.pflanzen.some(p => p.durchgang === neu) && !confirm(`Es gibt schon einen Durchgang „${neu}“. Beide zusammenlegen?`)) return;
+  const ok = await speichern(() => { for (const p of D.pflanzen) if (p.durchgang === alt) p.durchgang = neu; });
+  if (ok) { if (durchgang === alt) durchgang = neu; if (typeof exp !== 'undefined' && exp.durchgang === alt) exp.durchgang = neu; zeige(); }
+}
 async function pflanzenKlick(d) {
   if (d.pfilter) { pflanzenFilter = d.pfilter; zeige(); }
+  else if (d.dgname !== undefined) await durchgangUmbenennen(d.dgname);
   else if (d.pflanzeweg) await pflanzeLoeschen(d.pflanzeweg);
   else if (d.blueteheute) { if (await speichern(() => { finde('pflanzen', d.blueteheute).bluete = heute(); })) zeige(); }
   else if (d.eintragfuer) { form = leeresFormular(); form.pflanzenIds = [d.eintragfuer]; form.geaendert = true; location.hash = 'neu'; }

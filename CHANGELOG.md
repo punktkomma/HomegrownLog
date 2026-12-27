@@ -1,5 +1,17 @@
 # Änderungen
 
+## 3.9.1
+
+- Tabellen überarbeitet: Datum und Wochentag in einer Zeile, kompakte Leertage, feste schmale Aktionsspalte rechts (bleibt beim Scrollen sichtbar, „Eintrag“ erscheint beim Darüberfahren), kein Silbentrennen, Art-Spalte umbricht Meilensteine.
+- Auswertung: Spaltenköpfe umbrechen statt abgeschnitten zu werden, erste Spalte beschriftet und fixiert, Spalten ohne Werte entfallen.
+
+## 3.9.0
+
+- Hell/Dunkel-Button aus der Seitenleiste entfernt (Einstellung bleibt unter „Mehr“).
+- Tagebuch: gewählte Spalten der Tabelle werden pro Gerät gemerkt.
+- Durchgang lässt sich unter „Pflanzen“ für alle Pflanzen auf einmal umbenennen (auch Zusammenlegen); im Pflanzenformular schlägt das Feld vorhandene Durchgänge vor.
+- Tagebuch, Pflanzen-Übersicht neu: Karte mit Farbbalken, Phase, Höhe, Zuwachs, Fortschritt bis zur Soll-Ernte und Verlauf. Hover, Fokus, Auswahl und Druck-Zustand überarbeitet.
+
 ## 3.8.0
 
 - Seitenbreite auf maximal 1000 px begrenzt.

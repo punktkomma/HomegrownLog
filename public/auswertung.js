@@ -25,9 +25,11 @@ const gruppiere = (liste, key) => { const m = new Map(); for (const x of liste) 
 const AUSW_SPALTEN = [['n','Pflanzen',0,false], ['trocken','Ø Trocken g',1,true], ['summe','Σ Trocken g',0,false], ['blueteTag','Ø Blüte ab Tag',0,false], ['tage','Ø Tage',0,false], ['proTag','g pro Tag',2,true], ['proLiter','g pro Liter',2,true], ['proTopf','g pro L Topf',1,true], ['verlust','Verlust %',0,false], ...NOTEN.map(([k, l]) => [k, l, 1, true]), ['note','Ø Note',1,true]];
 function auswTabelle(titel, gruppen) {
   if (!gruppen.length) return '';
-  const best = Object.fromEntries(AUSW_SPALTEN.filter(s => s[3]).map(([k]) => [k, gruppen.length > 1 ? Math.max(...gruppen.map(g => g[k]).filter(da)) : null]));
-  return `<h2>${titel}</h2><div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th></th>${AUSW_SPALTEN.map(([, l]) => `<th class="zahl">${l}</th>`).join('')}</tr></thead><tbody>
-    ${gruppen.map(g => `<tr><td><b>${esc(g.name)}</b></td>${AUSW_SPALTEN.map(([k,, st]) => `<td class="zahl ${da(g[k]) && g[k] === best[k] ? 'beste' : ''}">${da(g[k]) ? fmt(g[k], st) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const sp = AUSW_SPALTEN.filter(([k]) => gruppen.some(g => da(g[k]))); // Spalten ohne einen einzigen Wert ausblenden
+  const best = Object.fromEntries(sp.filter(s => s[3]).map(([k]) => [k, gruppen.length > 1 ? Math.max(...gruppen.map(g => g[k]).filter(da)) : null]));
+  const erste = titel.replace(/^Nach /, '');
+  return `<h2>${titel}</h2><div class="tabwrap"><table class="tagebuchtabelle auswtabelle"><thead><tr><th>${esc(erste)}</th>${sp.map(([, l]) => `<th class="zahl">${l}</th>`).join('')}</tr></thead><tbody>
+    ${gruppen.map(g => `<tr><td class="tdat">${esc(g.name)}</td>${sp.map(([k,, st]) => `<td class="zahl ${da(g[k]) && g[k] === best[k] ? 'beste' : ''}">${da(g[k]) ? fmt(g[k], st) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 const RANG = { trocken:['Trockengewicht', 'g', 1], proTag:['Gramm pro Tag', 'g', 2], proLiter:['Gramm pro Liter', 'g', 2], note:['Ø Note', '', 1] };
