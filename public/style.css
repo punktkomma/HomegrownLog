@@ -11,11 +11,11 @@
   /* Pflanzenfarben: f = Flächen mit weißer Schrift, p = Linien und Balken */
   --f0:#4a2fd0; --f1:#bd470a; --f2:#08755a; --f3:#b4245c; --f4:#1769aa; --f5:#7d6200;
   --p0:var(--f0); --p1:var(--f1); --p2:var(--f2); --p3:var(--f3); --p4:var(--f4); --p5:var(--f5);
-  --r:14px;
+  --r:14px; --seitenbreite:1000px; /* eine Breite für alle Seiten */
   color-scheme:light;
 }
 :root[data-modus=dunkel] {
-  --bg:#0a0b11; --karte:#141622; --text:#eceef5; --leise:#9a9eb2; --linie:#262938; --feld:#0e1018;
+  --bg:#0a0b11; --karte:#141622; --text:#eceef5; --leise:#a8acc0; --linie:#2d3145; --feld:#0f111a;
   --akzent:#a794ff; --akzent-text:#120d2e; --weich:#272247;
   --wasser:#64b5f0; --blatt:#4fd1a8; --bernstein:#f2a84d; --rose:#f27ba5;
   --p0:#a794ff; --p1:#ff9a62; --p2:#4fd1a8; --p3:#f27ba5; --p4:#64b5f0; --p5:#dcbb45;
@@ -30,8 +30,7 @@ h1 { font-size:2.1rem; font-weight:750; letter-spacing:-.03em; line-height:1.05;
 h2 { font-size:1.08rem; font-weight:700; letter-spacing:-.01em; line-height:1.25; margin:24px 0 10px; text-wrap:balance; }
 p { text-wrap:pretty; max-width:68ch; }
 a { color:var(--akzent); }
-main { max-width:900px; margin:0 auto; padding:20px 14px 110px; }
-body[data-seite=tagebuch] main { max-width:1200px; }
+main { max-width:var(--seitenbreite); margin:0 auto; padding:20px 14px 110px; }
 sub { font-size:.72em; line-height:0; vertical-align:-.18em; }
 .leise { color:var(--leise); font-size:.94rem; line-height:1.4; }
 .block { display:block; }
@@ -186,9 +185,12 @@ td + td { text-align:right; padding-left:8px; white-space:nowrap; }
 .regeln summary .block { font-weight:400; }
 
 /* ---------- Eingabe ---------- */
-.posten { display:grid; grid-template-columns:minmax(0,1fr) 96px 24px 82px; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--linie); }
-.posten input { margin:0; text-align:right; }
-.posten .prozent { grid-column:2; }
+.posten { display:grid; grid-template-columns:minmax(160px,320px) 150px 130px minmax(60px,1fr); gap:8px 12px; align-items:center; padding:6px 0; border-bottom:1px solid var(--linie); }
+.posten .pfeld { display:flex; align-items:center; gap:8px; min-width:0; }
+.posten .pfeld:empty { visibility:hidden; }
+.posten input { width:96px; margin:0; text-align:right; }
+.posten .pliter:empty { display:none; }
+@media (max-width:600px) { .posten { grid-template-columns:minmax(0,1fr) auto auto; } .posten .pliter { grid-column:1 / -1; margin-top:-4px; } .posten .pfeld:empty { display:none; } }
 .posten + .raster { margin-top:14px; }
 .weitere { margin:8px 0; }
 .leistenfuss { position:sticky; bottom:calc(74px + env(safe-area-inset-bottom)); display:flex; gap:8px; padding:8px; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); box-shadow:0 8px 24px rgb(10 10 30 / .18); }
@@ -204,7 +206,7 @@ td + td { text-align:right; padding-left:8px; white-space:nowrap; }
 .fakten b { font-size:1.5rem; }
 .chart > strong { font:700 1.1rem "Bricolage Grotesque", system-ui, sans-serif; }
 .chart svg { display:block; width:100%; height:auto; margin:10px 0 6px; }
-.chart text { fill:var(--leise); font-size:18px; }
+.chart text { fill:var(--leise); font-size:14px; }
 .legende { display:inline-flex; align-items:center; gap:6px; margin-right:16px; }
 .legende i { width:10px; height:10px; border-radius:2px; }
 .legende b { color:var(--text); font-variant-numeric:tabular-nums; }
@@ -219,7 +221,7 @@ td + td { text-align:right; padding-left:8px; white-space:nowrap; }
 @media (min-width:900px) {
   .leistenfuss { bottom:14px; }
   #meldung { bottom:90px; }
-  .chart text { font-size:11px; }
+  .chart text { font-size:12px; }
 }
 @media (max-width:600px) {
   h1 { font-size:1.9rem; }
@@ -244,14 +246,25 @@ td + td { text-align:right; padding-left:8px; white-space:nowrap; }
 @media (min-width:900px) { .mobilkopf { display:none; } }
 
 /* ---------- Galerien, Pflanzen, Sorten ---------- */
-body[data-seite=pflanzen] main, body[data-seite=zucht] main { max-width:1100px; }
 .knopf { display:inline-block; padding:8px 18px; border-radius:8px; background:var(--akzent); color:var(--akzent-text); font-weight:600; text-decoration:none; }
 .seitenkopf { align-items:center; }
-.galerie { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; align-items:start; }
+.galerie { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; } /* höchstens 3 Spalten */
+@media (max-width:900px) { .galerie { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { .galerie { grid-template-columns:minmax(0,1fr); } }
 .pflanzkarte, .sorte { display:block; min-width:0; overflow:hidden; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); color:var(--text); text-decoration:none; }
 .pflanzkarte { border-top:5px solid var(--pf); align-self:stretch; }
 .pflanzkarte:hover { border-color:var(--pf); }
 .titelbild { display:block; width:100%; height:150px; object-fit:cover; }
+.pflanzkarte .titelbild { height:210px; }
+.pflanzkarte .bild { position:relative; display:block; }
+.pflanzkarte .bild .status { position:absolute; top:12px; right:12px; z-index:2; margin:0; padding:2px 11px 2px 9px; color:#fff; background:rgb(12 13 20 / .66); border:1px solid rgb(255 255 255 / .2); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); font-size:.8rem; }
+.pflanzkarte .bild .status::before { content:""; display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:#9aa0b4; }
+.pflanzkarte .bild .status.aktiv::before { background:#4fd1a8; }
+.pflanzkarte .bild .status.geerntet::before { background:#a794ff; }
+.pflanzkarte .bild .status.gen::before { display:none; }
+.pflanzkarte .bild .status.gen { padding-inline:11px; font-weight:700; }
+.pflanzkarte .bild .status.archiv { right:auto; left:12px; }
+.pflanzkarte .bild .status.abgebrochen::before { background:#f27ba5; }
 .titelbild.leer { display:flex; align-items:center; justify-content:center; background:var(--pf); color:#fff; font:750 3rem "Bricolage Grotesque", system-ui, sans-serif; letter-spacing:-.03em; }
 .titelbild.leer[style*="--p"] { color:var(--karte); }
 .pflanzkarte .text, .sorte .text { display:block; padding:12px 14px; overflow-wrap:anywhere; }
@@ -283,7 +296,6 @@ body[data-seite=pflanzen] main, body[data-seite=zucht] main { max-width:1100px; 
 .vorschau img { display:block; width:72px; height:72px; object-fit:contain; border-radius:8px; background:var(--feld); border:1px solid var(--linie); }
 input[type=color] { height:44px; padding:4px; cursor:pointer; }
 .farbraster { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
-.chart svg { max-width:760px; }
 h1 .status { font-family:"Source Sans 3", system-ui, sans-serif; letter-spacing:0; font-size:.9rem; vertical-align:6px; }
 
 .alslink { padding:0; border:0; background:none; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
@@ -313,14 +325,16 @@ nav .version { display:none; }
 .bericht th, .bericht td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--linie); vertical-align:top; }
 .bericht td.zahl, .bericht th.zahl { text-align:right; font-variant-numeric:tabular-nums; }
 .bericht .leiste { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 20px; }
-@media print {
-  nav, .mobilkopf, #meldung, .leiste, .keindruck { display:none !important; }
-  body { padding:0 !important; background:#fff; color:#000; }
-  main { padding:0 !important; max-width:none; }
-  .bericht .chart, .bericht tr, .bericht h2 { break-inside:avoid; }
-  .bericht h2 { break-after:avoid; }
-}
 .bericht img { height:64px; border-radius:4px; margin:4px 4px 0 0; vertical-align:top; }
+.berichtkopf { margin-bottom:14px; }
+.bkennzahlen { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin:0 0 6px; }
+.bkennzahlen > div { padding:10px 14px; border:1px solid var(--linie); border-radius:10px; background:var(--karte); }
+.bkennzahlen small { display:block; color:var(--leise); font-weight:600; }
+.bkennzahlen b { display:block; font:700 1.3rem "Bricolage Grotesque", system-ui, sans-serif; }
+.bkennzahlen span { color:var(--leise); font-size:.86rem; }
+.bericht tr.woche th { padding-top:12px; background:none; color:var(--leise); border-bottom:2px solid var(--linie); }
+.berichtfotos { display:block; }
+.berichtfuss { margin-top:18px; font-size:.82rem; }
 @media screen { .bericht { overflow-x:auto; } }
 
 /* ---------- Fotogalerie, Datenprüfung ---------- */
@@ -348,17 +362,17 @@ nav .version { display:none; }
 .spaltenwahl { display:flex; flex-wrap:wrap; gap:6px 16px; padding:8px 0; }
 .spaltenwahl label { display:flex; align-items:center; gap:6px; }
 .tabwrap { overflow:auto; max-height:75vh; border:1px solid var(--linie); border-radius:var(--r); background:var(--karte); }
-.tagebuchtabelle { width:100%; border-collapse:separate; border-spacing:0; font-size:.92rem; }
+.tagebuchtabelle { width:100%; border-collapse:separate; border-spacing:0; font-size:.85rem; }
 .tagebuchtabelle th, .tagebuchtabelle td { padding:7px 10px; text-align:left; vertical-align:top; border-bottom:1px solid var(--linie); white-space:nowrap; }
-.tagebuchtabelle thead th { position:sticky; top:0; z-index:2; background:var(--karte); font-weight:700; }
+.tagebuchtabelle thead th { position:sticky; top:0; z-index:2; background:var(--karte); font-weight:400; }
 .tagebuchtabelle .zahl { text-align:right; font-variant-numeric:tabular-nums; }
 .tagebuchtabelle td.breit { white-space:normal; min-width:120px; max-width:260px; }
 .tagebuchtabelle td.tdat { position:sticky; left:0; background:var(--karte); }
 .tagebuchtabelle thead th:first-child { left:0; z-index:3; }
-.tagebuchtabelle td.tdat b { display:block; }
+.tagebuchtabelle td.tdat b { display:block; font-weight:400; }
 .tagebuchtabelle td.tdat small { color:var(--leise); }
 .tagebuchtabelle tr.woche th { background:var(--weich); color:var(--akzent); font-size:.84rem; position:static; }
-.tagebuchtabelle .art { display:inline-block; padding:1px 8px; border-radius:5px; font-weight:600; font-size:.84rem; color:var(--farbe, var(--leise)); background:color-mix(in srgb, var(--farbe, var(--leise)) 14%, var(--karte)); }
+.tagebuchtabelle .art { display:inline-block; padding:1px 8px; border-radius:5px; font-weight:400; font-size:.8rem; color:var(--farbe, var(--leise)); background:color-mix(in srgb, var(--farbe, var(--leise)) 14%, var(--karte)); }
 .tagebuchtabelle tbody tr:hover td { background:color-mix(in srgb, var(--akzent) 5%, var(--karte)); }
 .tbleiste .segment { overflow-x:auto; }
 .tagebuchtabelle td button { padding:4px 10px; }
@@ -371,7 +385,7 @@ nav .version { display:none; }
 .rang .rbalken { height:14px; border-radius:7px; background:var(--feld, color-mix(in srgb, var(--leise) 14%, transparent)); overflow:hidden; }
 .rang .rbalken i { display:block; height:100%; border-radius:7px; }
 .rang b { font-variant-numeric:tabular-nums; text-align:right; }
-.tagebuchtabelle td.beste { color:var(--akzent); font-weight:700; }
+.tagebuchtabelle td.beste { color:var(--akzent); font-weight:400; }
 @media (max-width:600px) { .rang { grid-template-columns:minmax(90px,auto) minmax(40px,1fr) auto; } }
 
 /* ---------- Zuchtplaner ---------- */
@@ -399,3 +413,8 @@ summary { padding-block:6px; }
 
 .modusknopf { display:none; }
 @media (min-width:900px) { nav .modusknopf { display:block; order:10; margin:6px 12px 0; padding:6px 10px; min-height:0; font-size:.82rem; text-align:left; color:var(--navtext-leise); background:none; border:1px solid color-mix(in srgb, var(--navtext, #fff) 18%, transparent); } nav .modusknopf:hover { color:var(--navtext, #fff); background:color-mix(in srgb, var(--navtext, #fff) 8%, transparent); } }
+@media (max-width:600px) { .pflanzkarte .titelbild { height:170px; } }
+
+/* Kurze Eingabefelder bleiben kompakt und linksbündig, statt die ganze Breite zu füllen */
+.raster.kurz { grid-template-columns:repeat(auto-fill,minmax(150px,220px)); justify-content:start; }
+.fotoblock > strong { display:block; margin-top:var(--a5, 24px); font:700 1.15rem "Bricolage Grotesque", system-ui, sans-serif; }

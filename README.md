@@ -1,6 +1,6 @@
 # GrownLog
 
-Privates Anbautagebuch für Autoflowers. Läuft lokal auf dem PC oder einem Raspberry Pi, ohne Datenbank, ohne Abhängigkeiten und ohne Internetverbindung. Bedienbar am PC und am Handy.
+Privates Anbautagebuch für Autoflowers. Läuft lokal auf dem PC oder in Docker, ohne Datenbank, ohne Abhängigkeiten und ohne Internetverbindung. Bedienbar am PC und am Handy.
 
 ## Funktionen
 
@@ -31,7 +31,7 @@ Einstellungen per Umgebungsvariable:
 | `PASSWORT` | Passwortschutz (Benutzername beliebig) | aus |
 | `DATA_DIR` | Ordner für alle Daten | `./data` |
 
-Beispiele: `PASSWORT=geheim node server.js` (Linux/Pi), `$env:PASSWORT="geheim"; node server.js` (PowerShell).
+Beispiele: `PASSWORT=geheim node server.js` (Linux/macOS), `$env:PASSWORT="geheim"; node server.js` (PowerShell).
 
 ## Zugriff mit dem Handy
 
@@ -56,67 +56,21 @@ Zwei PCs oder Geräte gleichzeitig zu benutzen ist möglich. Der Server meldet e
 
 Die Datenprüfung unter „Mehr“ findet und behebt kaputte Verweise und Zahlen, die als Text gespeichert sind. Unbenutzte Fotos lassen sich dort in den Papierkorb verschieben.
 
-## Raspberry Pi einrichten
+## Docker
 
-Gedacht für Raspberry Pi OS (Lite reicht), auf echter Pi-Hardware noch nicht getestet. Der Server braucht nur Node.js 18 oder neuer. Standardport ist `3470`.
+Voraussetzung: Docker mit Compose. Die Dateien `Dockerfile` und `docker-compose.yml` liegen im Projektordner.
 
-**1. Node.js installieren**
+    docker compose up -d --build
 
-    sudo apt update
-    sudo apt install -y nodejs
-    node -v
+Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `data/` neben der Compose-Datei (Daten und Fotos, bleiben beim Neubauen erhalten).
 
-Zeigt `node -v` weniger als Version 18, Node.js von nodejs.org oder per NodeSource installieren.
-
-**2. Programm kopieren**
-
-Den entpackten Ordner `grownlog` nach `/home/pi/grownlog` kopieren, zum Beispiel per `scp -r grownlog pi@raspberrypi.local:/home/pi/`. Die Daten bleiben in `/home/pi/grownlog/data/`. Wer sie getrennt halten will, setzt `DATA_DIR` (siehe unten).
-
-**3. Testlauf**
-
-    cd /home/pi/grownlog
-    PASSWORT=meinpasswort node server.js
-
-Am PC im selben WLAN `http://raspberrypi.local:3470` öffnen, oder `http://<IP-des-Pi>:3470`. Die IP zeigt `hostname -I`. Mit Strg+C beenden.
-
-**4. Autostart (systemd)**
-
-`/etc/systemd/system/grownlog.service` anlegen (Benutzer und Pfade anpassen):
-
-    [Unit]
-    Description=GrownLog
-    After=network-online.target
-    Wants=network-online.target
-
-    [Service]
-    User=pi
-    WorkingDirectory=/home/pi/grownlog
-    ExecStart=/usr/bin/node server.js
-    Environment=PORT=3470
-    Environment=PASSWORT=meinpasswort
-    # Environment=DATA_DIR=/home/pi/grownlog-daten
-    Restart=always
-    RestartSec=3
-
-    [Install]
-    WantedBy=multi-user.target
-
-Dann:
-
-    sudo systemctl daemon-reload
-    sudo systemctl enable --now grownlog
-    systemctl status grownlog
-    journalctl -u grownlog -f
-
-Den Pfad von Node zeigt `which node`. Passt er nicht zu `/usr/bin/node`, `ExecStart` anpassen.
-
-**Hinweise**
-
-- Nur im Heimnetz nutzen und den Port nicht im Router nach außen freigeben. Das Passwort schützt vor Mitbenutzern im WLAN, ersetzt aber keine Verschlüsselung.
-- Eine feste IP oder Reservierung im Router sorgt dafür, dass Handy-Lesezeichen und QR-Codes der Etiketten gültig bleiben.
-- Sicherung: unter „Mehr“ die ZIP-Datei laden oder `data/` per `scp` kopieren.
-- Update: `sudo systemctl stop grownlog`, neuen Programmordner kopieren, `data/` behalten, `sudo systemctl start grownlog`.
-- Port ändern: `PORT` in der Service-Datei setzen und neu starten.
+- Passwort und erlaubte Hostnamen: `PASSWORT` und `ERLAUBTE_HOSTS` als Umgebungsvariablen setzen, z. B. `PASSWORT=geheim docker compose up -d`.
+- Port ändern: in `docker-compose.yml` links bei `ports` (z. B. `"8080:3470"`).
+- Update: neue Dateien in den Ordner legen (`data/` behalten), dann `docker compose up -d --build`.
+- Sicherung: den Ordner `data/` kopieren.
+- Logs: `docker compose logs -f`. Beenden: `docker compose down`.
+- Auf einem Raspberry Pi oder Server genauso. Nicht ins Internet freigeben, unterwegs nur per VPN.
+- Läuft der Container als Nutzer `node` (UID 1000). Gehört `data/` einem anderen Nutzer, einmal `sudo chown -R 1000:1000 data` ausführen.
 
 ## Addons (Mehr → Erweiterungen)
 
@@ -150,6 +104,8 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
 ## Projektstruktur
 
     server.js            Server: Daten, Fotos, Sicherung, Passwort
+    Dockerfile           Container-Image
+    docker-compose.yml   Start mit Docker, Daten in ./data
     beispiel.json        erfundene Beispieldaten
     package.json         Version des Servers und Startbefehl
     public/version.js    Version der Programmdateien (bei Updates beide gleich halten)

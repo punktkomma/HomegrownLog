@@ -43,8 +43,8 @@ const listen = () => `<datalist id="elternliste">${D.sorten.map(s => `<option va
 function sorteKarte(s, i) {
   const z = sortenZahlen(s), eltern = [s.mutter, s.vater].filter(Boolean).map(esc).join(' × ');
   const text = esc([s.name, s.kuerzel, s.zuechter, s.mutter, s.vater, s.generation].join(' ').toLowerCase());
-  return `<a class="pflanzkarte" style="--pf:var(--f${i % 6})" href="#sorten/${esc(s.id)}" data-text="${text}">${bildOder(s.bild, s.kuerzel || s.name, `var(--f${i % 6})`)}
-    <span class="text"><b>${esc(s.name)}</b>${s.generation ? ` <span class="marke-status">${esc(s.generation)}</span>` : ''}${s.archiviert ? ' <span class="status abgebrochen">archiviert</span>' : ''}
+  return `<a class="pflanzkarte" style="--pf:var(--f${i % 6})" href="#sorten/${esc(s.id)}" data-text="${text}"><span class="bild">${bildOder(s.bild, s.kuerzel || s.name, `var(--f${i % 6})`)}${s.generation ? `<span class="status gen">${esc(s.generation)}</span>` : ''}${s.archiviert ? '<span class="status archiv abgebrochen">archiviert</span>' : ''}</span>
+    <span class="text"><b>${esc(s.name)}</b>
       <span class="leise block">${[esc(s.zuechter), eltern].filter(Boolean).join(', ') || 'ohne Angaben'}</span>
       <span class="fakten"><span><small>Saatgut</small><b>${z.ch.length}</b></span><span><small>Samen</small><b>${z.bestand === '' ? '–' : z.bestand}</b></span><span><small>Pflanzen</small><b>${z.pf.length}</b></span></span></span></a>`;
 }

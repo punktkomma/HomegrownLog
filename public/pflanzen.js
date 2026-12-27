@@ -9,7 +9,7 @@ function fakten(p) {
   const bis = letzterTag(p);
   const tag = bis ? tagVon(p, bis) : 0;
   const hoehe = letzteHoehe(p);
-  return [['Tag', tag > 0 ? tag : ''], ['Woche', tag > 0 ? Math.ceil(tag / 7) : ''], ['Höhe', mit(hoehe, 'cm')], ['Trocken', mit(p.ernte?.trocken, 'g')], ['Schrank', esc(schrankVon(p))], ['Medium', esc(p.medium)], ['Topf', topfText(p)]].filter(([, v]) => da(v));
+  return [['Tag', tag > 0 ? tag : ''], ['Woche', tag > 0 ? Math.ceil(tag / 7) : ''], ['Höhe', mit(hoehe, 'cm')], ['Trocken', mit(p.ernte?.trocken, 'g')], ['Schrank', esc(schrankVon(p))], ['Topf', topfText(p)]].filter(([, v]) => da(v));
 }
 const faktenHtml = p => `<span class="fakten">${fakten(p).map(([k, v]) => `<span><small>${k}</small><b>${v}</b></span>`).join('')}</span>`;
 const titelbild = p => bildOder(fotosVon(p.id)[0]?.datei || finde('sorten', p.sorteId)?.bild, p.name, farbeVon(p.id));
@@ -70,9 +70,9 @@ function pflanzenListe() {
     <div class="chips reihe segment">${['alle','aktiv','geerntet','abgebrochen'].map(s => `<button data-pfilter="${s}" class="${pflanzenFilter === s ? 'an' : ''}">${s[0].toUpperCase() + s.slice(1)} <small>${anzahl(s)}</small></button>`).join('')}</div>
     ${[...gruppen].map(([name, ps]) => `<h2>${esc(name)}</h2><div class="galerie">${ps.map(p => {
       const s = finde('sorten', p.sorteId);
-      return `<a class="pflanzkarte" style="--pf:${farbeVon(p.id)}" href="#pflanzen/${esc(p.id)}">${titelbild(p)}
-        <span class="text"><b>${esc(p.name)}</b> <span class="status ${esc(p.status)}">${esc(p.status)}</span>
-        <span class="leise block">${[esc(s?.name), abstammung(finde('chargen', p.chargeId), s)].filter(Boolean).join(', ') || 'ohne Sorte'}</span>${faktenHtml(p)}</span></a>`;
+      return `<a class="pflanzkarte" style="--pf:${farbeVon(p.id)}" href="#pflanzen/${esc(p.id)}"><span class="bild">${titelbild(p)}<span class="status ${esc(p.status)}">${esc(p.status)}</span></span>
+        <span class="text"><b>${esc(p.name)}</b>
+        <span class="leise block">${[esc(s?.name), abstammung(finde('chargen', p.chargeId), s), esc(p.medium)].filter(Boolean).join(', ') || 'ohne Sorte'}</span>${faktenHtml(p)}</span></a>`;
     }).join('')}</div>`).join('') || '<p class="karte">Keine Pflanzen in dieser Ansicht. Lege über „Neue Pflanze“ eine an.</p>'}`;
 }
 
@@ -110,7 +110,7 @@ function pflanzeDetail(p) {
   return `${zurueck}
     <header class="held" style="--pf:var(--f${farbNr(p.id)})">${titelbild(p)}
       <div><h1>${esc(p.name)} <span class="status">${esc(p.status)}</span></h1>
-      <p>${[s ? `Sorte <a href="#sorten/${esc(s.id)}">${esc(s.name)}</a>` : '', finde('chargen', p.chargeId) ? `Saatgut <a href="#saatgut/${esc(p.chargeId)}">${esc(saatgutName(finde('chargen', p.chargeId)))}</a>` : '', abstammung(finde('chargen', p.chargeId), s), esc(p.durchgang), `gekeimt am ${datumZahl(p.keimdatum)}`].filter(Boolean).join(', ')}</p>${faktenHtml(p)}</div></header>
+      <p>${[s ? `Sorte <a href="#sorten/${esc(s.id)}">${esc(s.name)}</a>` : '', finde('chargen', p.chargeId) ? `Saatgut <a href="#saatgut/${esc(p.chargeId)}">${esc(saatgutName(finde('chargen', p.chargeId)))}</a>` : '', abstammung(finde('chargen', p.chargeId), s), esc(p.durchgang), esc(p.medium), `gekeimt am ${datumZahl(p.keimdatum)}`].filter(Boolean).join(', ')}</p>${faktenHtml(p)}</div></header>
     <p><button class="haupt" data-eintragfuer="${esc(p.id)}">Eintrag für diese Pflanze</button></p>
     <div class="karte"><h2 class="zs-kopf">Lebenszyklus</h2>${zeitstrahl(p)}${lebenszyklusForm(p)}</div>
     ${abschnitt('p-stamm', 'Angaben bearbeiten', stammForm(p))}

@@ -143,7 +143,7 @@ article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
 .tagebuchtabelle tr.leertag td span.leise { white-space:normal; display:inline-block; line-height:1.35; }
 .tagebuchtabelle tr.leertag td { color:var(--leise); padding-block:4px; }
 .tagebuchtabelle tr.zukunft td { opacity:.7; }
-.tagebuchtabelle tr.meilenstein td { font-weight:600; color:var(--text, inherit); }
+.tagebuchtabelle tr.meilenstein td { font-weight:400; color:var(--text, inherit); }
 .tagebuchtabelle tr.heute td { box-shadow:inset 0 2px 0 var(--akzent), inset 0 -2px 0 var(--akzent); }
 .tagebuchtabelle .art { border-radius:999px; padding:1px 10px; }
 .rang .rbalken { height:12px; box-shadow:inset 0 1px 2px rgb(16 24 40 / .12); }
@@ -254,3 +254,115 @@ form h3:first-child { margin-top:0; }
 .fotoauswahl img { width:100%; aspect-ratio:4 / 3; object-fit:cover; border-radius:8px; }
 .fotoauswahl label { font-size:.85rem; }
 .fotoauswahl select, .fotoauswahl button { width:100%; }
+
+/* ---------- Typografie: Skala und Abstände ---------- */
+:root { --t-klein:.8125rem; --t-neben:.9rem; --t-h3:1.1rem; --t-h2:1.4rem; --t-h1:clamp(1.9rem, 1.5rem + 1.4vw, 2.35rem);
+  --a1:4px; --a2:8px; --a3:12px; --a4:16px; --a5:24px; --a6:32px; }   /* Abstandsraster 4/8/12/16/24/32 */
+body { line-height:1.55; letter-spacing:.003em; }
+h1 { font-size:var(--t-h1); line-height:1.1; letter-spacing:-.028em; margin:0 0 var(--a4); }
+h2 { font-size:var(--t-h2); line-height:1.2; letter-spacing:-.015em; margin:var(--a6) 0 var(--a3); }
+h3 { font-size:var(--t-h3); line-height:1.3; font-weight:650; margin:var(--a5) 0 var(--a2); }
+/* Überschriften innerhalb von Karten und Seitenleisten sind eine Stufe kleiner */
+.karte h2, .tb aside h2, summary h2, .aufgaben h2, .exporte h2, form h2 { font-size:1.15rem; letter-spacing:-.01em; margin:0 0 var(--a3); }
+.karte > h2:first-child, .karte > strong:first-child { margin-top:0; }
+.wochenkopf { margin:var(--a5) 0 var(--a2); }
+.wochenkopf h2, .auswkopf h2 { font-size:1.2rem; margin:0; }
+main > h2:first-of-type { margin-top:var(--a5); }
+/* Fließtext und Nebentext */
+p { line-height:1.55; }
+.leise { font-size:var(--t-neben); line-height:1.5; }
+.fakten small, .datum small, .aufgaben li small, .bkennzahlen small { font-size:var(--t-klein); line-height:1.3; }
+/* Formulare: Beschriftung klar vom Eingabewert getrennt, gleichmäßiger Rhythmus */
+label { font-size:.875rem; line-height:1.3; letter-spacing:.005em; }
+input, select, textarea { margin-top:6px; line-height:1.4; }
+textarea { line-height:1.5; }
+.raster { gap:var(--a4) var(--a4); margin-bottom:var(--a4); }
+form > label, form > .raster + label, .karte > label { margin-top:var(--a3); }
+form h3 { margin:var(--a5) 0 var(--a2); }
+.karte > label:first-child, form > label:first-child, form > .raster:first-child + label { margin-top:0; }
+.aufgaben li small, .fakten small, .datum small, .bkennzahlen span { hyphens:manual; }
+/* Karten: mehr Luft innen, einheitlicher Abstand zwischen Karten */
+.karte { padding:20px 22px; margin-bottom:var(--a4); }
+.pflanzkarte .text, .sorte .text { padding:var(--a4) 18px 18px; }
+.pflanzkarte b, .sorte b { line-height:1.2; letter-spacing:-.01em; }
+.pflanzkarte .leise { margin-top:2px; }
+.pflanzkarte .fakten { margin-top:var(--a3); gap:var(--a2) 24px; }
+/* Tabellen: größere Zeilenhöhe, ruhige Kopfzeile */
+.tagebuchtabelle th, .tagebuchtabelle td { padding:9px 12px; line-height:1.4; }
+.tagebuchtabelle thead th { font-size:.78rem; font-weight:400; color:var(--leise); letter-spacing:.02em; }
+.bericht th, .bericht td { line-height:1.4; }
+/* Knöpfe und Filter */
+button { letter-spacing:.005em; }
+.chips button { font-size:.94rem; }
+.seitenkopf { padding-bottom:var(--a4); margin-bottom:var(--a5); }
+#app > h1 { margin-bottom:var(--a5); }
+
+/* ---------- Dunkelmodus: Feinschliff ---------- */
+/* Flächen heben sich leicht vom Hintergrund ab, Ränder und Felder sind klar erkennbar */
+:root[data-modus=dunkel] body { background:var(--bg); }
+:root[data-modus=dunkel] .karte, :root[data-modus=dunkel] .gruppe, :root[data-modus=dunkel] .pflanzkarte, :root[data-modus=dunkel] .sorte,
+:root[data-modus=dunkel] .held, :root[data-modus=dunkel] .tabwrap, :root[data-modus=dunkel] .kennzahlen { background:linear-gradient(180deg, #181b2a, #141623); border-color:#2b2f44; }
+:root[data-modus=dunkel] input, :root[data-modus=dunkel] select, :root[data-modus=dunkel] textarea { background:#0e1019; border-color:#363b54; box-shadow:none; }
+:root[data-modus=dunkel] input:hover, :root[data-modus=dunkel] select:hover, :root[data-modus=dunkel] textarea:hover { border-color:#5b6286; }
+:root[data-modus=dunkel] input:focus-visible, :root[data-modus=dunkel] select:focus-visible, :root[data-modus=dunkel] textarea:focus-visible { border-color:var(--akzent); box-shadow:0 0 0 3px color-mix(in srgb, var(--akzent) 35%, transparent); }
+:root[data-modus=dunkel] ::placeholder { color:#7e83a0; opacity:1; }
+:root[data-modus=dunkel] .segment { background:#10121c; border-color:#2b2f44; }
+:root[data-modus=dunkel] button:not(.haupt):not(.alslink):not(.haken):not(.still) { border-color:#363b54; }
+:root[data-modus=dunkel] tbody tr:hover td { background:rgb(255 255 255 / .03); }
+/* leuchtende Farbflächen und Fotos dämpfen, damit sie nicht blenden */
+:root[data-modus=dunkel] .stand button { filter:saturate(.82) brightness(.84); }
+:root[data-modus=dunkel] .titelbild.leer, :root[data-modus=dunkel] .titelbild.leer[style*="--p"] { color:#f4f5fb; background:radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / .12), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--pf) 55%, #0e1019), color-mix(in srgb, var(--pf) 30%, #0e1019)); text-shadow:none; }
+:root[data-modus=dunkel] img.titelbild, :root[data-modus=dunkel] .fotoraster img, :root[data-modus=dunkel] .zeitreihe img, :root[data-modus=dunkel] .bild-sorte { filter:brightness(.9); }
+:root[data-modus=dunkel] body::before { opacity:.7; }
+:root[data-modus=dunkel] ::selection { background:color-mix(in srgb, var(--akzent) 45%, transparent); }
+:root[data-modus=dunkel] ::-webkit-scrollbar { width:12px; height:12px; } 
+:root[data-modus=dunkel] ::-webkit-scrollbar-thumb { background:#2f3450; border-radius:8px; border:3px solid var(--bg); }
+
+/* ---------- Drucken: immer hell, schlicht, auf A4 ---------- */
+@page { size:A4; margin:14mm 12mm 16mm; @bottom-right { content:"Seite " counter(page) " von " counter(pages); font:8pt system-ui, sans-serif; color:#666; } }
+@media print {
+  :root, :root[data-modus=dunkel] { color-scheme:light;
+    --bg:#fff; --karte:#fff; --text:#12131c; --leise:#555a6b; --linie:#c9cdd8; --feld:#f5f6fa; --akzent:#4a2fd0; --akzent-text:#fff; --weich:#eeebfd;
+    --f0:#4a2fd0; --f1:#bd470a; --f2:#08755a; --f3:#b4245c; --f4:#1769aa; --f5:#7d6200;
+    --p0:var(--f0); --p1:var(--f1); --p2:var(--f2); --p3:var(--f3); --p4:var(--f4); --p5:var(--f5);
+    --kante:none; --schatten:none; --schatten-hoch:none; --glas:#fff; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; animation:none !important; transition:none !important; }
+  nav, .mobilkopf, #meldung, .leiste, .keindruck, #lightbox { display:none !important; }
+  html, body { background:#fff !important; color:var(--text); }
+  body { padding:0 !important; font-size:10pt; line-height:1.4; }
+  body::before, body::after { display:none !important; }
+  main { padding:0 !important; max-width:none; margin:0; }
+  .bericht { overflow:visible; }
+  .bericht h1 { font-size:20pt; margin:0; }
+  .bericht h2 { font-size:12pt; margin:16px 0 4px; break-after:avoid; }
+  .bericht table { font-size:9pt; margin:4px 0 12px; }
+  .bericht th, .bericht td { padding:3px 6px; }
+  .bericht thead { display:table-header-group; }
+  .bericht thead th { background:#eef0f5; border-bottom:1px solid #8b90a0; }
+  .bericht tr, .bericht .chart, .bkennzahlen > div { break-inside:avoid; }
+  .bericht tr.woche { break-after:avoid; }
+  .bkennzahlen { gap:6px; } .bkennzahlen > div { padding:6px 10px; box-shadow:none; }
+  .bkennzahlen b { font-size:13pt; }
+  .bericht .chart { box-shadow:none; border:1px solid var(--linie); border-radius:6px; padding:6px 10px; margin:6px 0 12px; background:#fff; }
+  .bericht .chart svg polyline { filter:none; }
+  .bericht .chart text { font-size:18px; }
+  .bericht img { height:48px; margin:3px 3px 0 0; }
+  .bericht a { color:inherit; text-decoration:none; }
+}
+
+/* Tagebuch-Tabelle: kompakter, ohne Fettdruck */
+.tagebuchtabelle, .tagebuchtabelle td, .tagebuchtabelle th, .tagebuchtabelle b, .tagebuchtabelle strong { font-weight:400; }
+.tagebuchtabelle td { font-size:.85rem; }
+.tagebuchtabelle td small { font-size:.75rem; }
+.tagebuchtabelle th, .tagebuchtabelle td { padding:7px 11px; }
+.tagebuchtabelle tr.meilenstein td .art { font-weight:400; }
+
+/* Textdarstellung */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; font-kerning:normal; font-synthesis:none; font-variant-ligatures:common-ligatures; text-rendering:optimizeLegibility; }
+h1, h2, h3, .kopf { text-wrap:balance; font-kerning:normal; }
+p, li, dd { text-wrap:pretty; }
+input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLegibility; }
+.zahl, td, .kennzahl { font-variant-numeric:tabular-nums; }
+:root[data-modus=dunkel] body { font-weight:420; }
+@media (prefers-color-scheme:dark) { :root:not([data-modus=hell]) body { font-weight:420; } }

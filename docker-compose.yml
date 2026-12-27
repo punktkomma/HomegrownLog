@@ -1,0 +1,12 @@
+services:
+  grownlog:
+    build: .
+    container_name: grownlog
+    ports:
+      - "3470:3470"
+    volumes:
+      - ./data:/data
+    environment:
+      PASSWORT: "${PASSWORT:-}"
+      ERLAUBTE_HOSTS: "${ERLAUBTE_HOSTS:-}"
+    restart: unless-stopped

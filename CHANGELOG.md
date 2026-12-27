@@ -1,5 +1,26 @@
 # Änderungen
 
+## 3.8.0
+
+- Seitenbreite auf maximal 1000 px begrenzt.
+- „Neuer Eintrag“: Ansatz-Zeilen in sauberen Spalten (Name, Menge, Prozent, Liter), kompakte Felder für Datum, Uhrzeit, EC und pH.
+- Tagebuch-Tabelle: kleinere Schrift, kein Fettdruck.
+- Textdarstellung: Glättung, Kerning, Zeilenumbruch (balance/pretty), Schriften vorgeladen, im Dunkelmodus etwas kräftiger.
+- Docker statt Raspberry-Pi-Anleitung: `Dockerfile`, `docker-compose.yml`, kurze README-Sektion.
+
+## 3.7.0
+- Diagramme füllen jetzt die ganze Kartenbreite. Vorher waren sie auf 760 px gedeckelt und standen links in der Karte. Die Zeichenfläche wird passend zur Seitenbreite berechnet, die Schrift bleibt überall gleich groß (14 px), die Tage stehen in sinnvollen Schritten unter der Achse (Tag 25, 30, 35 …) und es gibt vier statt drei Hilfslinien. Beim Drehen des Handys oder Ändern der Fensterbreite werden sie neu gezeichnet. Alle anderen Elemente wurden auf Breite geprüft, sie liegen alle bündig.
+- Karten für Pflanzen und Sorten haben höchstens 3 Spalten (2 auf Tablets, 1 am Handy).
+- Sorten: Die Generation (F1, BX1 …) sitzt als Plakette oben rechts im Bild, „archiviert“ oben links.
+- Typografie überarbeitet: feste Schriftstufen (Seitentitel 1,9 bis 2,35 rem, Abschnitte 1,4 rem, Karten 1,15 rem, Nebentext 0,9 rem, Kleintext 0,81 rem), Zeilenabstand 1,55 im Fließtext, ein Abstandsraster 4/8/12/16/24/32 px, mehr Luft in Karten (20 × 22 px) und Tabellenzeilen, ruhigere Tabellenköpfe, einheitliche Abstände in Formularen, keine Silbentrennung in kleinen Meta-Zeilen.
+
+## 3.6.0
+- Einheitliche Seitenbreite: Alle Seiten (Tagebuch, Neuer Eintrag, Verlauf, Pflanzen, Sorten, Saatgut, Mehr, Etiketten, Bericht) sind jetzt gleich breit (1140 px). Vorher 900, 1100 und 1200 px. Die Produktzeilen im Ansatz-Formular bleiben schmal, damit Name und Eingabefeld nahe beieinander stehen.
+- Pflanzenkarten: Der Status (aktiv, geerntet, abgebrochen) sitzt als Plakette oben im Bild, mit farbigem Punkt und lesbar auch auf hellen Fotos. Das Bild ist höher (210 statt 150 px). Das Medium steht nicht mehr bei den Fakten, sondern in der Zeile unter dem Namen (Sorte, Abstammung, Medium). Die Topfgröße bleibt bei den Fakten.
+- Bericht zum Drucken: A4 mit Seitenzahl „Seite 1 von 2“, Kopfzeile mit Kennzahlen (Pflanzen, Zeitraum, Einträge, Liter, Ertrag), Pflanzentabelle mit Medium und Topf, Einträge nach Wochen gegliedert, Tabellenkopf auf jeder Seite wiederholt, Zeilen werden nicht zerschnitten, kleinere Diagrammschrift, ohne Schatten und Hintergrund. Immer hell, auch bei dunkler Darstellung. Der PDF-Dateiname enthält Durchgang und Datum.
+- Dunkelmodus überarbeitet: Karten mit leichtem Verlauf und klareren Rändern, Eingabefelder besser erkennbar (Rand, Hover, Fokusring), hellerer Nebentext, gedämpfte Farbflächen im Tagebuch, tiefere statt pastellige Platzhalterbilder bei Pflanzen ohne Foto, Fotos leicht abgedunkelt, dezente Scrollleiste.
+- Darstellungs-Knopf im Menü ohne Symbole (sie wurden nicht überall richtig angezeigt).
+
 ## 3.5.0
 - Pflanze: neue Felder „Medium“ (Erde, Coco, Hydro, Living Soil, Steinwolle, Sonstiges) und „Topfgröße in Litern“ (Dezimalzahl, z. B. 7,5). Beides steht auf der Pflanzenkarte und im Formular, die Topfgröße wird geprüft (Zahl größer 0).
 - Auswertung: neue Spalte „g pro L Topf“ (Trockengewicht geteilt durch Topfvolumen) sowie die Abschnitte „Nach Medium“ und „Nach Topfgröße“. Sie erscheinen, sobald mindestens eine geerntete Pflanze die Angabe hat.

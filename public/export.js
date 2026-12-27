@@ -108,18 +108,32 @@ function seiteBericht() {
   const ev = sortiert().reverse().filter(e => e.pflanzenIds.some(id => ids.includes(id)) && (!exp.von || e.datum >= exp.von) && (!exp.bis || e.datum <= exp.bis));
   const punkte = p => ev.filter(e => da(e.proPflanze[p.id]?.hoehe)).map(e => [tagVon(p, e.datum), e.proPflanze[p.id].hoehe]);
   const liter = literSumme(ev);
+  const geerntet = ps.filter(p => Number(p.ernte?.trocken) > 0), summe = geerntet.reduce((s, p) => s + Number(p.ernte.trocken), 0);
+  const bis = ev.at(-1)?.datum || '';
+  const kachel = (titel, wert, klein = '') => `<div><small>${titel}</small><b>${wert}</b>${klein ? `<span>${klein}</span>` : ''}</div>`;
+  let woche = null;
+  const zeilen = ev.map(e => {
+    const w = Math.ceil(tagVon(bezug, e.datum) / 7), kopf = w !== woche ? `<tr class="woche"><th colspan="4">Woche ${w}</th></tr>` : '';
+    woche = w;
+    return `${kopf}<tr><td>${datumZahl(e.datum)}</td><td class="zahl">${tagVon(bezug, e.datum)}</td><td>${esc(typName(e.typ))}</td><td>${eintragText(e).map(esc).join('<br>')}${e.fotos.length ? `<span class="berichtfotos">${e.fotos.slice(0, 4).map(f => `<img src="/fotos/${esc(f.datei)}" alt="">`).join('')}</span>` : ''}</td></tr>`;
+  }).join('');
   return `<div class="bericht">
     <div class="leiste"><button class="haupt" id="drucken">Drucken oder als PDF speichern</button><button data-zurueck>Zurück</button></div>
-    <h1>${esc(einstellungen().name)}: ${esc(gruppe)}</h1>
-    <p class="leise">Erstellt am ${datumZahl(heute())}${', Version ' + esc(FRONT_VERSION)}${exp.von || exp.bis ? `. Einträge ${exp.von ? 'ab ' + datumZahl(exp.von) : ''} ${exp.bis ? 'bis ' + datumZahl(exp.bis) : ''}` : ''}. ${ev.length} Einträge${liter ? `, ${mit(liter, 'L', 1)} angesetzt` : ''}.</p>
+    <header class="berichtkopf"><h1>${esc(einstellungen().name)}: ${esc(gruppe)}</h1>
+    <p class="leise">Bericht vom ${datumZahl(heute())}${exp.von || exp.bis ? `, Einträge ${exp.von ? 'ab ' + datumZahl(exp.von) : ''} ${exp.bis ? 'bis ' + datumZahl(exp.bis) : ''}` : ''}</p></header>
+    <div class="bkennzahlen">
+      ${kachel('Pflanzen', ps.length, `${ps.filter(p => p.status === 'geerntet').length} geerntet`)}
+      ${kachel('Zeitraum', `${datumZahl(bezug.keimdatum)}${bis ? ' bis ' + datumZahl(bis) : ''}`, bis ? `${tagVon(bezug, bis)} Tage ab Keimung` : '')}
+      ${kachel('Einträge', ev.length, liter ? `${mit(liter, 'L', 1)} angesetzt` : '')}
+      ${geerntet.length ? kachel('Ertrag trocken', mit(summe, 'g', 0), `Ø ${mit(summe / geerntet.length, 'g', 1)} je Pflanze`) : ''}</div>
     <h2>Pflanzen</h2>
-    <table><thead><tr><th>Pflanze</th><th>Sorte</th><th>Keimung</th><th>Status</th><th class="zahl">Nass g</th><th class="zahl">Trocken g</th><th>Bewertung</th></tr></thead><tbody>
-    ${ps.map(p => { const e = p.ernte || {}; return `<tr><td>${esc(p.name)}</td><td>${esc(name('sorten', p.sorteId))}</td><td>${datumZahl(p.keimdatum)}</td><td>${esc(p.status)}${e.datum ? `, geerntet ${datumZahl(e.datum)}` : ''}</td>
+    <table class="pflanzentab"><thead><tr><th>Pflanze</th><th>Sorte</th><th>Medium, Topf</th><th>Keimung</th><th>Status</th><th class="zahl">Nass g</th><th class="zahl">Trocken g</th><th>Bewertung</th></tr></thead><tbody>
+    ${ps.map(p => { const e = p.ernte || {}; return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(name('sorten', p.sorteId))}</td><td>${[esc(p.medium), topfText(p)].filter(Boolean).join(', ')}</td><td>${datumZahl(p.keimdatum)}</td><td>${esc(p.status)}${e.datum ? `<br>geerntet ${datumZahl(e.datum)}` : ''}</td>
       <td class="zahl">${fmt(e.nass)}</td><td class="zahl">${fmt(e.trocken)}</td><td>${NOTEN.filter(([k]) => da(e[k])).map(([k, l]) => `${l} ${e[k]}`).join(', ')}</td></tr>`; }).join('')}</tbody></table>
     ${diagramm('Höhe (cm)', ps.map(p => ({ name: p.name, farbe: farbeVon(p.id), punkte: punkte(p) })))}
     <h2>Einträge</h2>
-    <table><thead><tr><th>Datum</th><th>Tag</th><th>Art</th><th>Inhalt</th></tr></thead><tbody>
-    ${ev.map(e => `<tr><td>${datumZahl(e.datum)}</td><td>${tagVon(bezug, e.datum)}</td><td>${esc(typName(e.typ))}</td><td>${eintragText(e).map(esc).join('<br>')}${e.fotos.slice(0, 4).map(f => `<img src="/fotos/${esc(f.datei)}" alt="">`).join('')}</td></tr>`).join('')}</tbody></table>
+    <table class="eintraege"><thead><tr><th>Datum</th><th class="zahl">Tag</th><th>Art</th><th>Inhalt</th></tr></thead><tbody>${zeilen}</tbody></table>
+    <p class="berichtfuss leise">Erstellt mit GrownLog ${esc(FRONT_VERSION)}</p>
   </div>`;
 }
 
@@ -130,7 +144,11 @@ async function exportKlick(b) {
   else if (b.id === 'json') download(`grownlog-daten-${heute()}.json`, JSON.stringify({ ...D, appVersion: FRONT_VERSION, exportiertAm: new Date().toISOString() }, null, 1), 'application/json');
   else if ('bericht' in d) location.hash = 'bericht';
   else if ('zurueck' in d) location.hash = 'stamm';
-  else if (b.id === 'drucken') print();
+  else if (b.id === 'drucken') { // Dateiname des PDFs: Titel der Seite
+    const alt = document.title; document.title = `GrownLog Bericht ${$('.bericht h1')?.textContent.replace(/^.*?: /, '') || ''} ${heute()}`.replace(/[\\/:*?"<>|]/g, '');
+    addEventListener('afterprint', () => { document.title = alt; }, { once: true });
+    print();
+  }
   else if (b.id === 'leeren') {
     if (confirm('Wirklich alle Pflanzen, Einträge und Saatgut löschen?') && await speichern(() => { D.pflanzen = []; D.ereignisse = []; D.chargen = []; D.aufgaben = []; D.regeln = D.regeln.filter(r => !r.pflanzeId); delete D.beispiel; })) { form = null; zeige(); }
   } else return false;

@@ -12,7 +12,7 @@ function modusAnwenden() {
   const m = document.getElementById('themefarbe');
   if (m) m.content = dunkel ? '#0e0f16' : '#f4f5f7';
   const k = document.getElementById('modusknopf');
-  if (k) { const [sym, text] = { auto: ['◐', 'Automatisch'], hell: ['☀', 'Hell'], dunkel: ['☾', 'Dunkel'] }[modusWahl]; k.textContent = `${sym} ${text}`; k.setAttribute('aria-label', `Darstellung: ${text}. Antippen zum Wechseln`); }
+  if (k) { const text = { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel' }[modusWahl]; k.textContent = `Darstellung: ${text}`; k.setAttribute('aria-label', `Darstellung: ${text}. Antippen zum Wechseln`); }
   try { if (typeof designAnwenden === 'function' && D) designAnwenden(); } catch {} // Pflanzenfarben hängen vom Modus ab
 }
 function modusSetzen(m) {

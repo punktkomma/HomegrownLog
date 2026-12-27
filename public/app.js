@@ -201,22 +201,21 @@ function seiteNeu() {
   const gewaehlt = pflanzen.filter(p => form.pflanzenIds.includes(p.id));
   return `
   <h1>${form.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h1>
-  <div class="raster">${feld('Datum', 'data-f="datum"', form.datum, 'date')}${feld('Uhrzeit', 'data-f="zeit"', form.zeit, 'time')}</div>
+  <div class="raster kurz">${feld('Datum', 'data-f="datum"', form.datum, 'date')}${feld('Uhrzeit', 'data-f="zeit"', form.zeit, 'time')}</div>
   <div class="chips pflanzenwahl">${pflanzen.map(p => `<button style="--pf:var(--f${farbNr(p.id)})" data-pflanze="${esc(p.id)}" class="${form.pflanzenIds.includes(p.id) ? 'an' : ''}">${esc(p.name)} <small>${tagText(p, form.datum).replace(' ', ', ')}</small></button>`).join('') || '<span class="leise">Keine aktive Pflanze. Lege unter „Pflanzen“ eine an.</span>'}</div>
   <div class="chips typwahl">${Object.entries(TYPEN).map(([k, v]) => `<button data-typ="${k}" class="${form.typ === k ? 'an' : ''}">${v}</button>`).join('')}</div>
   ${mitMix ? `<div class="karte">
-    <div class="raster">${zfeld(form.typ === 'ansatz' ? 'Liter *' : 'Zugegebene Liter', 'data-a="liter" id="liter"', form.ansatz.liter)}
+    <div class="raster kurz">${zfeld(form.typ === 'ansatz' ? 'Liter *' : 'Zugegebene Liter', 'data-a="liter" id="liter"', form.ansatz.liter)}
       ${form.typ === 'ansatz' ? '<label>&nbsp;<button id="letztes">Letztes Rezept</button></label>' : ''}</div>
     ${form.typ === 'ansatz' && D.rezepte.length ? `<div class="chips reihe vorlagen">${D.rezepte.map(r => `<button data-vorlage="${esc(r.id)}">${esc(r.name)} <small>${fmt(r.liter)}${NB}L</small></button>`).join('')}</div>` : ''}
     ${produktGruppen().map(([titel, liste]) => { const zeilen = liste.map(pr => `<div class="posten">
-      <span>${prodName(pr.name)}</span>
-      <input inputmode="decimal" aria-label="${esc(pr.name)} Menge" data-menge="${esc(pr.id)}" value="${esc(String(postenVon(pr.id).menge ?? '').replace('.', ','))}">
-      <span class="leise">${esc(pr.einheit)}</span>
-      <span class="leise" data-proliter="${esc(pr.id)}"></span>
-      ${pr.prozent ? `<input class="prozent" inputmode="decimal" aria-label="${esc(pr.name)} Prozent" data-prozent="${esc(pr.id)}" value="${esc(postenVon(pr.id).prozent ?? letzteProzent(pr.id))}"><span class="leise">%</span>` : ''}
+      <span class="pname">${prodName(pr.name)}</span>
+      <span class="pfeld"><input inputmode="decimal" aria-label="${esc(pr.name)} Menge" data-menge="${esc(pr.id)}" value="${esc(String(postenVon(pr.id).menge ?? '').replace('.', ','))}"><span class="leise">${esc(pr.einheit)}</span></span>
+      <span class="pfeld">${pr.prozent ? `<input class="prozent" inputmode="decimal" aria-label="${esc(pr.name)} Prozent" data-prozent="${esc(pr.id)}" value="${esc(postenVon(pr.id).prozent ?? letzteProzent(pr.id))}"><span class="leise">%</span>` : ''}</span>
+      <span class="leise pliter" data-proliter="${esc(pr.id)}"></span>
     </div>`).join('');
       return titel ? `<details class="weitere" data-merk="weitere" ${offen.has('weitere') ? 'open' : ''}><summary>${titel} (${liste.length})</summary>${zeilen}</details>` : zeilen; }).join('')}
-    <div class="raster">${zfeld('EC', 'data-a="ec"', form.ansatz.ec)}${zfeld('pH', 'data-a="ph"', form.ansatz.ph)}${zfeld('Ausgangs-EC (Wasser)', 'data-a="ecWasser"', form.ansatz.ecWasser)}</div>
+    <div class="raster kurz">${zfeld('EC', 'data-a="ec"', form.ansatz.ec)}${zfeld('pH', 'data-a="ph"', form.ansatz.ph)}${zfeld('Ausgangs-EC (Wasser)', 'data-a="ecWasser"', form.ansatz.ecWasser)}</div>
     ${feld('Warum geändert?', 'data-a="grund"', form.ansatz.grund)}
     ${form.typ === 'ansatz' ? `<details class="vorlage" data-merk="vorlage" ${offen.has('vorlage') ? 'open' : ''}><summary>Als Vorlage speichern</summary>
       <div class="raster">${feld('Name der Vorlage', 'id="vorlagenname" maxlength="40" placeholder="z. B. Blüte Woche 4"', '')}<label>&nbsp;<button id="alsvorlage">Vorlage speichern</button></label></div></details>` : ''}
@@ -437,7 +436,12 @@ function seiteTagebuch() {
 }
 
 /* ---------- Diagramme ---------- */
-function diagramm(titel, reihen) {
+// Die Zeichenfläche wird passend zur Seitenbreite berechnet, damit sie die Karte ausfüllt und die Schrift überall gleich groß bleibt.
+let diagrammBreite = 0;
+const chartBreite = () => { diagrammBreite = Math.max(300, Math.min(1100, Math.round(($('#app')?.clientWidth || 640) - 40))); return diagrammBreite; };
+// "schöne" Schritte für die Beschriftung der Tage
+const tageTicks = (x0, x1, n) => { const schritt = Math.max(1, Math.ceil((x1 - x0) / n / 5) * 5 || 1), t = []; for (let x = Math.ceil(x0 / schritt) * schritt; x <= x1; x += schritt) t.push(x); return t; };
+function diagramm(titel, reihen, breite = chartBreite()) {
   reihen = reihen.filter(r => r.punkte.length);
   if (!reihen.length) return `<div class="karte chart"><strong>${titel}</strong><p class="leise">Keine Daten.</p></div>`;
   const farben = ['var(--wasser)', 'var(--leise)', 'var(--rose)', 'var(--bernstein)', 'var(--blatt)'];
@@ -446,18 +450,22 @@ function diagramm(titel, reihen) {
   let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   if (x0 === x1) x1++;
   const rand = (y1 - y0) * .1 || 1; y0 -= rand; y1 += rand;
-  const X = x => 56 + (x - x0) / (x1 - x0) * 532, Y = y => 190 - (y - y0) / (y1 - y0) * 175;
-  const gitter = [0, .5, 1].map(f => { const y = y0 + (y1 - y0) * f; return `<line x1="56" x2="588" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--linie)"/><text x="0" y="${Y(y) + 4}">${fmt(y, 1)}</text>`; }).join('');
+  const B = breite, H = B > 720 ? 300 : B > 480 ? 250 : 220, L = 46, R = B - 14, O = 14, U = H - 32;
+  const X = x => L + (x - x0) / (x1 - x0) * (R - L), Y = y => U - (y - y0) / (y1 - y0) * (U - O);
+  const gitter = [0, 1 / 3, 2 / 3, 1].map(f => { const y = y0 + (y1 - y0) * f; return `<line x1="${L}" x2="${R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--linie)"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${fmt(y, 1)}</text>`; }).join('');
+  const achse = tageTicks(x0, x1, Math.max(3, Math.floor((R - L) / 90))).map(t => `<text x="${X(t)}" y="${H - 10}" text-anchor="middle">Tag ${t}</text>`).join('');
   const linien = reihen.map((r, i) => {
     const c = r.farbe || farben[i % farben.length], pts = [...r.punkte].sort((a, b) => a[0] - b[0]);
-    const flaeche = reihen.length === 1 && pts.length > 1 ? `<polygon fill="${c}" opacity=".12" points="${X(pts[0][0])},190 ${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')} ${X(pts.at(-1)[0])},190"/>` : '';
+    const flaeche = reihen.length === 1 && pts.length > 1 ? `<polygon fill="${c}" opacity=".12" points="${X(pts[0][0])},${U} ${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')} ${X(pts.at(-1)[0])},${U}"/>` : '';
     return flaeche + `<polyline stroke-linejoin="round" fill="none" stroke="${c}" stroke-width="3" points="${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')}"/>` +
       pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${c}"><title>${esc(r.name)} Tag ${p[0]}: ${fmt(p[1])}</title></circle>`).join('');
   }).join('');
-  return `<div class="karte chart"><strong>${titel}</strong><svg viewBox="0 0 600 220" role="img" aria-label="${titel}">${gitter}${linien}
-    <text x="56" y="212">Tag ${x0}</text><text x="588" y="212" text-anchor="end">Tag ${x1}</text></svg>
+  return `<div class="karte chart"><strong>${titel}</strong><svg viewBox="0 0 ${B} ${H}" role="img" aria-label="${titel}">${gitter}${achse}${linien}</svg>
     <div class="leise">${reihen.map((r, i) => `<span class="legende"><i style="background:${r.farbe || farben[i % farben.length]}"></i>${esc(r.name)} <b>${fmt([...r.punkte].sort((a, b) => a[0] - b[0]).at(-1)[1])}</b></span>`).join(' &nbsp; ')}</div></div>`;
 }
+// Bei geänderter Fensterbreite (Drehen, Fenster ziehen) Diagramme neu zeichnen
+let resizeZeit = 0;
+addEventListener('resize', () => { clearTimeout(resizeZeit); resizeZeit = setTimeout(() => { if (diagrammBreite && Math.abs(($('#app')?.clientWidth || 0) - 40 - diagrammBreite) > 60 && $('#app .chart')) zeige(); }, 250); });
 let verlaufReiter = 'einzeln';
 function seiteDiagramme() {
   const alle = waehleDurchgang();
