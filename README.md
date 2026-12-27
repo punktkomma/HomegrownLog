@@ -46,11 +46,11 @@ Alles liegt im Ordner `data/` (oder in `DATA_DIR`):
 | Pfad | Inhalt |
 |---|---|
 | `daten.json` | alle Einträge, Pflanzen, Sorten, Saatgut und Einstellungen |
-| `fotos/` | Fotos, verkleinert auf höchstens 1600 px und ohne Metadaten wie GPS |
-| `backups/` | ein Stand pro Tag mit Änderungen, ohne Fotos und auf demselben Datenträger |
+| `fotos/` | Fotos, verkleinert auf höchstens 1600 px und ohne Metadaten wie GPS. Sie heißen intern anders; der Originaldateiname steht in `daten.json` und in der App |
+| `backups/` | ein Stand pro Tag mit Änderungen (60 Tage) und die letzten 10 Stände vor einer Wiederherstellung, ohne Fotos und auf demselben Datenträger |
 | `papierkorb/` | aussortierte Fotos, Löschen von Hand |
 
-Sicherung: Unter „Mehr“ gibt es eine ZIP-Datei mit Daten und allen Fotos. Wiederherstellen: Server stoppen, ZIP entpacken, `daten.json` und den Ordner `fotos` nach `data/` legen, Server starten. Alternativ den Ordner `data/` kopieren.
+Sicherung: Unter „Mehr“ → Export und Sicherung gibt es eine ZIP-Datei mit Daten und allen Fotos. Wiederherstellen geht dort ebenfalls: eine Tagessicherung aus der Liste zurückspielen oder eine ZIP-Datei hochladen (ersetzt die Daten, fehlende Fotos werden ergänzt). Vorher legt GrownLog den aktuellen Stand als Sicherung ab. Notfalls von Hand: Server stoppen, `daten.json` und `fotos` nach `data/` kopieren, Server starten.
 
 Zwei PCs oder Geräte gleichzeitig zu benutzen ist möglich. Der Server meldet einen Konflikt, statt Änderungen zu überschreiben.
 
@@ -75,7 +75,7 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 ## Addons (Mehr → Erweiterungen)
 
 - **Photoperiodische Sorten:** schaltet den Typ „Photoperiodisch“ bei der Sorte frei.
-- **Saatgut-Etiketten mit QR-Code:** druckt Etiketten (50 × 25, 70 × 35 oder 90 × 45 mm) mit Sorte, Generation, Eltern, Charge, Menge und Lagerort. Der QR-Code öffnet die Saatgutseite. Dafür GrownLog über die Adresse im Heimnetz öffnen (nicht `localhost`), sonst zeigt der QR-Code auf `localhost`. Knöpfe erscheinen unter Saatgut, wenn das Addon an ist. Pro Saatgut stellst du ein, wie viele Etiketten gedruckt werden (1 bis 99). Auswahl und Anzahl werden nicht gespeichert.
+- **Saatgut-Etiketten mit QR-Code:** druckt Etiketten (50 × 25, 70 × 35 oder 90 × 45 mm) mit Sorte, Generation (groß), Monat und Jahr, Eltern, Charge und Lagerort. Der QR-Code öffnet die Saatgutseite und lässt sich ausschalten. Dafür GrownLog über die Adresse im Heimnetz öffnen (nicht `localhost`), sonst zeigt der QR-Code auf `localhost`. Knöpfe erscheinen unter Saatgut, wenn das Addon an ist. Pro Saatgut stellst du ein, wie viele Etiketten gedruckt werden (1 bis 99). Auswahl und Anzahl werden nicht gespeichert.
 
 ## Update
 
@@ -84,11 +84,11 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 3. Den alten Ordner `data/` hineinkopieren (bei Git zusätzlich `.git/`).
 4. Server starten.
 
-Ältere Daten werden beim Laden automatisch angepasst. Hell/Dunkel stellst du unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
+Ältere Daten werden beim Laden automatisch angepasst. Die Darstellung (Standard dunkel) stellst du unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
 
 ## Aussehen anpassen
 
-Unter „Mehr“ → Aussehen: Name der App, Hauptfarbe, Menüfarbe, sechs Pflanzenfarben und ein eigenes Logo. Sehr helle Farben werden für die Lesbarkeit automatisch abgedunkelt. Hell- und Dunkelmodus folgen dem Gerät.
+Unter „Mehr“ → Aussehen: Name der App, Hauptfarbe, Menüfarbe, sechs Pflanzenfarben und ein eigenes Logo. Sehr helle Farben werden für die Lesbarkeit automatisch abgedunkelt. Standard ist der Dunkelmodus, Hell oder „Automatisch“ stellst du unter „Mehr“ ein.
 
 ## Git
 
@@ -109,6 +109,7 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
     beispiel.json        erfundene Beispieldaten
     package.json         Version des Servers und Startbefehl
     public/version.js    Version der Programmdateien (bei Updates beide gleich halten)
+    public/wochen.js     Verlauf: Marken, Zielbänder, Wochenauswertung
     public/modus.js      Hell/Dunkel-Umschaltung (pro Gerät)
     public/
       index.html         Rahmen und Menü

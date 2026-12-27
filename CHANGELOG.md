@@ -1,5 +1,21 @@
 # Änderungen
 
+## 3.11.0
+
+- Dunkel ist jetzt der Standard. Hell und „Automatisch“ bleiben unter „Mehr“ wählbar.
+- Fotos merken den Originaldateinamen (neue Uploads). Der Name erscheint unter jeder Miniatur und in der Großansicht, lässt sich dort kopieren und beim Speichern wieder verwenden. Bei älteren Fotos trägst du ihn im Eintrag nach. Die Fotosuche filtert nach Dateiname, die CSV „Einträge“ enthält eine Spalte „Foto-Dateinamen“.
+- Pflanzenseite: neue Foto-Galerie mit Tag und Datum, Suche und Sortierung, Großansicht mit Blättern, Zeitraffer und Wischen. Verlauf → Fotos nutzt dieselbe Galerie.
+- Sorten-Seite: Abstände zwischen Tabellen, Stammdaten und Knöpfen, Kennzahlen in 3 × 2, lange Angaben (Aroma) kompakt.
+- Etiketten: QR-Code ein- und ausschaltbar, ohne Anzahl Samen, Generation groß, dazu Monat und Jahr (aus dem Datum des Saatguts).
+
+## 3.10.0
+
+- Verlauf: senkrechte Marken für Blüte und Ernte (tatsächlich oder nach Soll) und „heute“, Runoff-Mittel in den EC- und pH-Diagrammen, Achsenbeschriftung mit passender Nachkommastellenzahl.
+- Neu unter „Mehr“: Zielwerte für pH und EC, im Diagramm als grünes Band.
+- Neuer Reiter Verlauf → Wochen: Tabelle je Woche seit Keimung (Phase, Einträge, Liter, Ø EC und pH mit Veränderung zur Vorwoche, Höhe, Zuwachs, Runoff) und Balkendiagramme für Liter, Zuwachs und EC.
+- Sicherung: Liste der Tagessicherungen mit „Wiederherstellen“, ZIP mit Fotos hochladen und zurückspielen. Vor jeder Wiederherstellung wird der aktuelle Stand abgelegt (die letzten 10 bleiben).
+- Vergleich: sinnvoller Standard-Stichtag, Zahlen rechtsbündig. Mehr-Seite: Zielwerte in einer Reihe, Lesbarkeit des Berichtsknopfs.
+
 ## 3.9.1
 
 - Tabellen überarbeitet: Datum und Wochentag in einer Zeile, kompakte Leertage, feste schmale Aktionsspalte rechts (bleibt beim Scrollen sichtbar, „Eintrag“ erscheint beim Darüberfahren), kein Silbentrennen, Art-Spalte umbricht Meilensteine.

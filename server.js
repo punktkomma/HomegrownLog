@@ -59,6 +59,54 @@ function zipSenden(res, dateien) {
 
 const lesen = () => JSON.parse(fs.readFileSync(DATEI, 'utf8'));
 
+// ZIP lesen (Speichern oder Deflate, kein ZIP64). Nur daten.json und fotos/<name> werden übernommen.
+function zipLesen(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65535); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Kein ZIP');
+  const n = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
+  if (n > 20000 || n === 0xFFFF) throw new Error('Zu viele Dateien');
+  const aus = [];
+  for (let i = 0; i < n; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('Kaputtes ZIP');
+    const methode = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), usize = buf.readUInt32LE(p + 24), nl = buf.readUInt16LE(p + 28), el = buf.readUInt16LE(p + 30), kl = buf.readUInt16LE(p + 32), off = buf.readUInt32LE(p + 42);
+    const name = buf.toString('utf8', p + 46, p + 46 + nl).replace(/\\/g, '/');
+    p += 46 + nl + el + kl;
+    const ok = name === 'daten.json' || (name.startsWith('fotos/') && FOTO_NAME.test(name.slice(6)));
+    if (!ok) continue;
+    if (usize > (name === 'daten.json' ? 20e6 : 10e6)) throw new Error('Datei zu groß');
+    if (buf.readUInt32LE(off) !== 0x04034b50) throw new Error('Kaputtes ZIP');
+    const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28), roh = buf.subarray(start, start + csize);
+    const inhalt = methode === 0 ? roh : methode === 8 ? zlib.inflateRawSync(roh, { maxOutputLength: usize + 1 }) : null;
+    if (!inhalt || inhalt.length !== usize || crc32(inhalt) !== buf.readUInt32LE(p - (46 + nl + el + kl) + 16)) throw new Error('Datei im ZIP beschädigt');
+    aus.push({ name, inhalt });
+  }
+  return aus;
+}
+const STRUKTUR = ['pflanzen','ereignisse','produkte','sorten','schraenke','chargen'];
+const strukturOk = d => !!d && STRUKTUR.every(k => Array.isArray(d[k]) && d[k].every(x => x && typeof x === 'object' && typeof x.id === 'string'));
+// Aktuellen Stand sichern, dann neue Daten schreiben. Die Revision steigt, offene Browser-Fenster müssen neu laden.
+function ersetzen(neu) {
+  const alt = lesen(), altRev = Number.isInteger(alt.rev) ? alt.rev : 0;
+  const t = new Date().toISOString().replace(/[-:.]/g, '').replace('T', '-').slice(0, 18);
+  fs.copyFileSync(DATEI, path.join(BACKUPS, `vor-wiederherstellung-${t}.json`));
+  const alle = fs.readdirSync(BACKUPS).filter(n => /^vor-wiederherstellung-[\d-]+\.json$/.test(n)).sort();
+  for (const n of alle.slice(0, -10)) fs.unlinkSync(path.join(BACKUPS, n));
+  delete neu.appVersion; delete neu.exportiertAm;
+  neu.rev = altRev + 1;
+  schreiben(neu);
+  return neu.rev;
+}
+function sicherungen() {
+  return fs.readdirSync(BACKUPS).filter(n => /^(daten-\d{4}-\d{2}-\d{2}|vor-wiederherstellung-[\d-]+)\.json$/.test(n)).sort().reverse().map(name => {
+    const f = path.join(BACKUPS, name), st = fs.statSync(f);
+    let pflanzen = null, ereignisse = null;
+    try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); pflanzen = d.pflanzen.length; ereignisse = d.ereignisse.length; } catch {}
+    return { name, vorher: name.startsWith('vor-'), geaendert: st.mtime.toISOString(), bytes: st.size, pflanzen, ereignisse };
+  });
+}
+
 function schreiben(daten) {
   // Vor der ersten Änderung eines Tages den alten Stand sichern
   const sicherung = path.join(BACKUPS, `daten-${new Date().toISOString().slice(0, 10)}.json`);
@@ -135,6 +183,37 @@ http.createServer(async (req, res) => {
       const dateien = [{ name: 'daten.json', pfad: DATEI }, ...fs.readdirSync(FOTOS).filter(n => FOTO_NAME.test(n)).map(n => ({ name: 'fotos/' + n, pfad: path.join(FOTOS, n) }))];
       res.writeHead(200, { 'Content-Type': 'application/zip', 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="grownlog-backup-${new Date().toISOString().slice(0, 10)}.zip"` });
       return zipSenden(res, dateien);
+    }
+
+    if (url === '/api/sicherungen' && req.method === 'GET') return antwort(res, 200, sicherungen());
+
+    if (url === '/api/sicherungen/wiederherstellen' && req.method === 'POST') {
+      if (!typ.startsWith('application/json')) return antwort(res, 415, {});
+      let name; try { name = JSON.parse(await body(req, 1e5)).name; } catch { return antwort(res, 400, {}); }
+      if (typeof name !== 'string' || !sicherungen().some(x => x.name === name)) return antwort(res, 404, {});
+      let neu; try { neu = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch { return antwort(res, 422, {}); }
+      if (!strukturOk(neu)) return antwort(res, 422, {});
+      return antwort(res, 200, { rev: ersetzen(neu) });
+    }
+
+    // ZIP aus „Komplett mit Fotos“ zurückspielen: ersetzt die Daten, fehlende Fotos werden ergänzt
+    if (url === '/api/wiederherstellen' && req.method === 'POST') {
+      if (!typ.startsWith('application/zip') && !typ.startsWith('application/octet-stream')) return antwort(res, 415, {});
+      let dateien, neu;
+      try {
+        dateien = zipLesen(await body(req, 400e6));
+        const j = dateien.find(x => x.name === 'daten.json');
+        neu = JSON.parse(j.inhalt.toString('utf8'));
+      } catch (e) { if (e.message === 'zu groß') throw e; return antwort(res, 422, { fehler: 'Keine gültige GrownLog-Sicherung.' }); }
+      if (!strukturOk(neu)) return antwort(res, 422, { fehler: 'Keine gültige GrownLog-Sicherung.' });
+      let fotos = 0;
+      for (const { name, inhalt } of dateien) {
+        if (name === 'daten.json') continue;
+        const f = name.slice(6);
+        if (!bildOk(inhalt, path.extname(f))) continue;
+        if (!fs.existsSync(path.join(FOTOS, f))) { fs.writeFileSync(path.join(FOTOS, f), inhalt); fotos++; }
+      }
+      return antwort(res, 200, { rev: ersetzen(neu), fotos });
     }
 
     if (url === '/api/daten' && req.method === 'GET') return antwort(res, 200, lesen());

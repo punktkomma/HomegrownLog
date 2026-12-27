@@ -28,7 +28,7 @@ function auswTabelle(titel, gruppen) {
   const sp = AUSW_SPALTEN.filter(([k]) => gruppen.some(g => da(g[k]))); // Spalten ohne einen einzigen Wert ausblenden
   const best = Object.fromEntries(sp.filter(s => s[3]).map(([k]) => [k, gruppen.length > 1 ? Math.max(...gruppen.map(g => g[k]).filter(da)) : null]));
   const erste = titel.replace(/^Nach /, '');
-  return `<h2>${titel}</h2><div class="tabwrap"><table class="tagebuchtabelle auswtabelle"><thead><tr><th>${esc(erste)}</th>${sp.map(([, l]) => `<th class="zahl">${l}</th>`).join('')}</tr></thead><tbody>
+  return `<h2>${titel}</h2><div class="tabwrap" tabindex="0"><table class="tagebuchtabelle auswtabelle"><thead><tr><th>${esc(erste)}</th>${sp.map(([, l]) => `<th class="zahl">${l}</th>`).join('')}</tr></thead><tbody>
     ${gruppen.map(g => `<tr><td class="tdat">${esc(g.name)}</td>${sp.map(([k,, st]) => `<td class="zahl ${da(g[k]) && g[k] === best[k] ? 'beste' : ''}">${da(g[k]) ? fmt(g[k], st) : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -43,7 +43,7 @@ function auswSchraenke(l) {
     return { durchgang: g[0].durchgang, schrank: g[0].schrank || '–', n: g.length, summe, watt: watt || '', proWatt: watt ? summe / watt : '' };
   }).filter(z => z.watt);
   if (!zeilen.length) return '';
-  return `<h2>Ertrag je Schrank und Watt</h2><div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Durchgang</th><th>Schrank</th><th class="zahl">Pflanzen</th><th class="zahl">Σ Trocken g</th><th class="zahl">Watt</th><th class="zahl">g pro Watt</th></tr></thead><tbody>
+  return `<h2>Ertrag je Schrank und Watt</h2><div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Durchgang</th><th>Schrank</th><th class="zahl">Pflanzen</th><th class="zahl">Σ Trocken g</th><th class="zahl">Watt</th><th class="zahl">g pro Watt</th></tr></thead><tbody>
     ${zeilen.map(z => `<tr><td>${esc(z.durchgang)}</td><td>${esc(z.schrank)}</td><td class="zahl">${z.n}</td><td class="zahl">${fmt(z.summe, 0)}</td><td class="zahl">${fmt(z.watt, 0)}</td><td class="zahl"><b>${fmt(z.proWatt, 2)}</b></td></tr>`).join('')}</tbody></table></div>
     <p class="leise">Watt aus „Mehr“ → Schränke, sonst der Mittelwert der eingetragenen Wattwerte.</p>`;
 }

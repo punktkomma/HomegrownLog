@@ -90,4 +90,4 @@ function designBlock() {
     <p class="leise">Sehr helle Farben werden für die Lesbarkeit automatisch etwas abgedunkelt.</p>
     <button class="haupt">Aussehen speichern</button> <button type="button" data-designreset>Standard wiederherstellen</button></form>`;
 }
-const designSpeichern = w => speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, name: w.name.trim() === STANDARD.name ? '' : w.name.trim(), logo: w.logo, akzent: w.akzent, nav: w.nav, farben: STANDARD.farben.map((_, i) => w['farbe' + i]) });
+const designSpeichern = w => speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, ziele: D.einstellungen.ziele, name: w.name.trim() === STANDARD.name ? '' : w.name.trim(), logo: w.logo, akzent: w.akzent, nav: w.nav, farben: STANDARD.farben.map((_, i) => w['farbe' + i]) });

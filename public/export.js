@@ -29,9 +29,9 @@ const ansatzKopf = () => ['Ansatz L', 'Ansatz EC', 'Ansatz pH', 'Ausgangs-EC', .
 
 const CSVS = {
   eintraege: ['Einträge', 'Eine Zeile pro Eintrag', () => tabelle(
-    ['Datum', 'Zeit', 'Art', 'Pflanzen', 'Durchgang', ...ansatzKopf(), ...WERTE.map(w => w[1]), 'Grund', 'Notiz', 'Fotos'],
+    ['Datum', 'Zeit', 'Art', 'Pflanzen', 'Durchgang', ...ansatzKopf(), ...WERTE.map(w => w[1]), 'Grund', 'Notiz', 'Fotos', 'Foto-Dateinamen'],
     exportEreignisse().map(e => { const ps = e.pflanzenIds.map(id => finde('pflanzen', id)).filter(Boolean), a = e.ansatz || {};
-      return [datumZahl(e.datum), e.zeit, typName(e.typ), ps.map(p => p.name).join(', '), [...new Set(ps.map(dg))].join(', '), ...ansatzSpalten(a), ...WERTE.map(([k]) => e.werte[k]), a.grund, e.notiz, e.fotos.length || '']; })),
+      return [datumZahl(e.datum), e.zeit, typName(e.typ), ps.map(p => p.name).join(', '), [...new Set(ps.map(dg))].join(', '), ...ansatzSpalten(a), ...WERTE.map(([k]) => e.werte[k]), a.grund, e.notiz, e.fotos.length || '', e.fotos.map(f => f.original || f.datei).join('; ')]; })),
   ],
   pflanzeneintraege: ['Je Pflanze', 'Eine Zeile pro Pflanze und Eintrag, mit Tag und Woche', () => { const ids = exportPflanzenIds(); return tabelle(
     ['Datum', 'Zeit', 'Art', 'Pflanze', 'Durchgang', 'Tag', 'Woche', 'Höhe cm', 'Gießen L', 'Runoff EC', 'Runoff pH', ...ansatzKopf(), ...WERTE.map(w => w[1]), 'Grund', 'Notiz', 'Pflanzennotiz'],
@@ -76,8 +76,10 @@ function seiteExport() {
   <div class="karte"><strong>Sicherung</strong>
     <div class="exporte"><a class="knopf" href="/api/backup" download>Komplett mit Fotos (ZIP)<small>daten.json und alle Fotos</small></a>
       <button id="json">Nur Daten (JSON)<small>ohne Fotos, zum Wiederherstellen unten</small></button></div>
-    <p class="leise">ZIP wiederherstellen: Server stoppen, ZIP entpacken, <code>daten.json</code> und den Ordner <code>fotos</code> in <code>data/</code> legen, Server starten.</p>
-    <label>JSON wiederherstellen (ersetzt alles)<input type="file" id="import" accept=".json,application/json"></label></div>
+    <p class="leise">Ältere Stände (täglich automatisch) und vor jeder Wiederherstellung der Stand davor:</p>
+    <div id="sicherungen"><p class="leise">Lade Sicherungen …</p></div>
+    <label>ZIP wiederherstellen (Daten und Fotos, ersetzt alles)<input type="file" id="importzip" accept=".zip,application/zip"></label>
+    <label>Nur JSON wiederherstellen (ersetzt alles)<input type="file" id="import" accept=".json,application/json"></label></div>
   ${seiteDatenpruefung()}
   <div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
   <p class="leise">GrownLog ${esc(versionText())}</p>`;
@@ -149,6 +151,7 @@ async function exportKlick(b) {
     addEventListener('afterprint', () => { document.title = alt; }, { once: true });
     print();
   }
+  else if (d.zurueckspielen) await wiederherstellen('/api/sicherungen/wiederherstellen', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: d.zurueckspielen }) }, 'Alle aktuellen Daten durch diese Sicherung ersetzen? Der jetzige Stand wird vorher als Sicherung abgelegt.');
   else if (b.id === 'leeren') {
     if (confirm('Wirklich alle Pflanzen, Einträge und Saatgut löschen?') && await speichern(() => { D.pflanzen = []; D.ereignisse = []; D.chargen = []; D.aufgaben = []; D.regeln = D.regeln.filter(r => !r.pflanzeId); delete D.beispiel; })) { form = null; zeige(); }
   } else return false;
@@ -157,6 +160,10 @@ async function exportKlick(b) {
 $('#app').addEventListener('change', async ev => {
   const t = ev.target;
   if (t.dataset.exp) { exp[t.dataset.exp] = t.value; zeige(); }
+  if (t.id === 'importzip' && t.files[0]) {
+    const datei = t.files[0]; t.value = '';
+    await wiederherstellen('/api/wiederherstellen', { method:'POST', headers:{'Content-Type':'application/zip'}, body: datei }, `Alle aktuellen Daten durch „${datei.name}“ ersetzen? Der jetzige Stand wird vorher als Sicherung abgelegt, Fotos werden ergänzt.`);
+  }
   if (t.id === 'import' && t.files[0]) {
     try {
       const neu = JSON.parse(await t.files[0].text());
@@ -170,3 +177,26 @@ $('#app').addEventListener('change', async ev => {
     } catch { melde('Keine gültige GrownLog-Datei.'); }
   }
 });
+
+/* ---------- Wiederherstellen ---------- */
+async function sicherungenPruefen() {
+  const feld = $('#sicherungen');
+  if (!feld) return;
+  try {
+    const liste = await fetch('/api/sicherungen').then(r => r.ok ? r.json() : Promise.reject());
+    const zeit = s => new Date(s).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+    feld.innerHTML = liste.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Stand</th><th>Art</th><th class="zahl">Pflanzen</th><th class="zahl">Einträge</th><th class="aktion"><span class="nursr">Aktion</span></th></tr></thead><tbody>${liste.slice(0, 40).map(x =>
+      `<tr><td>${x.vorher ? zeit(x.geaendert) : datumZahl(x.name.slice(6, 16))}</td><td>${x.vorher ? 'vor Wiederherstellung' : 'Tagessicherung'}</td><td class="zahl">${x.pflanzen ?? '–'}</td><td class="zahl">${x.ereignisse ?? '–'}</td>
+      <td class="aktion"><button class="klein" data-zurueckspielen="${esc(x.name)}" ${x.pflanzen === null ? 'disabled' : ''} aria-label="Sicherung ${esc(x.name)} wiederherstellen">Wiederherstellen</button></td></tr>`).join('')}</tbody></table></div>
+      <p class="leise">Eine Tagessicherung zeigt den Stand vom Morgen des Tages, vor der ersten Änderung. Fotos werden nicht verändert.</p>` : '<p class="leise">Noch keine Sicherungen vorhanden.</p>';
+  } catch { feld.textContent = 'Sicherungen konnten nicht geladen werden.'; }
+}
+async function wiederherstellen(url, optionen, text) {
+  if (!confirm(text)) return;
+  try {
+    const r = await fetch(url, optionen), j = await r.json().catch(() => ({}));
+    if (!r.ok) { melde(j.fehler || (r.status === 404 ? 'Sicherung nicht gefunden.' : 'Wiederherstellen ist fehlgeschlagen.')); return; }
+    melde(j.fotos ? `Wiederhergestellt, ${j.fotos} Fotos ergänzt. Lade neu …` : 'Wiederhergestellt. Lade neu …');
+    setTimeout(() => location.reload(), 900);
+  } catch { melde('Wiederherstellen ist fehlgeschlagen.'); }
+}

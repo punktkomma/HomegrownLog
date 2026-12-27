@@ -33,7 +33,7 @@ function ergebnis(g) {
   };
 }
 function vergleichstabelle(a, b, zeilen, werteA, werteB) {
-  return `<table class="vergleich zweier"><thead><tr><th></th><th><i class="punktA"></i>${esc(a.name)}</th><th><i class="punktB"></i>${esc(b.name)}</th><th>Differenz</th></tr></thead><tbody>${zeilen.map(([k, titel, stellen]) => {
+  return `<table class="vergleich zweier"><thead><tr><th><span class="nursr">Kennzahl</span></th><th><i class="punktA"></i>${esc(a.name)}</th><th><i class="punktB"></i>${esc(b.name)}</th><th>Differenz</th></tr></thead><tbody>${zeilen.map(([k, titel, stellen]) => {
     const x = werteA[k], y = werteB[k], d = da(x) && da(y) ? y - x : '';
     const anzeigen = v => !da(v) ? '–' : k === 'ec' ? fmtEc(v) : k === 'ph' ? fmtPh(v) : fmt(v, stellen);
     return `<tr><td>${titel}</td><td>${anzeigen(x)}</td><td>${anzeigen(y)}</td><td>${da(d) ? (d > 0 ? '+' : d < 0 ? '−' : '±') + fmt(Math.abs(d), stellen) : '–'}</td></tr>`;
@@ -46,7 +46,9 @@ function seiteVergleich(alle) {
   if (!alle.includes(vergleichA)) vergleichA = alle.find(n => n !== vergleichB);
   const a = durchgangDaten(vergleichA), b = durchgangDaten(vergleichB);
   const max = Math.max(a.laenge, b.laenge);
-  const n = Math.min(max, Math.max(1, Number(stichtag) || Math.min(a.laenge, b.laenge)));
+  const datenTag = g => Math.max(0, ...g.ev.filter(e => e.ansatz || Object.values(e.proPflanze).some(q => da(q.hoehe))).map(e => e.tag));
+  const vorschlag = Math.min(...[a, b].map(datenTag).filter(x => x > 0), max);
+  const n = Math.min(max, Math.max(1, Number(stichtag) || vorschlag));
   const wahl = (id, wert, titel) => `<label>${titel}<select id="${id}">${alle.map(x => `<option ${x === wert ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
   const reihen = fn => [[a, 'var(--akzent)'], [b, 'var(--bernstein)']].map(([g, farbe]) => ({ name: g.name, farbe, punkte: fn(g) }));
   const je = wert => g => g.ev.map(e => [e.tag, wert(e, g)]).filter(([, v]) => da(v));

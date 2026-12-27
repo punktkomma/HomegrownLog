@@ -67,13 +67,13 @@ function sorteDetail(s) {
     <header class="held" style="--pf:var(--f${i % 6})">${bildOder(s.bild, s.kuerzel || s.name, `var(--f${i % 6})`)}
       <div><h1>${esc(s.name)}${s.archiviert ? ' <span class="status abgebrochen">archiviert</span>' : ''}</h1>
       <p>${[esc(s.zuechter), s.generation ? `Generation ${esc(s.generation)}` : '', eltern ? `aus ${eltern}` : '', sorteTyp(s) === 'photo' ? 'photoperiodisch' : ''].filter(Boolean).join(', ') || 'Noch keine Angaben zur Herkunft.'}</p>
-      ${angaben.length ? `<span class="fakten">${angaben.map(([k, v]) => `<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</span>` : ''}</div></header>
+      ${angaben.length ? `<span class="fakten">${angaben.map(([k, v]) => `<span class="${String(v).length > 24 ? 'lang' : ''}"><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</span>` : ''}</div></header>
     <p><a class="knopf" href="#saatgut/neu/${esc(s.id)}">Saatgut hinzufügen</a></p>
-    <dl class="kennzahlen">${karte('Samen im Bestand', z.bestand === '' ? '–' : z.bestand, `${z.ch.length} ${z.ch.length === 1 ? 'Saatgutcharge' : 'Saatgutchargen'}`)}${karte('Pflanzen', z.pf.length, `${z.pf.filter(p => p.status === 'aktiv').length} aktiv`)}
+    <dl class="kennzahlen kz6">${karte('Samen im Bestand', z.bestand === '' ? '–' : z.bestand, `${z.ch.length} ${z.ch.length === 1 ? 'Saatgutcharge' : 'Saatgutchargen'}`)}${karte('Pflanzen', z.pf.length, `${z.pf.filter(p => p.status === 'aktiv').length} aktiv`)}
       ${karte('Ernten', e.length, 'mit Gewicht oder Datum')}${karte('Ø Trocken', m(x => x.trocken), 'Gramm')}${karte('Ø Tage bis Ernte', m(x => x.tage), 'ab Keimung')}${karte('Ø Blüte ab Tag', m(x => x.blueteTag), 'ab Keimung')}</dl>
-    <h2>Saatgut</h2>${z.ch.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th></tr></thead><tbody>
+    <h2>Saatgut</h2>${z.ch.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th></tr></thead><tbody>
       ${z.ch.map(c => `<tr><td><a href="#saatgut/${esc(c.id)}"><b>${esc(saatgutName(c))}</b></a></td><td>${esc(generationVon(c)) || '–'}</td><td class="zahl">${bestandText(c)}</td><td class="zahl">${keimrateText(c)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="karte">Noch kein Saatgut zu dieser Sorte.</p>'}
-    <h2>Pflanzen</h2>${z.pf.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Pflanze</th><th>Durchgang</th><th>Status</th><th class="zahl">Trocken g</th></tr></thead><tbody>
+    <h2>Pflanzen</h2>${z.pf.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Pflanze</th><th>Durchgang</th><th>Status</th><th class="zahl">Trocken g</th></tr></thead><tbody>
       ${[...z.pf].sort((a, b) => b.keimdatum.localeCompare(a.keimdatum)).map(p => `<tr><td><a href="#pflanzen/${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td>${esc(p.durchgang)}</td><td>${esc(p.status)}</td><td class="zahl">${da(p.ernte?.trocken) ? fmt(p.ernte.trocken, 1) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="karte">Noch keine Pflanzen dieser Sorte.</p>'}
     ${listen()}${abschnitt('s-stamm', 'Stammdaten bearbeiten', sorteForm(s))}
     <p><button data-sortearchiv="${esc(s.id)}">${s.archiviert ? 'Wieder einblenden' : 'Archivieren'}</button> <button data-sorteweg="${esc(s.id)}">Sorte löschen</button></p>

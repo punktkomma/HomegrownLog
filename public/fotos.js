@@ -1,41 +1,70 @@
 'use strict';
 // Fotogalerie pro Durchgang mit Großansicht und Abspielen als Zeitraffer
-let fotoFilter = '', fotoListe = [];
+let fotoFilter = '', fotoListe = [], fotoSuche = '', fotoSortierung = 'alt';
+let fotoQuelle = { liste: [], bezug: null };
 const fotosImDurchgang = ps => {
   const ids = new Set(ps.map(p => p.id));
-  return sortiert().reverse().filter(e => e.pflanzenIds.some(id => ids.has(id))).flatMap(e => e.fotos.map(f => ({ datei: f.datei, datum: e.datum, pflanzeId: f.pflanzeId || (e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '') })));
+  return sortiert().reverse().filter(e => e.pflanzenIds.some(id => ids.has(id))).flatMap(e => e.fotos.map(f => ({ datei: f.datei, original: f.original || '', datum: e.datum, pflanzeId: f.pflanzeId || (e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '') })));
 };
+// Galerie mit Suche nach Dateiname, Sortierung und Gruppierung nach Woche. Wird in Verlauf → Fotos und auf der Pflanzenseite benutzt.
+function fotoGalerie(liste, bezug, einzeln = false) {
+  fotoQuelle = { einzeln, liste: liste.map(x => ({ ...x, original: x.original || '' })).sort((a, b) => a.datum.localeCompare(b.datum)), bezug };
+  return `<div class="fototools"><label class="fotosuche">Dateiname suchen<input type="search" id="fotosuche" value="${esc(fotoSuche)}" placeholder="z. B. IMG_2041" autocomplete="off"></label>
+    <label>Reihenfolge<select id="fotosort"><option value="alt" ${fotoSortierung === 'alt' ? 'selected' : ''}>Älteste zuerst</option><option value="neu" ${fotoSortierung === 'neu' ? 'selected' : ''}>Neueste zuerst</option></select></label></div>
+    <div id="fotogalerie">${fotoGalerieInnen()}</div>`;
+}
+function fotoGalerieInnen() {
+  const q = fotoSuche.trim().toLowerCase();
+  let l = fotoQuelle.liste.filter(f => !q || f.original.toLowerCase().includes(q));
+  if (fotoSortierung === 'neu') l = [...l].reverse();
+  fotoListe = l;
+  if (!l.length) return `<p class="karte">${q ? 'Kein Foto mit diesem Dateinamen.' : 'Noch keine Fotos.'}</p>`;
+  const wochen = new Map(), bz = fotoQuelle.bezug;
+  l.forEach((f, i) => { const p = finde('pflanzen', f.pflanzeId) || bz, w = p ? Math.max(1, Math.ceil(tagVon(p, f.datum) / 7)) : 0; if (!wochen.has(w)) wochen.set(w, []); wochen.get(w).push([f, i]); });
+  const mitName = fotoQuelle.liste.filter(f => f.original).length, gesamt = fotoQuelle.liste.length;
+  const hinweis = `<p class="leise">${q ? `${l.length} von ${gesamt} Fotos. ` : ''}Antippen für die Großansicht mit Blättern und Zeitraffer.${mitName < gesamt ? ` Dateiname gespeichert bei ${mitName} von ${gesamt}, bei älteren Fotos trägst du ihn im Eintrag nach.` : ''}</p>`;
+  const kachel = ([f, i]) => {
+      const p = finde('pflanzen', f.pflanzeId), t = (p || bz) ? tagVon(p || bz, f.datum) : 0;
+      return `<button data-foto="${i}" aria-label="Foto vom ${datumDe(f.datum)} öffnen${f.original ? ', ' + esc(f.original) : ''}"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt=""><small>${fotoQuelle.einzeln ? '' : esc(p?.name || 'Übersicht') + ', '}${t > 0 ? `Tag${NB}${t} · ` : ''}${datumZahl(f.datum).slice(0, 6)}${datumZahl(f.datum).slice(8)}</small><span class="fname" title="${esc(f.original)}">${esc(f.original || 'kein Dateiname')}</span></button>`;
+  };
+  if (fotoQuelle.einzeln) return hinweis + `<div class="fotoraster">${l.map((f, i) => kachel([f, i])).join('')}</div>`;
+  return hinweis +
+    [...wochen].map(([w, g]) => `<h2>Woche ${w}</h2><div class="fotoraster">${g.map(kachel).join('')}</div>`).join('');
+}
+document.addEventListener('input', ev => { if (ev.target.id === 'fotosuche') { fotoSuche = ev.target.value; const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'fotosort') { fotoSortierung = ev.target.value; const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
 function seiteFotos(alle) {
   const ps = D.pflanzen.filter(p => p.durchgang === durchgang);
   if (!ps.some(p => p.id === fotoFilter)) fotoFilter = '';
-  const bezug = aeltestePflanze(ps);
-  fotoListe = fotosImDurchgang(ps).filter(f => !fotoFilter || f.pflanzeId === fotoFilter);
-  const wochen = new Map();
-  fotoListe.forEach((f, i) => { const w = bezug ? Math.max(1, Math.ceil(tagVon(bezug, f.datum) / 7)) : 0; if (!wochen.has(w)) wochen.set(w, []); wochen.get(w).push([f, i]); });
+  const liste = fotosImDurchgang(ps).filter(f => !fotoFilter || f.pflanzeId === fotoFilter);
   return `<label>Durchgang<select id="durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
     <div class="chips reihe" style="margin:12px 0">${[['', 'Alle'], ...ps.map(p => [p.id, p.name])].map(([id, n]) => `<button data-fotofilter="${esc(id)}" class="${fotoFilter === id ? 'an' : ''}">${esc(n)}</button>`).join('')}</div>
-    ${fotoListe.length ? `<p class="leise">${fotoListe.length} Fotos. Antippen für die Großansicht. Dort blätterst du mit Zurück und Weiter (Pfeiltasten oder Wischen), „Abspielen“ startet den Zeitraffer.</p>` : '<p class="karte">Noch keine Fotos in dieser Auswahl. Hänge Fotos beim Eintrag an.</p>'}
-    ${[...wochen].map(([w, l]) => `<h2>Woche ${w}</h2><div class="fotoraster">${l.map(([f, i]) => `<button data-foto="${i}"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt=""><small>${esc(finde('pflanzen', f.pflanzeId)?.name || 'Übersicht')}, ${datumZahl(f.datum).slice(0, 5)}</small></button>`).join('')}</div>`).join('')}`;
+    ${fotoGalerie(liste, aeltestePflanze(ps))}`;
 }
 
 const lb = document.createElement('dialog');
 lb.id = 'lightbox';
-lb.innerHTML = '<img alt=""><p></p><div class="lbleiste"><div class="lbnav"><button data-lb="-1" aria-label="Vorheriges Foto">‹ Zurück</button><button data-lb="1" aria-label="Nächstes Foto">Weiter ›</button></div><div class="lbweitere"><button data-lb="play">Abspielen</button><label class="lbtempo">Tempo <select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label><button data-lb="x">Schließen</button></div></div>';
+lb.innerHTML = '<img alt=""><p class="lbtext"></p><p class="lbname"><span class="lbdatei"></span> <button data-lb="kopie" aria-label="Dateinamen kopieren">Kopieren</button> <a class="knopf" data-lbdl download>Speichern</a></p><div class="lbleiste"><div class="lbnav"><button data-lb="-1" aria-label="Vorheriges Foto">‹ Zurück</button><button data-lb="1" aria-label="Nächstes Foto">Weiter ›</button></div><div class="lbweitere"><button data-lb="play">Abspielen</button><label class="lbtempo">Tempo <select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label><button data-lb="x">Schließen</button></div></div>';
 document.body.append(lb);
 let lbIndex = 0, lbTimer = null, lbTempo = 900;
 function lbStopp() { clearInterval(lbTimer); lbTimer = null; lb.querySelector('[data-lb=play]').textContent = 'Abspielen'; }
 function lbZeige(i) {
   if (!fotoListe.length) return;
   lbIndex = (i + fotoListe.length) % fotoListe.length;
-  const f = fotoListe[lbIndex], p = finde('pflanzen', f.pflanzeId), bezug = p || aeltestePflanze(D.pflanzen.filter(x => x.durchgang === durchgang));
+  const f = fotoListe[lbIndex], p = finde('pflanzen', f.pflanzeId), bezug = p || fotoQuelle.bezug;
   lb.querySelector('img').src = '/fotos/' + f.datei;
   for (const n of [1, -1, 2]) new Image().src = '/fotos/' + fotoListe[(lbIndex + n + fotoListe.length) % fotoListe.length].datei; // Nachbarn vorladen, damit Blättern ohne Wartezeit läuft
-  lb.querySelector('p').textContent = `${p?.name || 'Übersicht'}, ${datumDe(f.datum)}${bezug && tagVon(bezug, f.datum) > 0 ? `, Tag ${tagVon(bezug, f.datum)}` : ''} (${lbIndex + 1} von ${fotoListe.length})`;
+  const dl = lb.querySelector('[data-lbdl]'), endung = f.datei.slice(f.datei.lastIndexOf('.'));
+  lb.querySelector('.lbdatei').textContent = f.original || 'Dateiname nicht gespeichert';
+  lb.querySelector('.lbname').classList.toggle('leer', !f.original);
+  dl.href = '/fotos/' + f.datei; dl.download = f.original ? f.original.replace(/\.[^.]*$/, '') + endung : `${(p?.name || 'foto').replace(/[^\w.-]+/g, '_')}-${f.datum}${endung}`;
+  lb.querySelector('.lbtext').textContent = `${p?.name || 'Übersicht'}, ${datumDe(f.datum)}${bezug && tagVon(bezug, f.datum) > 0 ? `, Tag ${tagVon(bezug, f.datum)}` : ''} (${lbIndex + 1} von ${fotoListe.length})`;
 }
 lb.addEventListener('click', ev => {
   if (ev.target === lb) return lb.close();
   const k = ev.target.dataset?.lb;
   if (k === 'x') lb.close();
+  else if (k === 'kopie') { const t = lb.querySelector('.lbdatei').textContent; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => melde('Dateiname kopiert'), () => { const r = document.createRange(); r.selectNodeContents(lb.querySelector('.lbdatei')); getSelection().removeAllRanges(); getSelection().addRange(r); melde('Dateiname markiert, mit Strg+C kopieren'); }); }
   else if (k === 'play') { if (lbTimer) lbStopp(); else { lb.querySelector('[data-lb=play]').textContent = 'Stopp'; lbTimer = setInterval(() => lbZeige(lbIndex + 1), lbTempo); } }
   else if (k) { lbStopp(); lbZeige(lbIndex + Number(k)); }
 });

@@ -52,7 +52,7 @@ function saatgutListe() {
   return `${listen()}<header class="seitenkopf"><h1>Saatgut</h1>${etiketteAn() ? '<a class="knopf zweit" href="#etiketten">Etiketten</a> ' : ''}<a class="knopf" href="#saatgut/neu">Neues Saatgut</a></header>
     ${sortenTabs('saatgut')}
     <div class="werkzeug">${suchfeld('Saatgut suchen')}<div class="chips reihe segment">${[['alle', 'Alle'], ['vorrat', 'Vorrätig'], ['leer', 'Aufgebraucht']].map(([k, l]) => `<button data-gfilter="${k}" class="${saatgutFilter === k ? 'an' : ''}">${l} <small>${n(k)}</small></button>`).join('')}</div></div>
-    ${liste.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th>Eltern</th><th>Herkunft</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th></tr></thead><tbody>
+    ${liste.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Saatgut</th><th>Generation</th><th>Eltern</th><th>Herkunft</th><th class="zahl">Bestand</th><th class="zahl">Keimrate</th></tr></thead><tbody>
       ${liste.map(c => { const s = finde('sorten', c.sorteId);
         return `<tr data-text="${esc([saatgutName(c), s?.name, c.mutter, c.vater, c.bezug, c.chargennr, c.lagerort, c.herkunft].join(' ').toLowerCase())}"><td><a href="#saatgut/${esc(c.id)}"><b>${esc(saatgutName(c))}</b></a>${(s && c.name) || c.lagerort ? `<small class="leise block">${esc([s && c.name ? s.name : '', c.lagerort].filter(Boolean).join(', '))}</small>` : ''}</td>
           <td>${esc(generationVon(c)) || '–'}</td><td class="breit">${esc(elternText(c, s)) || '–'}</td><td>${esc([c.herkunft, jahrVon(c)].filter(Boolean).join(', ')) || '–'}</td>
@@ -82,9 +82,9 @@ function saatgutDetail(c) {
     <form class="karte" data-form="entnahme" data-id="${esc(c.id)}"><div class="raster">${feld('Datum *', 'name="datum" required', heute(), 'date')}${zfeld('Anzahl Samen *', 'name="anzahl" required', '')}
       <label>Grund<select name="grund">${ENTNAHMEGRUENDE.map(x => `<option>${x}</option>`).join('')}</select></label>${feld('Notiz', 'name="notiz"', '')}</div>
       <button class="haupt">Entnahme eintragen</button></form>
-    ${eintraege.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Datum</th><th class="zahl">Anzahl</th><th>Grund</th><th>Notiz</th><th></th></tr></thead><tbody>
+    ${eintraege.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Datum</th><th class="zahl">Anzahl</th><th>Grund</th><th>Notiz</th><th></th></tr></thead><tbody>
       ${eintraege.map(x => `<tr><td>${datumZahl(x.datum)}</td><td class="zahl">${x.anzahl}</td><td>${esc(x.grund)}</td><td class="breit">${esc(x.notiz)}</td><td><button class="still" data-entnahmeweg="${esc(c.id)}|${esc(x.id)}" aria-label="Entnahme löschen">×</button></td></tr>`).join('')}</tbody></table></div>` : ''}
-    <h2>Pflanzen aus diesem Saatgut</h2>${pf.length ? `<div class="tabwrap"><table class="tagebuchtabelle"><thead><tr><th>Pflanze</th><th>Durchgang</th><th>Keimdatum</th><th>Status</th></tr></thead><tbody>
+    <h2>Pflanzen aus diesem Saatgut</h2>${pf.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Pflanze</th><th>Durchgang</th><th>Keimdatum</th><th>Status</th></tr></thead><tbody>
       ${[...pf].sort((x, y) => y.keimdatum.localeCompare(x.keimdatum)).map(p => `<tr><td><a href="#pflanzen/${esc(p.id)}"><b>${esc(p.name)}</b></a></td><td>${esc(p.durchgang)}</td><td>${datumZahl(p.keimdatum)}</td><td>${esc(p.status)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="karte">Noch keine Pflanze aus diesem Saatgut.</p>'}
     ${listen()}${abschnitt('g-stamm', 'Saatgut bearbeiten', saatgutForm(c))}
     <p><button data-saatgutweg="${esc(c.id)}">Saatgut löschen</button></p>`;

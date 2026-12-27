@@ -91,7 +91,7 @@ function tagebuchTabelle(liste, bezug, ps) {
       <div class="spaltenwahl">${SPALTEN.map(([k, l]) => `<label><input type="checkbox" data-spalte="${k}" ${tabSpalten.has(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div></details>
     <div class="tabwerkzeug"><label class="schalter"><input type="checkbox" data-leeretage ${tabLeer ? 'checked' : ''}> Tage ohne Eintrag anzeigen</label>
       ${tabLeer && body.includes('id="heutezeile"') ? '<button type="button" data-zuheute>Zu heute springen</button>' : ''}</div>
-    <div class="tabwrap"><table class="tagebuchtabelle"><thead><tr>
+    <div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
       ${tabSpalten.has('tag') ? '<th class="zahl">Tag</th>' : ''}<th>Art</th>
       ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>

@@ -116,7 +116,7 @@ function pflanzeDetail(p) {
     ${abschnitt('p-stamm', 'Angaben bearbeiten', stammForm(p))}
     ${abschnitt('p-ernte', 'Ernte und Bewertung', ernteForm(p))}
     ${hoehe.length ? diagramm('Höhe (cm)', [{ name:p.name, farbe:farbeVon(p.id), punkte:hoehe }]) : ''}
-    ${fotos.length ? `<h2>Fotos</h2><div class="fotos zeitreihe">${fotos.map(f => `<a href="/fotos/${esc(f.datei)}" target="_blank"><img loading="lazy" src="/fotos/${esc(f.datei)}" alt="Foto"><small>Tag${NB}${tagVon(p, f.datum)}</small></a>`).join('')}</div>` : ''}
+    ${fotos.length ? `<section class="pflanzefotos"><h2>Fotos <small class="leise">${fotos.length}</small></h2>${fotoGalerie(fotos.map(f => ({ ...f, pflanzeId: p.id })), p, true)}</section>` : ''}
     <h2>Letzte Einträge</h2>${ev.length ? `<div class="gruppe">${ev.slice(0, 8).map(e => eintragKarte(e, p)).join('')}</div>` : '<p class="karte">Noch keine Einträge zu dieser Pflanze.</p>'}`;
 }
 
@@ -194,7 +194,7 @@ async function pflanzenKlick(d) {
   else if (d.pflanzeweg) await pflanzeLoeschen(d.pflanzeweg);
   else if (d.blueteheute) { if (await speichern(() => { finde('pflanzen', d.blueteheute).bluete = heute(); })) zeige(); }
   else if (d.eintragfuer) { form = leeresFormular(); form.pflanzenIds = [d.eintragfuer]; form.geaendert = true; location.hash = 'neu'; }
-  else if ('designreset' in d) { if (confirm('Name, Logo und Farben zurücksetzen?') && await speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten })) zeige(); }
+  else if ('designreset' in d) { if (confirm('Name, Logo und Farben zurücksetzen?') && await speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, ziele: D.einstellungen.ziele })) zeige(); }
   else return false;
   return true;
 }

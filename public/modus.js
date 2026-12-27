@@ -1,8 +1,8 @@
 'use strict';
-// Darstellung: automatisch (wie das Gerät), hell oder dunkel. Die Wahl gilt pro Gerät und wird vor dem ersten Zeichnen gesetzt.
-const MODI = [['auto', 'Automatisch (wie das Gerät)'], ['hell', 'Hell'], ['dunkel', 'Dunkel']];
-let modusWahl = 'auto';
-try { const m = localStorage.getItem('grownlog-modus'); if (m === 'hell' || m === 'dunkel') modusWahl = m; } catch {}
+// Darstellung: Standard ist dunkel. Alternativ hell oder automatisch (wie das Gerät). Die Wahl gilt pro Gerät und wird vor dem ersten Zeichnen gesetzt.
+const MODI = [['dunkel', 'Dunkel (Standard)'], ['hell', 'Hell'], ['auto', 'Automatisch (wie das Gerät)']];
+let modusWahl = 'dunkel';
+try { const m = localStorage.getItem('grownlog-modus'); if (m === 'hell' || m === 'dunkel' || m === 'auto') modusWahl = m; } catch {}
 const systemDunkel = matchMedia('(prefers-color-scheme: dark)');
 let druckModus = false; // beim Drucken immer hell
 const istDunkel = () => !druckModus && (modusWahl === 'dunkel' || (modusWahl === 'auto' && systemDunkel.matches));
@@ -14,7 +14,7 @@ function modusAnwenden() {
   try { if (typeof designAnwenden === 'function' && D) designAnwenden(); } catch {} // Pflanzenfarben hängen vom Modus ab
 }
 function modusSetzen(m) {
-  modusWahl = MODI.some(x => x[0] === m) ? m : 'auto';
+  modusWahl = MODI.some(x => x[0] === m) ? m : 'dunkel';
   try { localStorage.setItem('grownlog-modus', modusWahl); } catch {}
   modusAnwenden();
 }
