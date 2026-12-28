@@ -15,7 +15,7 @@ function etikettKarte(c) {
 }
 function seiteEtiketten() {
   const offenDom = document.querySelector('.etiketten details'); if (offenDom) etikett.offen = offenDom.open; // Zustand direkt lesen, das toggle-Ereignis kommt sonst evtl. nach dem Neuzeichnen
-  if (!etiketteAn()) return `<a class="zurueck" href="#stamm">Mehr</a><h1>Etiketten</h1><p class="karte">Das Addon ist ausgeschaltet. Aktiviere es unter „Mehr“ → Erweiterungen.</p>`;
+  if (!etiketteAn()) return `<a class="zurueck" href="#stamm">Mehr</a><h1>Etiketten</h1><p class="karte">Das Addon ist ausgeschaltet. Aktiviere es unter <a href="#stamm">Mehr → Erweiterungen</a>.</p>`;
   const vorgabe = location.hash.split('/')[1];
   if (vorgabe && finde('chargen', vorgabe)) { etikett.ids = [vorgabe]; location.replace('#etiketten'); }
   const ids = etikettAuswahl(), [, breite, hoehe, qr, gp] = ETIKETT_GROESSEN[etikett.groesse], gesamt = ids.reduce((s, id) => s + etikettAnzahl(id), 0);

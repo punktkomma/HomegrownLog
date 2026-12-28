@@ -166,8 +166,7 @@ function ernteSpeichern(id, w) {
 async function pflanzeLoeschen(id) {
   const p = finde('pflanzen', id);
   const allein = D.ereignisse.filter(e => e.pflanzenIds.length === 1 && e.pflanzenIds[0] === id).length;
-  if (!confirm(`„${p.name}“ endgültig löschen?${allein ? ` Dabei gehen auch ${allein} Einträge verloren, die nur zu dieser Pflanze gehören.` : ''}`)) return;
-  const ok = await speichern(() => {
+  const ok = await mitRueckgaengig(`„${p.name}“ gelöscht${allein ? `, dazu ${allein} ${allein === 1 ? 'Eintrag' : 'Einträge'}` : ''}.`, () => {
     D.pflanzen = D.pflanzen.filter(x => x.id !== id);
     D.ereignisse = D.ereignisse.filter(e => !(e.pflanzenIds.length === 1 && e.pflanzenIds[0] === id));
     for (const e of D.ereignisse) { e.pflanzenIds = e.pflanzenIds.filter(x => x !== id); delete e.proPflanze[id]; }
@@ -194,7 +193,7 @@ async function pflanzenKlick(d) {
   else if (d.pflanzeweg) await pflanzeLoeschen(d.pflanzeweg);
   else if (d.blueteheute) { if (await speichern(() => { finde('pflanzen', d.blueteheute).bluete = heute(); })) zeige(); }
   else if (d.eintragfuer) { form = leeresFormular(); form.pflanzenIds = [d.eintragfuer]; form.geaendert = true; location.hash = 'neu'; }
-  else if ('designreset' in d) { if (confirm('Name, Logo und Farben zurücksetzen?') && await speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, ziele: D.einstellungen.ziele })) zeige(); }
+  else if ('designreset' in d) { if (await mitRueckgaengig('Design zurückgesetzt.', () => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, ziele: D.einstellungen.ziele })) zeige(); }
   else return false;
   return true;
 }

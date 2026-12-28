@@ -99,7 +99,7 @@ async function aufgabeKlick(d) {
   if (d.quittieren) {
     if (await speichern(() => finde('regeln', d.quittieren).quittiert = heute())) zeige();
   } else if (d.regelweg) {
-    if (confirm('Regel löschen?') && await speichern(() => D.regeln = D.regeln.filter(r => r.id !== d.regelweg))) zeige();
+    if (await mitRueckgaengig('Regel gelöscht.', () => D.regeln = D.regeln.filter(r => r.id !== d.regelweg))) zeige();
   } else if (d.erledigt) {
     if (await speichern(() => {
       const a = finde('aufgaben', d.erledigt);
@@ -108,7 +108,7 @@ async function aufgabeKlick(d) {
       if (a.alle) D.aufgaben.push({ ...a, id: neueId(), faellig: plusTage(heute(), a.alle), erledigtAm: '' });
     })) zeige();
   } else if (d.aufgabeweg) {
-    if (confirm('Erinnerung löschen?') && await speichern(() => D.aufgaben = D.aufgaben.filter(a => a.id !== d.aufgabeweg))) zeige();
+    if (await mitRueckgaengig('Erinnerung gelöscht.', () => D.aufgaben = D.aufgaben.filter(a => a.id !== d.aufgabeweg))) zeige();
   } else return false;
   return true;
 }

@@ -28,6 +28,7 @@ Einstellungen per Umgebungsvariable:
 |---|---|---|
 | `PORT` | Port des Servers | `3470` |
 | `ERLAUBTE_HOSTS` | Zusätzliche Hostnamen, mit Komma getrennt. IPs, `localhost`, `*.local` und Namen ohne Punkt sind immer erlaubt | leer |
+| `BACKUP_MAX_MB` | Obergrenze für alle Sicherungen zusammen in MB, danach fällt das Älteste weg | 200 |
 | `PASSWORT` | Passwortschutz (Benutzername beliebig) | aus |
 | `DATA_DIR` | Ordner für alle Daten | `./data` |
 
@@ -47,10 +48,10 @@ Alles liegt im Ordner `data/` (oder in `DATA_DIR`):
 |---|---|
 | `daten.json` | alle Einträge, Pflanzen, Sorten, Saatgut und Einstellungen |
 | `fotos/` | Fotos, verkleinert auf höchstens 1600 px und ohne Metadaten wie GPS. Sie heißen intern anders; der Originaldateiname steht in `daten.json` und in der App |
-| `backups/` | ein Stand pro Tag mit Änderungen (60 Tage) und die letzten 10 Stände vor einer Wiederherstellung, ohne Fotos und auf demselben Datenträger |
+| `backups/` | Stände ohne Fotos, auf demselben Datenträger. Aufbewahrung gestaffelt: 14 Tage täglich, 8 Wochen wöchentlich, 12 Monate monatlich, dazu die letzten 10 eigenen Sicherungen und die letzten 5 Stände vor einer Wiederherstellung. Gesamtgrenze `BACKUP_MAX_MB` (Standard 200) |
 | `papierkorb/` | aussortierte Fotos, Löschen von Hand |
 
-Sicherung: Unter „Mehr“ → Export und Sicherung gibt es eine ZIP-Datei mit Daten und allen Fotos. Wiederherstellen geht dort ebenfalls: eine Tagessicherung aus der Liste zurückspielen oder eine ZIP-Datei hochladen (ersetzt die Daten, fehlende Fotos werden ergänzt). Vorher legt GrownLog den aktuellen Stand als Sicherung ab. Notfalls von Hand: Server stoppen, `daten.json` und `fotos` nach `data/` kopieren, Server starten.
+Sicherung: Unter „Mehr“ → Sicherung gibt es „Jetzt sichern“, eine ZIP-Datei mit Daten und allen Fotos und die Liste aller Stände. Älteres räumt GrownLog selbst auf („Jetzt aufräumen“ macht es sofort). Wiederherstellen geht dort ebenfalls: einen Stand aus der Liste zurückspielen oder eine ZIP-Datei hochladen (ersetzt die Daten, fehlende Fotos werden ergänzt). Vorher legt GrownLog den aktuellen Stand als Sicherung ab. Notfalls von Hand: Server stoppen, `daten.json` und `fotos` nach `data/` kopieren, Server starten.
 
 Zwei PCs oder Geräte gleichzeitig zu benutzen ist möglich. Der Server meldet einen Konflikt, statt Änderungen zu überschreiben.
 
@@ -76,6 +77,16 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 
 - **Photoperiodische Sorten:** schaltet den Typ „Photoperiodisch“ bei der Sorte frei.
 - **Saatgut-Etiketten mit QR-Code:** druckt Etiketten (50 × 25, 70 × 35 oder 90 × 45 mm) mit Sorte, Generation (groß), Monat und Jahr, Eltern, Charge und Lagerort. Der QR-Code öffnet die Saatgutseite und lässt sich ausschalten. Dafür GrownLog über die Adresse im Heimnetz öffnen (nicht `localhost`), sonst zeigt der QR-Code auf `localhost`. Knöpfe erscheinen unter Saatgut, wenn das Addon an ist. Pro Saatgut stellst du ein, wie viele Etiketten gedruckt werden (1 bis 99). Auswahl und Anzahl werden nicht gespeichert.
+
+## Tests
+
+Zwei Teile, beide starten ihren eigenen Server mit eigenem Datenordner. Deine echten Daten werden nie angefasst.
+
+- `npm run test:api` (nur Node, keine Pakete): Speichern und Revisionen, Ablehnen ungültiger Daten, Auslieferung der Dateien, Start mit defekter `daten.json`, Aufbewahrung und Größenlimit der Sicherungen, Wiederherstellen aus Sicherung und ZIP, Schutz vor fremden Dateinamen.
+- `npm run test:browser` (Python): Abläufe im Browser, Dark-Mode (der Standard), große Datenmenge (30 Pflanzen, 186 Einträge, 276 Fotos), Barrierefreiheit. Einmalig: `pip install playwright pillow`, `playwright install chromium`. Optional: `pip install opencv-python-headless` (QR-Test) und `npm install --no-save axe-core` (Barrierefreiheitsprüfung).
+- `npm test` führt beides aus. Einzelne Tests: `python3 tests/run.py test29`. Vor dem Lauf darf kein GrownLog auf Port 8099 oder 3470 laufen.
+
+Ein Test gilt als fehlgeschlagen bei Exit-Code ≠ 0, Traceback oder einer Zeile, die mit `FEHL` oder `FAIL` beginnt. Die Tests brauchen Linux oder macOS (Pfad `/tmp/grownlog-test`), unter Windows also WSL.
 
 ## Update
 
@@ -107,10 +118,10 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
     Dockerfile           Container-Image
     docker-compose.yml   Start mit Docker, Daten in ./data
     beispiel.json        erfundene Beispieldaten
-    package.json         Version des Servers und Startbefehl
+    package.json         Version des Servers, Start- und Testbefehle
+    tests/api.test.js    API-Tests (nur Node)
+    tests/run.py         Runner für die Browser-Tests in tests/browser/
     public/version.js    Version der Programmdateien (bei Updates beide gleich halten)
-    public/wochen.js     Verlauf: Marken, Zielbänder, Wochenauswertung
-    public/modus.js      Hell/Dunkel-Umschaltung (pro Gerät)
     public/
       index.html         Rahmen und Menü
       style.css          Struktur und Layout
@@ -119,16 +130,18 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
       design.js          Name, Logo, Farben
       aufgaben.js        Erinnerungen und Regeln
       pflanzen.js        Pflanzen und Ernte
-      sorten.js          Sortenverwaltung
       etiketten.js       Addon Etiketten
       qr.js              QR-Code-Erzeugung
       saatgut.js         Saatgutverwaltung, Entnahmen, Bestand
       sorten.js          Sortenverwaltung
       vergleich.js       Durchgangsvergleich
+      wochen.js          Verlauf: Marken, Zielbänder, Wochenauswertung
+      sicherung.js       Seite Sicherung: Stände, Aufräumen, Wiederherstellen
+      modus.js           Dunkel/Hell/Automatisch (pro Gerät)
       auswertung.js      Ertrag und Kennzahlen
       fotos.js           Fotogalerie
       tabelle.js         Tagebuch als Tabelle
-      export.js          CSV, Bericht, Sicherung, Import
+      export.js          CSV, Bericht, Import
       daten.js           Datenprüfung
       logo.svg           Hanfblatt-Logo
       icon.png           Symbol für den Startbildschirm

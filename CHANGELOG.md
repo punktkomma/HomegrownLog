@@ -1,5 +1,32 @@
 # Änderungen
 
+## 3.14.0
+
+- Tests im Projekt: `npm test` (API-Tests nur mit Node, Browser-Tests mit Python und Playwright, Details im README). Jeder Test läuft mit frischem Server und eigenem Datenordner.
+- Knopfsystem: drei Größen (Normal 42, Haupt 46, Klein 32 px) mit einer Schrift, überall gleich. Vorher gab es sieben Höhen und vier Schriftgrößen.
+- Großansicht der Fotos neu aufgebaut: Titel und Schließen oben, darunter Zurück/Weiter als Paar und Zeitraffer mit Tempo als Gruppe, unten Dateiname mit Kopieren und Speichern. Am Handy zweispaltig und volle Breite.
+- Fotos im Eintrag-Formular: Liste statt Kachelwand (Vorschau, Pflanze, Dateiname, Entfernen in einer Zeile), eigener Knopf „Fotos auswählen“.
+- Tagebuch: Karten/Tabelle-Schalter im Kopf neben dem Durchgang.
+
+## 3.13.1
+
+- Defekte `daten.json` beim Start: GrownLog beendet sich nicht mehr, sondern legt die defekte Datei als `daten.defekt-<Zeit>.json` zur Seite und spielt den neuesten gültigen Stand aus den Sicherungen zurück. Ein Hinweis steht auf der Seite „Sicherung“. Gibt es keine gültige Sicherung, bleibt es bei der Fehlermeldung.
+- Speichern schreibt die Datei vor dem Umbenennen auf den Datenträger (fsync), das schützt bei Stromausfall, vor allem auf SD-Karten.
+- Beim Speichern werden doppelte IDs abgelehnt.
+
+## 3.13.0
+
+- Löschen ohne Rückfrage, dafür mit „Rückgängig“ (neun Sekunden lang): Einträge, Pflanzen samt Einträgen, Saatgut, Sorten, Regeln, Erinnerungen, Entnahmen, Stammdaten, Design zurücksetzen. Rückfragen bleiben nur dort, wo nichts rückgängig zu machen ist (Sicherung löschen, alle Daten löschen, Wiederherstellen, Zusammenlegen).
+- Eintrag-Formular: Fehler erscheinen direkt am Feld (markiert, mit Text, Fokus springt hin), Enter in einem Zahlen- oder Datumsfeld speichert, Typ und Pflanzenauswahl des letzten Eintrags sind vorbelegt.
+- Durchgang, Pflanzenfilter, Art-Filter und Verlauf-Reiter bleiben nach Neuladen erhalten.
+- Leerzustände: Tagebuch, Verlauf, Bericht und Etiketten sagen jetzt, was als Nächstes zu tun ist. Ein Filter ohne Treffer hat „Filter zurücksetzen“.
+- Keine Verbindung beim Start: eigene Seite mit „Erneut versuchen“. Beim Speichern ohne Verbindung bleiben die Eingaben stehen.
+
+## 3.12.0
+
+- Sicherungen wachsen nicht mehr unbegrenzt: 14 Tage täglich, 8 Wochen wöchentlich, 12 Monate monatlich (jeweils der älteste Stand der Woche/des Monats fällt weg, der neueste bleibt), eigene Sicherungen die letzten 10, Stände vor einer Wiederherstellung die letzten 5. Zusätzlich Obergrenze `BACKUP_MAX_MB` (Standard 200), dann fällt das Älteste weg. Aufgeräumt wird beim Start und nach jedem Speichern.
+- Eigene Seite „Sicherung“ (Mehr → Sicherung): Status, „Jetzt sichern“, ZIP/JSON herunterladen, Stände nach Täglich/Wöchentlich/Monatlich/Eigene/Vor Wiederherstellung gruppiert, Wiederherstellen, Löschen eigener Stände, „Jetzt aufräumen“, Import aus Datei.
+
 ## 3.11.0
 
 - Dunkel ist jetzt der Standard. Hell und „Automatisch“ bleiben unter „Mehr“ wählbar.

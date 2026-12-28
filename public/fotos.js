@@ -44,7 +44,13 @@ function seiteFotos(alle) {
 
 const lb = document.createElement('dialog');
 lb.id = 'lightbox';
-lb.innerHTML = '<img alt=""><p class="lbtext"></p><p class="lbname"><span class="lbdatei"></span> <button data-lb="kopie" aria-label="Dateinamen kopieren">Kopieren</button> <a class="knopf" data-lbdl download>Speichern</a></p><div class="lbleiste"><div class="lbnav"><button data-lb="-1" aria-label="Vorheriges Foto">‹ Zurück</button><button data-lb="1" aria-label="Nächstes Foto">Weiter ›</button></div><div class="lbweitere"><button data-lb="play">Abspielen</button><label class="lbtempo">Tempo <select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label><button data-lb="x">Schließen</button></div></div>';
+lb.innerHTML = `<div class="lbkopf"><p class="lbtext" aria-live="polite"></p><button data-lb="x" class="lbx" aria-label="Schließen">✕</button></div>
+  <img alt="">
+  <div class="lbfuss">
+    <div class="lbgruppe lbnav" role="group" aria-label="Blättern"><button data-lb="-1" aria-label="Vorheriges Foto">‹ Zurück</button><button data-lb="1" aria-label="Nächstes Foto">Weiter ›</button></div>
+    <div class="lbgruppe lbzeit" role="group" aria-label="Zeitraffer"><button data-lb="play">Abspielen</button><label class="lbtempo"><span>Tempo</span><select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label></div>
+  </div>
+  <p class="lbname"><span class="lbdatei"></span><span class="lbgruppe"><button data-lb="kopie" aria-label="Dateinamen kopieren">Kopieren</button><a class="knopf" data-lbdl download>Speichern</a></span></p>`;
 document.body.append(lb);
 let lbIndex = 0, lbTimer = null, lbTempo = 900;
 function lbStopp() { clearInterval(lbTimer); lbTimer = null; lb.querySelector('[data-lb=play]').textContent = 'Abspielen'; }

@@ -107,7 +107,7 @@ async function sorteSpeichern(id, w) {
 async function sorteLoeschen(id) {
   const s = finde('sorten', id), wo = verwendung('sorten', id);
   if (wo) return alert(`„${s.name}“ wird noch verwendet (${wo}). Archiviere die Sorte stattdessen, dann taucht sie nicht mehr in den Auswahllisten auf.`);
-  if (confirm(`„${s.name}“ endgültig löschen?`) && await speichern(() => D.sorten = D.sorten.filter(x => x.id !== id))) location.hash = 'sorten';
+  if (await mitRueckgaengig(`„${s.name}“ gelöscht.`, () => D.sorten = D.sorten.filter(x => x.id !== id))) location.hash = 'sorten';
 }
 async function sortenKlick(d) {
   if (d.sfilter) { sortenFilter = d.sfilter; zeige(); }

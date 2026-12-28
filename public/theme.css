@@ -496,3 +496,107 @@ select { max-width:100%; text-overflow:ellipsis; }
 label.wahl, label:has(> select) { min-width:0; max-width:100%; }
 .wahl { flex-wrap:wrap; max-width:100%; }
 .wahl select { flex:1 1 200px; min-width:0; max-width:100%; }
+
+/* ---------- Seite Sicherung ---------- */
+details.gruppe { margin:0 0 12px; }
+details.gruppe > summary { cursor:pointer; padding:10px 14px; font-weight:600; background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); min-height:var(--hoehe-klick,36px); display:flex; align-items:center; gap:8px; }
+details.gruppe[open] > summary { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-right-radius:0; }
+.sicherstatus .kennzahlen { margin-bottom:16px; }
+.sicherstatus .kennzahlen dd.sub { font-size:1rem; font-weight:500; }
+.tagebuchtabelle td.aktion button + button { margin-left:6px; }
+.tagebuchtabelle td.aktion { white-space:nowrap; }
+
+/* Sicherung: schmale Bildschirme */
+#sicherungen p.leise{hyphens:none;max-width:none}
+@media (max-width:640px){
+  #sicherungen .tagebuchtabelle th:nth-child(3),#sicherungen .tagebuchtabelle td:nth-child(3),
+  #sicherungen .tagebuchtabelle th:nth-child(4),#sicherungen .tagebuchtabelle td:nth-child(4){display:none}
+  #sicherungen .tagebuchtabelle td:first-child{white-space:normal}
+}
+
+/* Meldung mit Knopf */
+#meldung .meldeknopf{margin-left:10px;min-height:32px;padding:4px 12px;border-radius:9px;border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);background:transparent;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+#meldung .meldeknopf:hover{background:color-mix(in srgb,var(--bg) 18%,transparent)}
+#meldung .meldeknopf:focus-visible{outline:2px solid var(--bg);outline-offset:2px}
+
+/* Fehler direkt am Feld */
+.feldfehler{margin:4px 0 0;font-size:.86rem;font-weight:600;color:var(--rose)}
+[aria-invalid=true]{border-color:var(--rose)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--rose) 28%,transparent)}
+
+/* Leerzustände */
+.leerhinweis{text-align:center;padding:28px 20px}
+.leerhinweis p{margin:0 auto 10px;max-width:46ch}
+
+/* ---------- Großansicht: ein Knopfstil, klare Gruppen ---------- */
+#lightbox { padding:14px 16px 16px; }
+#lightbox .lbkopf { display:flex; align-items:center; gap:12px; margin:0 0 10px; }
+#lightbox .lbtext { flex:1; margin:0; text-align:left; font-size:.95rem; line-height:1.35; }
+#lightbox button, #lightbox a.knopf, #lightbox select { min-height:42px; padding:6px 16px; font:inherit; font-size:.92rem; font-weight:600; color:#fff; border-radius:10px; border:1px solid rgb(255 255 255 / .18); background:rgb(255 255 255 / .1); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+#lightbox button:hover, #lightbox a.knopf:hover { background:rgb(255 255 255 / .2); }
+#lightbox button:focus-visible, #lightbox a.knopf:focus-visible, #lightbox select:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+#lightbox .lbx { flex:none; width:42px; padding:0; font-size:1.05rem; }
+#lightbox .lbfuss { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:14px 0 12px; }
+#lightbox .lbgruppe { display:inline-flex; }
+#lightbox .lbgruppe > * { border-radius:0; }
+#lightbox .lbgruppe > *:first-child { border-radius:10px 0 0 10px; }
+#lightbox .lbgruppe > *:last-child { border-radius:0 10px 10px 0; }
+#lightbox .lbgruppe > * + * { margin-left:-1px; }
+#lightbox .lbnav button { min-width:120px; min-height:46px; font-size:1rem; }
+#lightbox .lbtempo { display:inline-flex; align-items:stretch; margin:0; }
+#lightbox .lbtempo span { display:inline-flex; align-items:center; padding:0 12px; font-size:.85rem; font-weight:600; border:1px solid rgb(255 255 255 / .18); margin-left:-1px; background:rgb(255 255 255 / .05); }
+#lightbox .lbtempo select { border-radius:0 10px 10px 0; margin-left:-1px; padding-right:28px; background-color:#14151f; }
+#lightbox .lbname { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin:0; padding-top:12px; border-top:1px solid rgb(255 255 255 / .1); text-align:left; }
+#lightbox .lbname .lbdatei { font-size:.9rem; }
+#lightbox .lbname button, #lightbox .lbname a { min-height:42px; padding:6px 16px; font-size:.92rem; }
+@media (max-width:640px) {
+  #lightbox { padding:12px; }
+  #lightbox .lbfuss { flex-direction:column; align-items:stretch; }
+  #lightbox .lbnav { display:grid; grid-template-columns:1fr 1fr; }
+  #lightbox .lbnav button { min-width:0; }
+  #lightbox .lbzeit { display:grid; grid-template-columns:1fr 1.2fr; }
+  #lightbox .lbtempo { display:grid; grid-template-columns:auto 1fr; }
+  #lightbox .lbtempo select { width:100%; }
+  #lightbox .lbname { flex-direction:column; align-items:stretch; text-align:center; }
+  #lightbox .lbname .lbgruppe { display:grid; grid-template-columns:1fr 1fr; }
+}
+#lightbox p { max-width:none; }
+#lightbox button, #lightbox a.knopf, #lightbox select { box-shadow:none; transform:none; }
+
+/* ---------- Fotos im Eintrag-Formular: Liste statt Kachelwand ---------- */
+.fotoquelle { display:grid; grid-template-columns:auto 1fr; gap:12px 20px; align-items:end; }
+.fotoquelle > label { margin:0; }
+.dateiknopf { display:flex !important; flex-direction:column; align-items:flex-start; gap:4px; position:relative; cursor:pointer; }
+.dateiknopf .knopf { font-size:var(--b-schrift); display:inline-flex; align-items:center; min-height:var(--b-haupt,46px); padding:8px 18px; }
+.dateiknopf input[type=file] { position:absolute; inset:0 0 auto 0; height:46px; width:100%; opacity:0; cursor:pointer; }
+.dateiknopf:focus-within .knopf { outline:2px solid var(--akzent); outline-offset:3px; }
+.fotoauswahl { display:flex; flex-direction:column; gap:8px; grid-template-columns:none; }
+.fotoauswahl figure { display:grid; grid-template-columns:96px 1fr auto; grid-template-areas:"bild felder weg"; gap:6px 14px; align-items:center; padding:8px 12px 8px 8px; }
+.fotoauswahl img { grid-area:bild; width:96px; height:72px; aspect-ratio:auto; }
+.fotoauswahl .fotofelder { grid-area:felder; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 12px; min-width:0; }
+.fotoauswahl .fotofelder label { margin:0; min-width:0; }
+.fotoauswahl .foto-weg { grid-area:weg; width:auto; align-self:center; background:transparent; }
+.fotoauswahl select, .fotoauswahl input { width:100%; min-height:38px; }
+.fotoleiste { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+@media (max-width:640px) {
+  .fotoquelle { grid-template-columns:1fr; }
+  .fotoauswahl figure { grid-template-columns:80px 1fr; grid-template-areas:"bild felder" "weg weg"; }
+  .fotoauswahl img { width:80px; height:60px; align-self:start; }
+  .fotoauswahl .fotofelder { grid-template-columns:1fr; }
+  .fotoauswahl .foto-weg { width:100%; }
+}
+.fotoauswahl .foto-weg, .fotoleiste button { min-height:38px; padding:6px 14px; font-size:.9rem; font-weight:600; }
+@media (max-width:640px) { .fotoauswahl .foto-weg { width:auto; justify-self:end; grid-column:1 / -1; } .fotoquelle .dateiknopf .knopf { width:100%; justify-content:center; } }
+.seitenkopf:has(.ansicht) h1 { margin-right:auto; }
+
+/* ---------- Knopfsystem: drei Größen, eine Schrift ----------
+   Normal 42 px (Standard, .knopf), Haupt 46 px (.haupt: Speichern, Anlegen), Klein 32 px (Aktionen in Karten und Tabellen).
+   Chips, Segmente, Reiter und Kacheln haben eigene Formen und bleiben ausgenommen. */
+:root { --b-normal:42px; --b-haupt:46px; --b-klein:32px; --b-schrift:.94rem; --b-schrift-klein:.85rem; }
+#app :is(button:where(:not([class]), [class=""]), button.haupt, a.knopf):not(.chips *, .segment *, .wochen *, .stand *, .fotoraster *, th *, .aktionen *, .exporte *, td *) {
+  min-height:var(--b-normal); padding:7px 18px; font-size:var(--b-schrift); font-weight:600; line-height:1.25; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+#app button.haupt:not(.chips *) { min-height:var(--b-haupt); padding:9px 26px; }
+#app :is(button.klein, .aktionen button, td button:not([class*=alslink]), .gruppenkopf button) {
+  min-height:var(--b-klein); padding:4px 14px; font-size:var(--b-schrift-klein); font-weight:600; border-radius:9px; }
+.exporte :is(button, a.knopf) { min-height:80px; }
+@media (pointer:coarse) { #app :is(button.klein, .aktionen button, td button:not([class*=alslink])) { min-height:40px; } }

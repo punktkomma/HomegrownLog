@@ -74,12 +74,8 @@ function seiteExport() {
       <button data-bericht class="haupt">Bericht zum Drucken<small>Durchgang mit Verlauf, als PDF speicherbar</small></button></div>
     <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>
   <div class="karte"><strong>Sicherung</strong>
-    <div class="exporte"><a class="knopf" href="/api/backup" download>Komplett mit Fotos (ZIP)<small>daten.json und alle Fotos</small></a>
-      <button id="json">Nur Daten (JSON)<small>ohne Fotos, zum Wiederherstellen unten</small></button></div>
-    <p class="leise">Ältere Stände (täglich automatisch) und vor jeder Wiederherstellung der Stand davor:</p>
-    <div id="sicherungen"><p class="leise">Lade Sicherungen …</p></div>
-    <label>ZIP wiederherstellen (Daten und Fotos, ersetzt alles)<input type="file" id="importzip" accept=".zip,application/zip"></label>
-    <label>Nur JSON wiederherstellen (ersetzt alles)<input type="file" id="import" accept=".json,application/json"></label></div>
+    <p class="leise">Daten und Fotos sichern, ältere Stände wiederherstellen und Dateien einspielen. Alte Sicherungen werden automatisch ausgedünnt.</p>
+    <a class="knopf" href="#sicherung">Zur Sicherung</a></div>
   ${seiteDatenpruefung()}
   <div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
   <p class="leise">GrownLog ${esc(versionText())}</p>`;
@@ -105,7 +101,7 @@ function eintragText(e) {
 function seiteBericht() {
   const alle = waehleDurchgang(), gruppe = alle.includes(exp.durchgang) ? exp.durchgang : durchgang;
   const ps = D.pflanzen.filter(p => p.durchgang === gruppe).sort((a, b) => a.keimdatum.localeCompare(b.keimdatum));
-  if (!ps.length) return '<div class="bericht"><p class="karte">Keine Pflanzen zum Berichten.</p></div>';
+  if (!ps.length) return '<div class="bericht"><p class="karte">Keine Pflanzen zum Berichten. <a href="#pflanzen">Lege zuerst eine Pflanze an.</a></p></div>';
   const ids = ps.map(p => p.id), bezug = aeltestePflanze(ps);
   const ev = sortiert().reverse().filter(e => e.pflanzenIds.some(id => ids.includes(id)) && (!exp.von || e.datum >= exp.von) && (!exp.bis || e.datum <= exp.bis));
   const punkte = p => ev.filter(e => da(e.proPflanze[p.id]?.hoehe)).map(e => [tagVon(p, e.datum), e.proPflanze[p.id].hoehe]);
@@ -151,6 +147,9 @@ async function exportKlick(b) {
     addEventListener('afterprint', () => { document.title = alt; }, { once: true });
     print();
   }
+  else if (b.dataset.jetztsichern !== undefined) { const r = await fetch('/api/sicherungen/jetzt', { method: 'POST' }).catch(() => null); melde(r?.ok ? 'Sicherung angelegt.' : 'Sicherung fehlgeschlagen.'); sicherungenPruefen(); }
+  else if (d.loeschesicherung) { if (confirm('Diese Sicherung löschen?')) { const r = await fetch('/api/sicherungen/loeschen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: d.loeschesicherung }) }).catch(() => null); melde(r?.ok ? 'Sicherung gelöscht.' : 'Löschen fehlgeschlagen.'); sicherungenPruefen(); } }
+  else if (b.dataset.aufraeumen !== undefined) { await fetch('/api/sicherungen/aufraeumen', { method: 'POST' }).catch(() => null); melde('Aufgeräumt.'); sicherungenPruefen(); }
   else if (d.zurueckspielen) await wiederherstellen('/api/sicherungen/wiederherstellen', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: d.zurueckspielen }) }, 'Alle aktuellen Daten durch diese Sicherung ersetzen? Der jetzige Stand wird vorher als Sicherung abgelegt.');
   else if (b.id === 'leeren') {
     if (confirm('Wirklich alle Pflanzen, Einträge und Saatgut löschen?') && await speichern(() => { D.pflanzen = []; D.ereignisse = []; D.chargen = []; D.aufgaben = []; D.regeln = D.regeln.filter(r => !r.pflanzeId); delete D.beispiel; })) { form = null; zeige(); }
@@ -179,18 +178,6 @@ $('#app').addEventListener('change', async ev => {
 });
 
 /* ---------- Wiederherstellen ---------- */
-async function sicherungenPruefen() {
-  const feld = $('#sicherungen');
-  if (!feld) return;
-  try {
-    const liste = await fetch('/api/sicherungen').then(r => r.ok ? r.json() : Promise.reject());
-    const zeit = s => new Date(s).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
-    feld.innerHTML = liste.length ? `<div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr><th>Stand</th><th>Art</th><th class="zahl">Pflanzen</th><th class="zahl">Einträge</th><th class="aktion"><span class="nursr">Aktion</span></th></tr></thead><tbody>${liste.slice(0, 40).map(x =>
-      `<tr><td>${x.vorher ? zeit(x.geaendert) : datumZahl(x.name.slice(6, 16))}</td><td>${x.vorher ? 'vor Wiederherstellung' : 'Tagessicherung'}</td><td class="zahl">${x.pflanzen ?? '–'}</td><td class="zahl">${x.ereignisse ?? '–'}</td>
-      <td class="aktion"><button class="klein" data-zurueckspielen="${esc(x.name)}" ${x.pflanzen === null ? 'disabled' : ''} aria-label="Sicherung ${esc(x.name)} wiederherstellen">Wiederherstellen</button></td></tr>`).join('')}</tbody></table></div>
-      <p class="leise">Eine Tagessicherung zeigt den Stand vom Morgen des Tages, vor der ersten Änderung. Fotos werden nicht verändert.</p>` : '<p class="leise">Noch keine Sicherungen vorhanden.</p>';
-  } catch { feld.textContent = 'Sicherungen konnten nicht geladen werden.'; }
-}
 async function wiederherstellen(url, optionen, text) {
   if (!confirm(text)) return;
   try {

@@ -134,14 +134,14 @@ async function entnahmeSpeichern(id, w) {
 async function saatgutLoeschen(id) {
   const c = finde('chargen', id), n = gepflanzt(c);
   if (n) return alert(`Aus „${saatgutName(c)}“ stehen noch ${n} ${n === 1 ? 'Pflanze' : 'Pflanzen'} in der Liste. Ändere zuerst deren Zuordnung beim Saatgut.`);
-  if (confirm(`„${saatgutName(c)}“ endgültig löschen?`) && await speichern(() => D.chargen = D.chargen.filter(x => x.id !== id))) location.hash = 'saatgut';
+  if (await mitRueckgaengig(`„${saatgutName(c)}“ gelöscht.`, () => D.chargen = D.chargen.filter(x => x.id !== id))) location.hash = 'saatgut';
 }
 async function saatgutKlick(d) {
   if (d.gfilter) { saatgutFilter = d.gfilter; zeige(); }
   else if (d.saatgutweg) await saatgutLoeschen(d.saatgutweg);
   else if (d.entnahmeweg) {
     const [cid, eid] = d.entnahmeweg.split('|');
-    if (confirm('Entnahme löschen?') && await speichern(() => { const c = finde('chargen', cid); c.entnahmen = c.entnahmen.filter(x => x.id !== eid); })) zeige();
+    if (await mitRueckgaengig('Entnahme gelöscht.', () => { const c = finde('chargen', cid); c.entnahmen = c.entnahmen.filter(x => x.id !== eid); })) zeige();
   } else return false;
   return true;
 }

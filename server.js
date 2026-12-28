@@ -12,6 +12,10 @@ const PUBLIC = path.join(__dirname, 'public');
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const FOTOS = path.join(DATA, 'fotos');
 const BACKUPS = path.join(DATA, 'backups');
+// Aufbewahrung: die letzten 14 Tage täglich, danach 8 Wochen lang je Woche eine, danach 12 Monate lang je Monat eine.
+// Manuelle Sicherungen und Stände vor einer Wiederherstellung: je die neuesten. Der Ordner wächst dadurch nicht endlos.
+const TAGE_TAEGLICH = 14, TAGE_WOECHENTLICH = 56, TAGE_MONATLICH = 365, MANUELL_BEHALTEN = 10, VORHER_BEHALTEN = 5;
+const BACKUP_MAX_BYTES = (Number(process.env.BACKUP_MAX_MB) || 200) * 1048576;
 const PAPIERKORB = path.join(DATA, 'papierkorb');
 const DATEI = path.join(DATA, 'daten.json');
 const FOTO_NAME = /^[a-f0-9]{24}\.(jpg|png)$/;
@@ -22,9 +26,23 @@ fs.mkdirSync(FOTOS, { recursive: true });
 fs.mkdirSync(BACKUPS, { recursive: true });
 fs.mkdirSync(PAPIERKORB, { recursive: true });
 if (!fs.existsSync(DATEI)) fs.copyFileSync(path.join(__dirname, 'beispiel.json'), DATEI);
-try { JSON.parse(fs.readFileSync(DATEI, 'utf8')); } catch (e) {
-  console.error(`FEHLER: ${DATEI} ist keine gültige JSON-Datei (${e.message}).\nStelle sie aus einer Sicherung in ${BACKUPS} wieder her und starte neu.`);
-  process.exit(1);
+setImmediate(() => aufraeumen()); // bestehende Altlasten beim Start entfernen
+// Beim Start: ist daten.json unbrauchbar, wird sie zur Seite gelegt und der neueste gültige Stand aus den Sicherungen zurückgespielt
+const LISTEN = ['pflanzen', 'ereignisse', 'produkte', 'sorten', 'schraenke', 'chargen'];
+const aufbauOk = d => LISTEN.every(k => Array.isArray(d?.[k]) && d[k].every(x => x && typeof x === 'object' && typeof x.id === 'string' && x.id));
+const gueltig = d => aufbauOk(d) && LISTEN.every(k => new Set(d[k].map(x => x.id)).size === d[k].length); // zum Speichern: zusätzlich keine doppelten IDs
+function lesbar(pfad) { try { const d = JSON.parse(fs.readFileSync(pfad, 'utf8')); return aufbauOk(d) ? d : null; } catch { return null; } }
+if (!lesbar(DATEI)) {
+  const kaputt = path.join(DATA, `daten.defekt-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  const kandidaten = fs.readdirSync(BACKUPS).filter(n => /\.json$/.test(n)).map(n => ({ n, t: fs.statSync(path.join(BACKUPS, n)).mtimeMs })).sort((a, b) => b.t - a.t);
+  const gut = kandidaten.find(k => lesbar(path.join(BACKUPS, k.n)));
+  if (!gut) {
+    console.error(`FEHLER: ${DATEI} ist unbrauchbar und es gibt keine gültige Sicherung in ${BACKUPS}.\nStelle die Datei von Hand wieder her (zum Beispiel aus einem ZIP) und starte neu.`);
+    process.exit(1);
+  }
+  fs.renameSync(DATEI, kaputt);
+  fs.copyFileSync(path.join(BACKUPS, gut.n), DATEI);
+  console.error(`WARNUNG: ${DATEI} war unbrauchbar. Die defekte Datei liegt jetzt als ${path.basename(kaputt)} im Datenordner, zurückgespielt wurde ${gut.n}.`);
 }
 
 // Vollständige Sicherung als ZIP (ohne Kompression): daten.json und alle Fotos
@@ -89,35 +107,56 @@ const strukturOk = d => !!d && STRUKTUR.every(k => Array.isArray(d[k]) && d[k].e
 // Aktuellen Stand sichern, dann neue Daten schreiben. Die Revision steigt, offene Browser-Fenster müssen neu laden.
 function ersetzen(neu) {
   const alt = lesen(), altRev = Number.isInteger(alt.rev) ? alt.rev : 0;
-  const t = new Date().toISOString().replace(/[-:.]/g, '').replace('T', '-').slice(0, 18);
-  fs.copyFileSync(DATEI, path.join(BACKUPS, `vor-wiederherstellung-${t}.json`));
-  const alle = fs.readdirSync(BACKUPS).filter(n => /^vor-wiederherstellung-[\d-]+\.json$/.test(n)).sort();
-  for (const n of alle.slice(0, -10)) fs.unlinkSync(path.join(BACKUPS, n));
+  fs.copyFileSync(DATEI, path.join(BACKUPS, `vor-wiederherstellung-${stempel()}.json`));
   delete neu.appVersion; delete neu.exportiertAm;
   neu.rev = altRev + 1;
   schreiben(neu);
   return neu.rev;
 }
-function sicherungen() {
-  return fs.readdirSync(BACKUPS).filter(n => /^(daten-\d{4}-\d{2}-\d{2}|vor-wiederherstellung-[\d-]+)\.json$/.test(n)).sort().reverse().map(name => {
+const B_TAG = /^daten-(\d{4}-\d{2}-\d{2})\.json$/, B_VOR = /^vor-wiederherstellung-[\d-]+\.json$/, B_MAN = /^manuell-[\d-]+\.json$/;
+const stempel = () => new Date().toISOString().replace(/[-:.]/g, '').replace('T', '-').slice(0, 18);
+const isoWoche = d => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const tag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - tag); return `${t.getUTCFullYear()}-W${Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)}`; };
+// Ordnet die Tagessicherungen den Stufen zu und sagt, welche bleiben. Reine Funktion, damit sie sich testen lässt.
+function tagesStufen(namen, heute = new Date()) {
+  const h = Date.UTC(heute.getUTCFullYear(), heute.getUTCMonth(), heute.getUTCDate()), aus = new Map(), gruppen = { w: new Map(), m: new Map() };
+  for (const name of [...namen].sort().reverse()) { // neueste zuerst: die neueste je Woche/Monat bleibt
+    const d = new Date(B_TAG.exec(name)[1] + 'T00:00:00Z'), alter = Math.floor((h - d) / 864e5);
+    if (alter < TAGE_TAEGLICH) aus.set(name, 'taeglich');
+    else if (alter < TAGE_TAEGLICH + TAGE_WOECHENTLICH) { const k = isoWoche(d); aus.set(name, gruppen.w.has(k) ? null : 'woechentlich'); gruppen.w.set(k, 1); }
+    else if (alter < TAGE_TAEGLICH + TAGE_MONATLICH) { const k = name.slice(6, 13); aus.set(name, gruppen.m.has(k) ? null : 'monatlich'); gruppen.m.set(k, 1); }
+    else aus.set(name, null);
+  }
+  return aus; // null = wird gelöscht
+}
+function sicherungenListe() {
+  const alle = fs.readdirSync(BACKUPS), tag = tagesStufen(alle.filter(n => B_TAG.test(n)));
+  return alle.filter(n => B_TAG.test(n) || B_VOR.test(n) || B_MAN.test(n)).sort().reverse().map(name => {
     const f = path.join(BACKUPS, name), st = fs.statSync(f);
     let pflanzen = null, ereignisse = null;
     try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); pflanzen = d.pflanzen.length; ereignisse = d.ereignisse.length; } catch {}
-    return { name, vorher: name.startsWith('vor-'), geaendert: st.mtime.toISOString(), bytes: st.size, pflanzen, ereignisse };
+    const stufe = B_VOR.test(name) ? 'vorher' : B_MAN.test(name) ? 'manuell' : tag.get(name) || 'alt';
+    return { name, stufe, geaendert: st.mtime.toISOString(), bytes: st.size, pflanzen, ereignisse };
   });
+}
+// Löscht, was nach den Regeln nicht mehr gebraucht wird, und hält die Gesamtgröße unter BACKUP_MAX_MB (älteste Tagessicherungen zuerst)
+function aufraeumen() {
+  const alle = fs.readdirSync(BACKUPS), loesche = n => { try { fs.unlinkSync(path.join(BACKUPS, n)); } catch {} };
+  for (const [name, stufe] of tagesStufen(alle.filter(n => B_TAG.test(n)))) if (!stufe) loesche(name);
+  for (const [muster, max] of [[B_MAN, MANUELL_BEHALTEN], [B_VOR, VORHER_BEHALTEN]]) { const l = alle.filter(n => muster.test(n)).sort(); for (const n of l.slice(0, Math.max(0, l.length - max))) loesche(n); }
+  let rest = fs.readdirSync(BACKUPS).filter(n => B_TAG.test(n)).sort().map(n => [n, fs.statSync(path.join(BACKUPS, n)).size]);
+  let summe = rest.reduce((t, [, b]) => t + b, 0);
+  while (summe > BACKUP_MAX_BYTES && rest.length > 3) { const [n, b] = rest.shift(); loesche(n); summe -= b; }
 }
 
 function schreiben(daten) {
   // Vor der ersten Änderung eines Tages den alten Stand sichern
   const sicherung = path.join(BACKUPS, `daten-${new Date().toISOString().slice(0, 10)}.json`);
   if (!fs.existsSync(sicherung)) fs.copyFileSync(DATEI, sicherung);
-  fs.writeFileSync(DATEI + '.tmp', JSON.stringify(daten, null, 1));
+  const fd = fs.openSync(DATEI + '.tmp', 'w');
+  try { fs.writeSync(fd, JSON.stringify(daten, null, 1)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } // erst auf den Datenträger, dann umbenennen
   fs.renameSync(DATEI + '.tmp', DATEI); // atomar: nie eine halbe Datei
-  // Nur die letzten 60 Tagessicherungen behalten, damit der Ordner nicht endlos wächst
-  const alle = fs.readdirSync(BACKUPS).filter(n => /^daten-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
-  for (const n of alle.slice(0, -60)) fs.unlinkSync(path.join(BACKUPS, n));
+  aufraeumen();
 }
-
 function antwort(res, status, inhalt, typ = 'application/json') {
   res.writeHead(status, { 'Content-Type': typ, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' });
   res.end(typ === 'application/json' ? JSON.stringify(inhalt) : inhalt);
@@ -185,12 +224,25 @@ http.createServer(async (req, res) => {
       return zipSenden(res, dateien);
     }
 
-    if (url === '/api/sicherungen' && req.method === 'GET') return antwort(res, 200, sicherungen());
+    if (url === '/api/sicherungen' && req.method === 'GET') {
+      const liste = sicherungenListe();
+      return antwort(res, 200, { defekt: fs.readdirSync(DATA).filter(n => /^daten\.defekt-.*\.json$/.test(n)), liste, bytes: liste.reduce((t, x) => t + x.bytes, 0), regeln: { taeglich: TAGE_TAEGLICH, woechentlich: TAGE_WOECHENTLICH / 7, monatlich: Math.round((TAGE_MONATLICH - TAGE_TAEGLICH) / 30), manuell: MANUELL_BEHALTEN, vorher: VORHER_BEHALTEN, maxMb: Math.round(BACKUP_MAX_BYTES / 1048576) } });
+    }
+    if (url === '/api/sicherungen/jetzt' && req.method === 'POST') {
+      const name = `manuell-${stempel()}.json`; fs.copyFileSync(DATEI, path.join(BACKUPS, name)); aufraeumen();
+      return antwort(res, 200, { name });
+    }
+    if (url === '/api/sicherungen/loeschen' && req.method === 'POST') {
+      let name; try { name = JSON.parse(await body(req, 1e5)).name; } catch { return antwort(res, 400, {}); }
+      if (typeof name !== 'string' || !sicherungenListe().some(x => x.name === name)) return antwort(res, 404, {});
+      fs.unlinkSync(path.join(BACKUPS, name)); return antwort(res, 200, {});
+    }
+    if (url === '/api/sicherungen/aufraeumen' && req.method === 'POST') { aufraeumen(); return antwort(res, 200, {}); }
 
     if (url === '/api/sicherungen/wiederherstellen' && req.method === 'POST') {
       if (!typ.startsWith('application/json')) return antwort(res, 415, {});
       let name; try { name = JSON.parse(await body(req, 1e5)).name; } catch { return antwort(res, 400, {}); }
-      if (typeof name !== 'string' || !sicherungen().some(x => x.name === name)) return antwort(res, 404, {});
+      if (typeof name !== 'string' || !sicherungenListe().some(x => x.name === name)) return antwort(res, 404, {});
       let neu; try { neu = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch { return antwort(res, 422, {}); }
       if (!strukturOk(neu)) return antwort(res, 422, {});
       return antwort(res, 200, { rev: ersetzen(neu) });
@@ -221,7 +273,7 @@ http.createServer(async (req, res) => {
     if (url === '/api/daten' && req.method === 'PUT') {
       if (!typ.startsWith('application/json')) return antwort(res, 415, {});
       let neu; try { neu = JSON.parse(await body(req, 20e6)); } catch { return antwort(res, 400, {}); }
-      if (!['pflanzen','ereignisse','produkte','sorten','schraenke','chargen'].every(k => Array.isArray(neu?.[k]) && neu[k].every(x => x && typeof x === 'object' && typeof x.id === 'string'))) return antwort(res, 400, {});
+      if (!gueltig(neu)) return antwort(res, 400, { fehler: 'Daten unvollständig oder doppelte IDs' });
       const alt = lesen(), altRev = Number.isInteger(alt.rev) ? alt.rev : 0;
       // Schutz: PC und Handy überschreiben sich nicht gegenseitig
       if ((neu.rev ?? 0) !== altRev) return antwort(res, 409, {});
