@@ -52,5 +52,9 @@ with sync_playwright() as p:
     ok('Fehlerseite mit Knopf', 'Keine Verbindung' in g.inner_text('#app'))
     ctx.unroute('**/api/daten'); g.click('#nochmal'); g.wait_for_selector('[data-gruppe]',timeout=5000)
     ok('Erneut versuchen lädt', True)
+    # 6 Mehr: Sprungleiste
+    g.goto(B+'/#stamm'); g.wait_for_selector('[data-sprung]'); g.click('[data-sprung=m-export]'); g.wait_for_timeout(900)
+    ok('Sprung zum Abschnitt, Seite bleibt Mehr', g.evaluate('scrollY')>300 and g.evaluate('location.hash')=='#stamm')
+    ok('Mehr hat sieben Abschnitte', g.locator('.mehrabschnitt').count()==7)
     print('errors',errs)
     if bad or [e for e in errs if 'DIALOG' in e or 'Error' in e]: raise SystemExit(1)

@@ -604,9 +604,22 @@ function stammZeile(liste, x) {
   }).join('');
   return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
 }
+// „Mehr“ in Abschnitte gegliedert, oben eine Sprungleiste. Sprungziele laufen über Knöpfe, weil „#…“ die Seite wechseln würde.
+const MEHR_ABSCHNITTE = [['m-aussehen', 'Aussehen'], ['m-funktionen', 'Erweiterungen'], ['m-ziele', 'Zielwerte'], ['m-stamm', 'Stammdaten'], ['m-export', 'Export'], ['m-sicherung', 'Sicherung und Prüfung'], ['m-loeschen', 'Daten löschen']];
 function seiteStamm() {
-  return '<h1>Mehr</h1>' + funktionenBlock() + zieleBlock() + designBlock() + Object.entries(STAMM).map(([k, [titel]]) =>
-    `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h2>${titel}</h2></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('') + seiteExport();
+  const ex = seiteExport();
+  const abschnitt = (id, inhalt) => `<section id="${id}" class="mehrabschnitt">${inhalt}</section>`;
+  const stamm = Object.entries(STAMM).map(([k, [titel]]) =>
+    `<details data-liste="${k}" ${offen.has(k) ? 'open' : ''}><summary><h3>${titel}</h3></summary>${D[k].map(x => stammZeile(k, x)).join('') || '<p class="leise">Noch keine. Vorlagen entstehen im Formular „Eintrag“ beim Ansatz.</p>'}${k === 'rezepte' ? '' : `<p class="leise">Neu:</p>${stammZeile(k, {})}`}</details>`).join('');
+  return `<h1>Mehr</h1>
+  <div class="sprungleiste chips reihe" role="group" aria-label="Zu Abschnitt springen">${MEHR_ABSCHNITTE.map(([id, t]) => `<button data-sprung="${id}">${t}</button>`).join('')}</div>
+  ${abschnitt('m-aussehen', designBlock())}
+  ${abschnitt('m-funktionen', funktionenBlock())}
+  ${abschnitt('m-ziele', zieleBlock())}
+  ${abschnitt('m-stamm', `<h2>Stammdaten</h2>${stamm}`)}
+  ${abschnitt('m-export', `<h2>Export und Bericht</h2>${ex.export}`)}
+  ${abschnitt('m-sicherung', `<h2>Sicherung und Prüfung</h2>${ex.sicherung}`)}
+  ${abschnitt('m-loeschen', `<h2>Daten löschen</h2>${ex.loeschen}`)}`;
 }
 
 /* ---------- Rahmen und Ereignisse ---------- */
@@ -706,6 +719,7 @@ $('#app').addEventListener('click', async ev => {
   if (d.einblenden) { if (await speichern(() => delete finde('produkte', d.einblenden).archiviert)) zeige(); return; }
   if (form && seite() === 'neu' && (d.pflanze || d.typ || d.text || d.fotoweg || d.vorlage || b.id === 'letztes')) form.geaendert = true;
   if (d.verlauf) { verlaufReiter = d.verlauf; return zeige(); }
+  if (d.sprung) { document.getElementById(d.sprung)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   if ('filterweg' in d) { filterPflanze = ''; filterTyp = ''; zeige(); }
   else if (d.filter) { filterPflanze = filterPflanze === d.filter ? '' : d.filter; zeige(); }
   else if (d.gruppe !== undefined) { filterTyp = d.gruppe; zeige(); }

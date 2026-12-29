@@ -600,3 +600,25 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
   min-height:var(--b-klein); padding:4px 14px; font-size:var(--b-schrift-klein); font-weight:600; border-radius:9px; }
 .exporte :is(button, a.knopf) { min-height:80px; }
 @media (pointer:coarse) { #app :is(button.klein, .aktionen button, td button:not([class*=alslink])) { min-height:40px; } }
+
+/* ---------- Lesbarkeit: nichts unter 13 px (außer Zählpunkte und Druck), Nebentexte im Dark-Mode etwas heller ---------- */
+:root[data-modus=dunkel] { --leise:#b3b7ca; }
+small, sub, .fname, th, .status, .phase, .ziel, .stand small, .fakten small, .leise.block, .wochen span, #app .klein-text { font-size:max(13px, .8rem); }
+sub { font-size:.78em; }
+nav .nav-label, .leiste span, .mobilnav span, nav a span { font-size:max(12.5px, .78rem); }
+/* Keine Silbentrennung in fetten Zeilen, Titeln, Aufgaben und Kennzahlen */
+strong, b, h1, h2, h3, h4, th, summary, .titel, .aufgaben li, .aufgaben li *, .stand *, .kennzahlen *, .wert, .status, .phase, .fname, .pname, .wochenkopf *, .eintrag h3 { hyphens:manual; -webkit-hyphens:manual; overflow-wrap:break-word; }
+
+/* Mehr: Abschnitte und Sprungleiste */
+.sprungleiste { margin:0 0 6px; }
+.sprungleiste button { min-height:36px; font-size:.9rem; }
+.mehrabschnitt { scroll-margin-top:16px; }
+.mehrabschnitt + .mehrabschnitt { margin-top:8px; }
+.mehrabschnitt > h2:first-child { margin-top:28px; }
+summary h3 { display:inline; margin:0; font:inherit; font-weight:700; }
+@media (max-width:900px) { .mehrabschnitt { scroll-margin-top:72px; } }
+.sprungleiste { flex-wrap:wrap; overflow:visible; }
+.sprungleiste.chips.reihe { flex-wrap:wrap !important; overflow:visible !important; }
+#app small, #app th, #app .status, #app .phase, #app .ziel, #app .fname, #app .stand small, #app .fakten small, #app .leise.block, #app .wochen span, #app td small, #app .wert small, .tagebuchtabelle th { font-size:13px; }
+.zs-spur span, nav a span { font-size:13px; }
+#app .zs-spur span { font-size:13px; }

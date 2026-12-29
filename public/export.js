@@ -65,20 +65,19 @@ const CSVS = {
 function seiteExport() {
   const alle = [...new Set(neuesteZuerst().map(p => p.durchgang))];
   if (exp.durchgang && !alle.includes(exp.durchgang)) exp.durchgang = '';
-  return `<h2>Export und Sicherung</h2>
-  <div class="karte"><strong>Auswahl für CSV und Bericht</strong>
+  return { export: `<div class="karte"><strong>Auswahl für CSV und Bericht</strong>
     <div class="raster filter" style="margin-top:10px"><label>Durchgang<select data-exp="durchgang"><option value="">Alle</option>${alle.map(d => `<option ${d === exp.durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
       ${feld('Einträge von', 'data-exp="von"', exp.von, 'date')}${feld('bis', 'data-exp="bis"', exp.bis, 'date')}</div>
     <p class="leise">${exportEreignisse().length} Einträge in der Auswahl. Pflanzen und Ernte folgen nur dem Durchgang, Sorten und Saatgut sind immer vollständig.</p>
     <div class="exporte">${Object.entries(CSVS).map(([k, [titel, text]]) => `<button data-csv="${k}">${titel}<small>${text}</small></button>`).join('')}
       <button data-bericht class="haupt">Bericht zum Drucken<small>Durchgang mit Verlauf, als PDF speicherbar</small></button></div>
-    <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>
-  <div class="karte"><strong>Sicherung</strong>
+    <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>`,
+  sicherung: `<div class="karte"><strong>Sicherung</strong>
     <p class="leise">Daten und Fotos sichern, ältere Stände wiederherstellen und Dateien einspielen. Alte Sicherungen werden automatisch ausgedünnt.</p>
     <a class="knopf" href="#sicherung">Zur Sicherung</a></div>
-  ${seiteDatenpruefung()}
-  <div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
-  <p class="leise">GrownLog ${esc(versionText())}</p>`;
+  ${seiteDatenpruefung()}`,
+  loeschen: `<div class="karte"><button id="leeren">Pflanzen, Einträge und Saatgut löschen</button><p class="leise">Produkte, Sorten, Schränke und Rezeptvorlagen bleiben erhalten.</p></div>
+  <p class="leise">GrownLog ${esc(versionText())}</p>` };
 }
 
 /* ---------- Bericht ---------- */

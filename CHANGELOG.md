@@ -1,5 +1,11 @@
 # Änderungen
 
+## 3.15.0
+
+- „Mehr“ ist gegliedert: Aussehen, Erweiterungen, Zielwerte, Stammdaten, Export, Sicherung und Prüfung, Daten löschen. Oben eine Sprungleiste. Das Löschen steht jetzt ganz unten in einem eigenen Abschnitt.
+- Lesbarkeit: Nichts mehr unter 13 px (Zählpunkt am Menü ausgenommen), Menübeschriftung am Handy 13 px, Nebentexte im Dark-Mode etwas heller.
+- Keine Silbentrennung mehr in fetten Zeilen, Titeln, Aufgaben, Kennzahlen und Tabellenköpfen.
+
 ## 3.14.0
 
 - Tests im Projekt: `npm test` (API-Tests nur mit Node, Browser-Tests mit Python und Playwright, Details im README). Jeder Test läuft mit frischem Server und eigenem Datenordner.
