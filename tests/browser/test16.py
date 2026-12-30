@@ -26,7 +26,7 @@ with sync_playwright() as p:
     g.click('[data-eauswahl=alle]'); w(); g.uncheck('[data-etikett=c1]'); w(); ok('abgewählt', g.locator('.etikett').count()==len(api()['chargen'])-1)
     g.screenshot(path='/tmp/grownlog-test/et2.png',full_page=True)
     # Design speichern lässt Addon stehen
-    g.goto(B+'/#stamm'); w(); g.click('form[data-form=design] button.haupt') if g.locator('form[data-form=design] button.haupt').count() else None; w()
+    g.goto(B+'/#stamm'); w(); g.fill('form[data-form=design] input[type=text]','GrownLog') if g.locator('form[data-form=design] input[type=text]').count() else None; g.click('form[data-form=design] button.haupt') if g.locator('form[data-form=design] button.haupt').count() else None; w()
     ok('Addon bleibt nach Design', api()['einstellungen'].get('etiketten') is True)
     g.emulate_media(media='print'); g.goto(B+'/#etiketten'); w(); g.pdf(path='/tmp/grownlog-test/et.pdf'); 
     g.set_viewport_size({'width':390,'height':844}); g.emulate_media(media='screen'); g.goto(B+'/#etiketten'); w(); g.screenshot(path='/tmp/grownlog-test/et3.png')

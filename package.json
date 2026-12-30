@@ -1,12 +1,12 @@
 {
   "name": "grownlog",
-  "version": "3.15.0",
+  "version": "3.20.0",
   "private": true,
   "description": "Lokales Anbau- und Zuchttagebuch",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/api.test.js && python3 tests/run.py",
-    "test:api": "node --test tests/api.test.js",
+    "test": "node --test tests/api.test.js tests/rechnen.test.js && python3 tests/run.py",
+    "test:api": "node --test tests/api.test.js tests/rechnen.test.js",
     "test:browser": "python3 tests/run.py"
   },
   "engines": {

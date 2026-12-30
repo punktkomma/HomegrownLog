@@ -1,6 +1,6 @@
 'use strict';
 // Export, Sicherung, Bericht
-const exp = { durchgang:'', von:'', bis:'' };
+const exp = { durchgang:'', von:'', bis:'', pflanze:'' };
 
 function download(name, inhalt, typ) {
   const a = document.createElement('a');
@@ -71,7 +71,11 @@ function seiteExport() {
     <p class="leise">${exportEreignisse().length} Einträge in der Auswahl. Pflanzen und Ernte folgen nur dem Durchgang, Sorten und Saatgut sind immer vollständig.</p>
     <div class="exporte">${Object.entries(CSVS).map(([k, [titel, text]]) => `<button data-csv="${k}">${titel}<small>${text}</small></button>`).join('')}
       <button data-bericht class="haupt">Bericht zum Drucken<small>Durchgang mit Verlauf, als PDF speicherbar</small></button></div>
-    <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>`,
+    <p class="leise">Ansatz-Mengen stehen bei „Je Pflanze“ in jeder Zeile der beteiligten Pflanzen, also nicht über Pflanzen aufsummieren.</p></div>
+  <div class="karte"><strong>Bericht für eine Pflanze</strong>
+    <p class="leise">Eine übersichtliche Seite mit Stammdaten, Verlauf, Einträgen und Fotos. Als PDF speicherbar.</p>
+    <div class="raster filter"><label>Pflanze<select data-exp="pflanze">${D.pflanzen.length ? '' : '<option value="">Noch keine Pflanze</option>'}${neuesteZuerst().map(p => `<option value="${esc(p.id)}" ${p.id === (exp.pflanze || neuesteZuerst()[0]?.id) ? 'selected' : ''}>${esc(p.name)} (${esc(p.durchgang)})</option>`).join('')}</select></label>
+      <label>&nbsp;<button data-pflanzenbericht="${esc(exp.pflanze || neuesteZuerst()[0]?.id || '')}" ${D.pflanzen.length ? '' : 'disabled'}>Pflanzenbericht öffnen</button></label></div></div>`,
   sicherung: `<div class="karte"><strong>Sicherung</strong>
     <p class="leise">Daten und Fotos sichern, ältere Stände wiederherstellen und Dateien einspielen. Alte Sicherungen werden automatisch ausgedünnt.</p>
     <a class="knopf" href="#sicherung">Zur Sicherung</a></div>
@@ -81,7 +85,7 @@ function seiteExport() {
 }
 
 /* ---------- Bericht ---------- */
-function eintragText(e) {
+function eintragText(e, nurId) {
   const a = e.ansatz, z = [];
   if (a) {
     z.push([mit(a.liter, 'L'), da(a.ec) ? 'EC ' + fmtEc(a.ec) : '', da(a.ph) ? 'pH ' + fmtPh(a.ph) : '', da(a.ecWasser) ? 'Wasser-EC ' + fmtEc(a.ecWasser) : ''].filter(Boolean).join(', '));
@@ -90,14 +94,16 @@ function eintragText(e) {
   }
   const w = WERTE.filter(([k]) => da(e.werte[k])).map(([k, l]) => `${l} ${k === 'ec' ? fmtEc(e.werte[k]) : k === 'ph' ? fmtPh(e.werte[k]) : fmt(e.werte[k])}`);
   if (w.length) z.push(w.join(', '));
-  for (const [id, p] of Object.entries(e.proPflanze)) {
+  for (const [id, p] of Object.entries(e.proPflanze).filter(([id]) => !nurId || id === nurId)) {
     const t = [mit(p.hoehe, 'cm'), mit(p.liter, 'L'), da(p.runoffEc) ? 'Runoff-EC ' + fmtEc(p.runoffEc) : '', da(p.runoffPh) ? 'Runoff-pH ' + fmtPh(p.runoffPh) : '', p.notiz].filter(Boolean);
-    if (t.length) z.push(`${name('pflanzen', id) || '?'}: ${t.join(', ')}`);
+    if (t.length) z.push(nurId ? t.join(', ') : `${name('pflanzen', id) || '?'}: ${t.join(', ')}`);
   }
   if (e.notiz) z.push(e.notiz);
   return z;
 }
 function seiteBericht() {
+  const pid = location.hash.split('/')[1], pfl = pid && finde('pflanzen', pid);
+  if (pfl) return seitePflanzenbericht(pfl);
   const alle = waehleDurchgang(), gruppe = alle.includes(exp.durchgang) ? exp.durchgang : durchgang;
   const ps = D.pflanzen.filter(p => p.durchgang === gruppe).sort((a, b) => a.keimdatum.localeCompare(b.keimdatum));
   if (!ps.length) return '<div class="bericht"><p class="karte">Keine Pflanzen zum Berichten. <a href="#pflanzen">Lege zuerst eine Pflanze an.</a></p></div>';
@@ -141,6 +147,8 @@ async function exportKlick(b) {
   else if (b.id === 'json') download(`grownlog-daten-${heute()}.json`, JSON.stringify({ ...D, appVersion: FRONT_VERSION, exportiertAm: new Date().toISOString() }, null, 1), 'application/json');
   else if ('bericht' in d) location.hash = 'bericht';
   else if ('zurueck' in d) location.hash = 'stamm';
+  else if (d.zurueckpflanze) location.hash = 'pflanzen/' + d.zurueckpflanze;
+  else if (d.pflanzenbericht) location.hash = 'bericht/' + d.pflanzenbericht;
   else if (b.id === 'drucken') { // Dateiname des PDFs: Titel der Seite
     const alt = document.title; document.title = `GrownLog Bericht ${$('.bericht h1')?.textContent.replace(/^.*?: /, '') || ''} ${heute()}`.replace(/[\\/:*?"<>|]/g, '');
     addEventListener('afterprint', () => { document.title = alt; }, { once: true });
@@ -158,6 +166,7 @@ async function exportKlick(b) {
 $('#app').addEventListener('change', async ev => {
   const t = ev.target;
   if (t.dataset.exp) { exp[t.dataset.exp] = t.value; zeige(); }
+  else if (t.dataset.berichtfotos !== undefined) { berichtFotos = t.checked; zeige(); }
   if (t.id === 'importzip' && t.files[0]) {
     const datei = t.files[0]; t.value = '';
     await wiederherstellen('/api/wiederherstellen', { method:'POST', headers:{'Content-Type':'application/zip'}, body: datei }, `Alle aktuellen Daten durch „${datei.name}“ ersetzen? Der jetzige Stand wird vorher als Sicherung abgelegt, Fotos werden ergänzt.`);

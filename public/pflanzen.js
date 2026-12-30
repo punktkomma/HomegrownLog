@@ -52,7 +52,7 @@ function lebenszyklusForm(p) {
   return `<form data-form="lebenszyklus" data-id="${esc(p.id)}"><div class="raster">
       ${feld('Blütebeginn (erste Blütenhaare)', 'name="bluete"', p.bluete || '', 'date')}
       <label>Wuchs<select name="wuchs">${WUCHS.map(([k, l]) => `<option value="${k}" ${k === (p.wuchs || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <button class="haupt">Speichern</button> <button type="button" data-blueteheute="${esc(p.id)}">Blüte beginnt heute</button></form>`;
+    <div class="formaktionen"><button class="haupt">Speichern</button><button type="button" data-blueteheute="${esc(p.id)}">Blüte beginnt heute</button></div></form>`;
 }
 async function lebenszyklusSpeichern(id, w) {
   if (w.bluete && !DATUM.test(w.bluete)) { melde('Bitte ein gültiges Datum für den Blütebeginn eingeben.'); return false; }
@@ -89,7 +89,7 @@ function stammForm(p) {
       <label>${p.id ? 'Umziehen nach' : 'Schrank'}<select name="schrankId">${optionen(D.schraenke, '', s => s.name, p.id ? 'nicht umziehen' : 'keiner')}</select></label>
       ${feld(p.id ? 'Umzug am' : 'Eingezogen am', 'name="umzug"', heute(), 'date')}</div>
     ${p.umzuege.length ? `<p class="leise">Bisher: ${p.umzuege.map(u => `${esc(finde('schraenke', u.schrankId)?.name)} ab ${datumZahl(u.datum)}`).join(', ')}</p>` : ''}
-    <button class="haupt">${p.id ? 'Änderungen speichern' : 'Pflanze anlegen'}</button>${p.id ? ` <button type="button" data-pflanzeweg="${esc(p.id)}">Pflanze löschen</button>` : ''}</form>`;
+    <div class="formaktionen"><button class="haupt">${p.id ? 'Speichern' : 'Anlegen'}</button>${p.id ? `<button type="button" data-pflanzeweg="${esc(p.id)}">Pflanze löschen</button>` : ''}</div></form>`;
 }
 function ernteForm(p) {
   const e = p.ernte || {};
@@ -98,7 +98,7 @@ function ernteForm(p) {
       ${NOTEN.map(([k, l]) => feld(`${l} (1–10)`, `name="${k}" min="1" max="10"`, e[k] ?? '', 'number')).join('')}</div>
     <label>Notiz zur Ernte<textarea name="notiz" rows="2">${esc(e.notiz)}</textarea></label>
     <p class="leise">Mit Erntedatum wechselt der Status auf „geerntet“.</p>
-    <button class="haupt">Ernte speichern</button></form>`;
+    <div class="formaktionen"><button class="haupt">Speichern</button></div></form>`;
 }
 const abschnitt = (k, titel, inhalt) => `<details class="karte" data-merk="${k}" ${offen.has(k) ? 'open' : ''}><summary><b>${titel}</b></summary><div class="innen">${inhalt}</div></details>`;
 const zurueck = '<a class="zurueck" href="#pflanzen">Alle Pflanzen</a>';
@@ -111,7 +111,7 @@ function pflanzeDetail(p) {
     <header class="held" style="--pf:var(--f${farbNr(p.id)})">${titelbild(p)}
       <div><h1>${esc(p.name)} <span class="status">${esc(p.status)}</span></h1>
       <p>${[s ? `Sorte <a href="#sorten/${esc(s.id)}">${esc(s.name)}</a>` : '', finde('chargen', p.chargeId) ? `Saatgut <a href="#saatgut/${esc(p.chargeId)}">${esc(saatgutName(finde('chargen', p.chargeId)))}</a>` : '', abstammung(finde('chargen', p.chargeId), s), esc(p.durchgang), esc(p.medium), `gekeimt am ${datumZahl(p.keimdatum)}`].filter(Boolean).join(', ')}</p>${faktenHtml(p)}</div></header>
-    <p><button class="haupt" data-eintragfuer="${esc(p.id)}">Eintrag für diese Pflanze</button></p>
+    <p class="aktionsreihe"><button class="haupt" data-eintragfuer="${esc(p.id)}">Eintrag für diese Pflanze</button><button data-pflanzenbericht="${esc(p.id)}">Bericht als PDF</button></p>
     <div class="karte"><h2 class="zs-kopf">Lebenszyklus</h2>${zeitstrahl(p)}${lebenszyklusForm(p)}</div>
     ${abschnitt('p-stamm', 'Angaben bearbeiten', stammForm(p))}
     ${abschnitt('p-ernte', 'Ernte und Bewertung', ernteForm(p))}

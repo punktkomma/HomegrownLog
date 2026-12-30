@@ -36,6 +36,6 @@ async function sicherungenPruefen() {
       <h2>Stände</h2>${liste.length ? STUFEN.map(gruppe).join('') : '<p class="karte">Noch keine Sicherungen. Die erste entsteht automatisch bei der nächsten Änderung.</p>'}
       <div class="karte"><strong>Aufbewahrung</strong>
         <p class="leise">Bei Änderungen legt GrownLog pro Tag einen Stand ab (den Zustand vom Morgen). Behalten werden die letzten ${regeln.taeglich} Tage täglich, danach ${regeln.woechentlich} Wochen lang einer pro Woche und ${regeln.monatlich} Monate lang einer pro Monat. Von dir angelegte Sicherungen: die letzten ${regeln.manuell}. Stände vor einer Wiederherstellung: die letzten ${regeln.vorher}. Alles darüber hinaus wird automatisch gelöscht, ebenso das Älteste, wenn die Sicherungen zusammen über ${regeln.maxMb} MB wachsen. Fotos sind nicht Teil dieser Stände, sie stecken im ZIP.</p>
-        <button class="klein" data-aufraeumen>Jetzt aufräumen</button></div>`;
+        <button data-aufraeumen>Jetzt aufräumen</button></div>`;
   } catch { feld.textContent = 'Sicherungen konnten nicht geladen werden.'; }
 }

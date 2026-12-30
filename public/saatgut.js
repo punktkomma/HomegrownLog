@@ -41,7 +41,7 @@ function saatgutForm(c) {
     <div class="raster">${zfeld('Samen eingelegt', 'name="getestet"', c.getestet)}${zfeld('davon gekeimt', 'name="gekeimt"', c.gekeimt)}${feld('Getestet am', 'name="keimtestDatum"', c.keimtestDatum || '', 'date')}</div>
     <label>Notiz<textarea name="notiz" rows="2">${esc(c.notiz)}</textarea></label>
     <p class="leise">Die Samen von Keimtest, die du nicht pflanzt, trägst du unter „Entnahme“ ein. Pflanzen, die du diesem Saatgut zuordnest, zählen automatisch vom Bestand ab.</p>
-    <button class="haupt">${ist ? 'Saatgut speichern' : 'Saatgut anlegen'}</button></form>`;
+    <div class="formaktionen"><button class="haupt">${ist ? 'Speichern' : 'Anlegen'}</button></div></form>`;
 }
 
 function saatgutListe() {

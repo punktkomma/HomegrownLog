@@ -88,6 +88,6 @@ function designBlock() {
     <p class="leise">Pflanzenfarben</p><div class="raster farbraster">${e.farben.map((f, i) => farbe('farbe' + i, `Farbe ${i + 1}`, f)).join('')}</div>
     ${bildFeld('logo', 'Eigenes Logo (quadratisch wirkt am besten)', e.logo, true)}
     <p class="leise">Sehr helle Farben werden für die Lesbarkeit automatisch etwas abgedunkelt.</p>
-    <button class="haupt">Aussehen speichern</button> <button type="button" data-designreset>Standard wiederherstellen</button></form>`;
+    <div class="formaktionen"><button class="haupt">Speichern</button><button type="button" data-designreset>Standard wiederherstellen</button></div></form>`;
 }
 const designSpeichern = w => speichern(() => D.einstellungen = { photo: !!D.einstellungen.photo, etiketten: !!D.einstellungen.etiketten, ziele: D.einstellungen.ziele, name: w.name.trim() === STANDARD.name ? '' : w.name.trim(), logo: w.logo, akzent: w.akzent, nav: w.nav, farben: STANDARD.farben.map((_, i) => w['farbe' + i]) });

@@ -1,5 +1,57 @@
 # Änderungen
 
+## 3.20.0
+
+- Speichern-Knöpfe überall nach denselben Regeln (Test `test34`):
+  - Beschriftung: „Speichern“ für Bestehendes, „Anlegen“ für Neues. Die bisherigen Varianten (Änderungen speichern, Ernte speichern, Sorte speichern, Aussehen speichern, Erinnerung speichern, Regel anlegen, Eintrag speichern, Pflanze anlegen …) entfallen. Der Abschnittstitel sagt, was gespeichert wird.
+  - „Speichern“ ist grau und gesperrt, bis im Formular etwas geändert wurde. „Anlegen“ bleibt immer aktiv, damit Hinweise zu Pflichtfeldern erscheinen.
+  - Ort: immer in einer Aktionsreihe am Ende des Formulars, links. Löschen steht abgesetzt rechts.
+  - Listenzeilen unter Mehr → Stammdaten haben wieder „Speichern“ als Text (nicht als Icon), die vielen Knöpfe sind im Ruhezustand grau.
+  - Der Eintrag-Formular-Knopf heißt jetzt „Speichern“.
+
+## 3.19.0
+
+- Knopfsystem vereinheitlicht und mit einem Test abgesichert (`test33`: gleiche Höhe und Linie in jeder Reihe, auf allen Seiten, Desktop und Handy):
+  - Alle Knöpfe sind 42 px hoch, Haupt unterscheidet sich nur durch die Farbe (vorher 46 px). 32 px nur für Zeilenaktionen in Tabellen und Karten.
+  - Speichern und Anlegen eines Formulars: Haupt, Text. In Listenzeilen (Mehr → Stammdaten) Speichern und Löschen als Icons in gleicher Größe.
+  - Löschen und Entfernen mit Text sind einheitlich rot umrandet (vorher teils ohne die Standardform und 2 px niedriger).
+  - „Jetzt aufräumen“ nicht mehr als Sondergröße.
+- Großansicht für Fotos neu aufgebaut: alle Bedienelemente 44 px hoch und auf einer Linie. Zurück, Abspielen und Weiter als verbundene Icon-Gruppe, Tempo als Auswahl daneben, Kopieren und Speichern als Icons.
+
+## 3.18.2
+
+- Icons überarbeitet: Satz von Lucide (ISC-Lizenz) statt selbst gezeichneter Icons, auch in der Navigation.
+- Weniger Doppelungen: Bekannte Aktionen sind nur noch Icon mit Tooltip (Bearbeiten, Löschen, Umbenennen, Wiederherstellen, Wieder einblenden, Kopieren, Abspielen, Karten/Tabelle). Icon plus Text haben nur noch „Eintrag für diese Pflanze“, „Bericht als PDF“, „Drucken oder als PDF speichern“ und „Zurück“. Speichern, Anlegen und alle übrigen Knöpfe sind wieder reiner Text.
+
+## 3.18.1
+
+- Wochen- und Phasentabelle: Spaltenköpfe in Gruppen (Wasser, Nährlösung, Wachstum, Runoff) mit kurzen Namen und Einheiten. Die ganze Bezeichnung steht im Tooltip. Die Handy-Karten zeigen weiter die ausgeschriebenen Namen.
+
+## 3.18.0
+
+- Icons an den Aktionen: Hauptaktionen (Eintrag, Speichern, Bericht, Drucken, Zurück, Blüte beginnt heute …) mit Icon und Text. Aktionen in Tabellen und Listen (Bearbeiten, Löschen, Wiederherstellen, Foto entfernen, Eintrag anlegen) nur als Icon, mit Tooltip und Namen für Screenreader. Umschalter Karten/Tabelle mit Icon. Löschen-Icons sind rötlich.
+- Tagebuch-Tabelle am Handy (bis 640 px Breite): Jeder Eintrag ist eine Karte mit Datum, Art, Pflanzen und Liter, EC, pH. Rezept, Je Pflanze, Notiz und Fotos klappen per Pfeil oder Antippen auf, der Zustand bleibt beim Neuzeichnen erhalten. Tage ohne Eintrag sind schmale Zeilen mit „+“. Am PC bleibt die volle Tabelle.
+- Wochen- und Phasenauswertung am Handy als Wertekarten statt breiter Tabelle.
+- Neu: `ui.js` (Icons, Beschriftung der Kartentabellen), Test `test32` und Tabellenansicht in der Barrierefreiheitsprüfung.
+
+## 3.17.0
+
+- Wochenauswertung (Verlauf → Wochen) rechnet jetzt unabhängig vom Rhythmus:
+  - Zuwachs: cm je Tag zwischen den echten Messtagen, hochgerechnet auf die Woche. Eine Woche ohne Messung wird aus der Messung davor und danach berechnet und mit „≈“ markiert. Vor der ersten und nach der letzten Messung steht kein Wert.
+  - Wasser: neue Spalte „Liter je Pflanze und Tag“. Ein Ansatz zählt bis zum nächsten Ansatz (höchstens 10 Tage), ein Ansatz für mehrere Pflanzen anteilig je Pflanze. Die Summe bleibt als Spalte „Liter gesamt“.
+  - Ø EC und Ø pH sind nach Litern gewichtet.
+  - Jüngere Pflanzen zählen erst ab ihrer eigenen Keimung.
+  - Wochen mit weniger als 7 Tagen sind blass, zeigen „x von 7 Tagen“ und haben keinen Pfeil. Die Pfeile vergleichen mit der letzten vollständigen Woche.
+- Neu: Auswertung nach Phase (Wuchs, Blüte, Spülung) über jede Pflanze mit ihren eigenen Daten: Blüte ab Blütedatum, Spülung ab Meilenstein „Spülen begonnen“.
+- Die Rechenregeln stehen in `rechnen.js` und haben eigene Tests (`tests/rechnen.test.js`).
+
+## 3.16.0
+
+- Tabellenansicht: Der Text zu Prognosen („Ernte nach Soll: …“) steht jetzt in der Spalte Notiz. In „Art“ steht nur noch „Prognose“ oder „Heute“. Die Zeile bleibt einzeilig.
+- Fotos: Suchen und Sortieren in der Galerie sind eingeklappt, ebenso das Feld „Dateiname im Archiv“ in der Fotoliste im Eintrag-Formular. Ist eine Suche oder Sortierung aktiv, bleibt das Suchfeld offen.
+- Bericht je Pflanze (PDF): Auf der Pflanzenseite „Bericht als PDF“ oder unter Mehr → Export eine Pflanze wählen. Enthält Kennzahlen, Stammdaten, Höhenverlauf, EC und pH der Ansätze, alle Einträge dieser Pflanze und die Fotos (abschaltbar). Speichern über Drucken → „Als PDF speichern“.
+- Zielwerte stehen nicht mehr unter „Mehr“, sondern im Verlauf bei den pH- und EC-Diagrammen. Die Karte zeigt, wie viele Werte im Bereich liegen, und lässt den Bereich ändern.
+
 ## 3.15.0
 
 - „Mehr“ ist gegliedert: Aussehen, Erweiterungen, Zielwerte, Stammdaten, Export, Sicherung und Prüfung, Daten löschen. Oben eine Sprungleiste. Das Löschen steht jetzt ganz unten in einem eigenen Abschnitt.

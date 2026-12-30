@@ -19,18 +19,19 @@ function tabellenZeile(e, bezug, ps) {
     return t.length ? `<b>${esc(finde('pflanzen', id)?.name || '?')}</b> ${t.map(esc).join(', ')}` : '';
   }).filter(Boolean);
   const rezept = a?.posten.map(p => { const pr = finde('produkte', p.produktId); return `${esc((pr?.name || '?').replace(/ \(.*\)/, ''))} ${mit(p.menge, esc(pr?.einheit), 3)}`; }).join(', ') || '';
-  const zahlZelle = (v, f) => `<td class="zahl">${da(v) ? f(v) : ''}</td>`;
-  return `<tr class="t-${esc(e.typ)}">
+  const zahlZelle = (v, f, c = '') => `<td class="zahl ${c}">${da(v) ? f(v) : ''}</td>`;
+  const hatDetails = (an('rezept') && rezept) || (an('pflanzenwerte') && je.length) || (an('notiz') && (e.notiz || a?.grund)) || (an('fotos') && e.fotos.length) || (an('messwerte') && messwerte.length);
+  return `<tr class="t-${esc(e.typ)}${offeneZeilen.has(e.id) ? ' auf' : ''}" data-zeile="${esc(e.id)}">
     <td class="tdat"><b>${datumZahl(e.datum).slice(0, 6)}${datumZahl(e.datum).slice(8)}</b><small>${esc(e.zeit || '')}</small></td>
-    ${an('tag') ? `<td class="zahl">${bezug && tagVon(bezug, e.datum) > 0 ? tagVon(bezug, e.datum) : ''}</td>` : ''}
+    ${an('tag') ? `<td class="zahl c-tag">${bezug && tagVon(bezug, e.datum) > 0 ? tagVon(bezug, e.datum) : ''}</td>` : ''}
     <td class="tart"><span class="art">${esc(TYPEN[e.typ] || e.typ)}</span></td>
-    ${an('pflanzen') ? `<td>${alle ? '<span class="leise">alle</span>' : namen.map(p => esc(p.name)).join(', ')}</td>` : ''}
-    ${an('liter') ? zahlZelle(a?.liter, v => fmt(v)) : ''}${an('ec') ? zahlZelle(a?.ec, fmtEc) : ''}${an('ph') ? zahlZelle(a?.ph, fmtPh) : ''}${an('wasserec') ? zahlZelle(a?.ecWasser, fmtEc) : ''}
-    ${an('rezept') ? `<td class="breit">${rezept}</td>` : ''}${an('messwerte') ? `<td>${esc(messwerte.join(', '))}</td>` : ''}
-    ${an('pflanzenwerte') ? `<td class="breit">${je.join('<br>')}</td>` : ''}
-    ${an('notiz') ? `<td class="breit">${esc([a?.grund && 'Warum: ' + a.grund, e.notiz].filter(Boolean).join('. '))}</td>` : ''}
-    ${an('fotos') ? `<td class="zahl">${e.fotos.length || ''}</td>` : ''}
-    <td class="aktion"><button class="klein" data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button></td></tr>`;
+    ${an('pflanzen') ? `<td class="c-pflanzen">${alle ? '<span class="leise">alle</span>' : namen.map(p => esc(p.name)).join(', ')}</td>` : ''}
+    ${an('liter') ? zahlZelle(a?.liter, v => fmt(v), 'c-kurz') : ''}${an('ec') ? zahlZelle(a?.ec, fmtEc, 'c-kurz') : ''}${an('ph') ? zahlZelle(a?.ph, fmtPh, 'c-kurz') : ''}${an('wasserec') ? zahlZelle(a?.ecWasser, fmtEc) : ''}
+    ${an('rezept') ? `<td class="breit c-detail">${rezept}</td>` : ''}${an('messwerte') ? `<td class="c-detail">${esc(messwerte.join(', '))}</td>` : ''}
+    ${an('pflanzenwerte') ? `<td class="breit c-detail">${je.join('<br>')}</td>` : ''}
+    ${an('notiz') ? `<td class="breit notiz c-detail">${esc([a?.grund && 'Warum: ' + a.grund, e.notiz].filter(Boolean).join('. '))}</td>` : ''}
+    ${an('fotos') ? `<td class="zahl c-detail">${e.fotos.length || ''}</td>` : ''}
+    <td class="aktion"><button class="klein" data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button>${hatDetails ? `<button class="klein nurhandy ik-nur" data-zeilenauf aria-expanded="${offeneZeilen.has(e.id)}" title="Details zeigen oder verbergen" aria-label="Details zum Eintrag vom ${datumZahl(e.datum)}">${ikon('runter')}</button>` : ''}</td></tr>`;
 }
 // Leere Tage: auch Tage ohne Eintrag erscheinen, von der Keimung bis zum prognostizierten Ende (Ernte nach Soll)
 let tabLeer = true;
@@ -54,12 +55,19 @@ function meilensteine(ps) {
 }
 function leerZeile(d, bezug, sp, anzahl, ms, heut) {
   const t = bezug ? tagVon(bezug, d) : 0, zukunft = d > heut, an = k => tabSpalten.has(k);
-  const frei = sp.length - (an('tag') ? 1 : 0), hin = ms.get(d);
+  const hin = ms.get(d);
+  // Art bleibt kurz („Prognose“, „Heute“), der Text („Ernte nach Soll: Pflanze A“) steht in der Spalte Notiz
+  const art = hin ? 'Prognose' : d === heut ? 'Heute' : '';
+  const text = hin ? hin.map(esc).join('<br>') : '';
+  const rest = sp.filter(([k]) => k !== 'tag');
+  const zellen = !text ? (rest.length ? `<td colspan="${rest.length}"></td>` : '')
+    : an('notiz') ? rest.map(([k]) => k === 'notiz' ? `<td class="breit notiz">${text}</td>` : '<td></td>').join('')
+    : rest.length ? `<td colspan="${rest.length}" class="breit">${text}</td>` : '';
   return `<tr class="leertag${zukunft ? ' zukunft' : ''}${d === heut ? ' heute' : ''}${hin ? ' meilenstein' : ''}"${d === heut ? ' id="heutezeile"' : ''}>
     <td class="tdat"><b>${kurzDatum(d)}</b><small>${WOCHENTAG.format(new Date(d + 'T12:00Z'))}</small></td>
-    ${an('tag') ? `<td class="zahl">${t > 0 ? t : ''}</td>` : ''}
-    <td class="tart">${hin ? `<span class="leise">${hin.map(esc).join('<br>')}</span>` : d === heut ? '<span class="leise">Heute</span>' : ''}</td>
-    ${frei > 0 ? `<td colspan="${frei}"></td>` : ''}
+    ${an('tag') ? `<td class="zahl c-tag">${t > 0 ? t : ''}</td>` : ''}
+    <td class="tart">${art ? `<span class="leise">${art}</span>` : ''}</td>
+    ${zellen}
     <td class="aktion"><button class="klein leer" data-eintragam="${d}" aria-label="Eintrag für den ${datumZahl(d)} anlegen">Eintrag</button></td></tr>`;
 }
 function tagebuchTabelle(liste, bezug, ps) {
@@ -91,10 +99,10 @@ function tagebuchTabelle(liste, bezug, ps) {
       <div class="spaltenwahl">${SPALTEN.map(([k, l]) => `<label><input type="checkbox" data-spalte="${k}" ${tabSpalten.has(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div></details>
     <div class="tabwerkzeug"><label class="schalter"><input type="checkbox" data-leeretage ${tabLeer ? 'checked' : ''}> Tage ohne Eintrag anzeigen</label>
       ${tabLeer && body.includes('id="heutezeile"') ? '<button type="button" data-zuheute>Zu heute springen</button>' : ''}</div>
-    <div class="tabwrap" tabindex="0"><table class="tagebuchtabelle"><thead><tr>
+    <div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle kartentabelle"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
       ${tabSpalten.has('tag') ? '<th class="zahl">Tag</th>' : ''}<th>Art</th>
-      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
+      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : k === 'notiz' ? 'notiz' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${anzahl}">Keine Einträge für diese Auswahl.</td></tr>`}</tbody></table></div>`;
 }
 function tabelleKlick(d) {

@@ -35,7 +35,7 @@ function sorteForm(s) {
     <label>Beschreibung<textarea name="beschreibung" rows="2">${esc(s.beschreibung)}</textarea></label>
     <label>Eigene Notizen<textarea name="notiz" rows="2">${esc(s.notiz)}</textarea></label>
     ${bildFeld('bild', 'Sortenbild', s.bild)}
-    <button class="haupt">${s.id ? 'Sorte speichern' : 'Sorte anlegen'}</button></form>`;
+    <div class="formaktionen"><button class="haupt">${s.id ? 'Speichern' : 'Anlegen'}</button></div></form>`;
 }
 const listen = () => `<datalist id="elternliste">${D.sorten.map(s => `<option value="${esc(s.name)}">`).join('')}</datalist>
   <datalist id="generationen">${['F1', 'F2', 'F3', 'S1', 'S2', 'BX1', 'BX2', 'IBL'].map(g => `<option value="${g}">`).join('')}</datalist>`;

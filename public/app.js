@@ -99,15 +99,7 @@ function funktionenBlock() {
     <p class="leise">Standard ist Autoflower. Mit dieser Option kannst du bei einer Sorte „Photoperiodisch“ als Typ wählen. Für diese Sorten gelten dann keine Autoflower-Sollwerte für Blüte und Ernte.</p>
     <label class="haken-zeile"><input type="checkbox" name="etiketten" ${etiketteAn() ? 'checked' : ''}> Saatgut-Etiketten mit QR-Code</label>
     <p class="leise">Druckt Etiketten für Saatgutbeutel und Dosen. Der QR-Code öffnet die Saatgutseite auf dem Handy. Es erscheint ein Knopf beim Saatgut.</p>
-    <button class="haupt">Speichern</button></form>`;
-}
-function zieleBlock() {
-  const z = D.einstellungen?.ziele || {};
-  return `<h2>Zielwerte für Diagramme</h2><form data-form="ziele" class="karte">
-    <p class="leise">Optional. Der Bereich erscheint als grünes Band in den Diagrammen für EC und pH. Leer lassen, um ihn auszublenden.</p>
-    <div class="raster ziel4">${zfeld('pH von', 'name="phVon" placeholder="z. B. 5,8"', z.phVon)}${zfeld('pH bis', 'name="phBis" placeholder="z. B. 6,3"', z.phBis)}
-      ${zfeld('EC von', 'name="ecVon" placeholder="z. B. 1,0"', z.ecVon)}${zfeld('EC bis', 'name="ecBis" placeholder="z. B. 1,8"', z.ecBis)}</div>
-    <button class="haupt">Speichern</button></form>`;
+    <div class="formaktionen"><button class="haupt">Speichern</button></div></form>`;
 }
 function zieleSpeichern(w) {
   const z = {};
@@ -233,7 +225,7 @@ function fotoBlock(gewaehlt) {
     </div>
     ${form.fotos.length ? `<div class="fotoauswahl">${form.fotos.map((f, i) => `<figure><img src="/fotos/${esc(f.datei)}" alt="Foto ${i + 1}">
       <div class="fotofelder"><label>Pflanze${wahl(gewaehlt.some(p => p.id === f.pflanzeId) ? f.pflanzeId : '', `data-fotozu="${i}" aria-label="Pflanze für Foto ${i + 1}"`)}</label>
-      <label>Dateiname im Archiv<input data-fotoname="${i}" maxlength="200" value="${esc(f.original || '')}" placeholder="unbekannt" aria-label="Originaler Dateiname von Foto ${i + 1}"></label></div>
+      <details class="fotoname" data-merk="fotoname"><summary>Dateiname im Archiv <span class="leise">${esc(f.original || 'unbekannt')}</span></summary><label class="nursr-label"><span class="nursr">Dateiname im Archiv</span><input data-fotoname="${i}" maxlength="200" value="${esc(f.original || '')}" placeholder="unbekannt" aria-label="Originaler Dateiname von Foto ${i + 1}"></label></details></div>
       <button type="button" class="klein foto-weg" data-fotoweg="${i}" aria-label="Foto ${i + 1} entfernen">Entfernen</button></figure>`).join('')}</div>
     ${form.fotos.length > 1 && gewaehlt.length > 1 ? '<div class="fotoleiste"><button type="button" data-fotoreihum>Reihum auf die Pflanzen verteilen</button><span class="leise">Foto 1 zur ersten Pflanze, Foto 2 zur zweiten und so weiter.</span></div>' : ''}` : '<p class="leise">Noch keine Fotos. Du kannst jedem Foto danach eine Pflanze zuweisen.</p>'}</div>`;
 }
@@ -271,7 +263,7 @@ function seiteNeu() {
     <div class="raster kurz">${zfeld('EC', 'data-a="ec"', form.ansatz.ec)}${zfeld('pH', 'data-a="ph"', form.ansatz.ph)}${zfeld('Ausgangs-EC (Wasser)', 'data-a="ecWasser"', form.ansatz.ecWasser)}</div>
     ${feld('Warum geändert?', 'data-a="grund"', form.ansatz.grund)}
     ${form.typ === 'ansatz' ? `<details class="vorlage" data-merk="vorlage" ${offen.has('vorlage') ? 'open' : ''}><summary>Als Vorlage speichern</summary>
-      <div class="raster">${feld('Name der Vorlage', 'id="vorlagenname" maxlength="40" placeholder="z. B. Blüte Woche 4"', '')}<label>&nbsp;<button id="alsvorlage">Vorlage speichern</button></label></div></details>` : ''}
+      <div class="raster">${feld('Name der Vorlage', 'id="vorlagenname" maxlength="40" placeholder="z. B. Blüte Woche 4"', '')}<label>&nbsp;<button id="alsvorlage">Speichern</button></label></div></details>` : ''}
   </div>` : ''}
   ${mitProPflanze ? pflanzen.filter(p => form.pflanzenIds.includes(p.id)).map(p => { const w = form.proPflanze[p.id] || {}; const a = k => `data-pp="${esc(p.id)}" data-k="${k}"`;
     return `<div class="karte"><strong>${esc(p.name)}</strong><div class="raster">
@@ -286,7 +278,7 @@ function seiteNeu() {
   </div>
   ${form.id ? '' : `<details class="karte" data-merk="wieder" ${offen.has('wieder') || form.wieder?.text ? 'open' : ''}><summary>Später nochmal prüfen</summary><div class="raster" style="margin-top:12px">
     ${feld('Was beobachten?', 'data-wv="text"', form.wieder?.text || '')}${feld('In wie vielen Tagen?', 'data-wv="tage" min="0" step="1"', form.wieder?.tage ?? 2, 'number')}</div></details>`}
-  <div class="leistenfuss"><button class="haupt" id="sichern">Eintrag speichern</button><button id="abbrechen">${form.id ? 'Abbrechen' : 'Leeren'}</button></div>`;
+  <div class="leistenfuss"><button class="haupt" id="sichern">Speichern</button><button id="abbrechen">${form.id ? 'Abbrechen' : 'Leeren'}</button></div>`;
 }
 
 // Zutaten des letzten Ansatzes (und bereits ausgefüllte) zuerst, der Rest eingeklappt
@@ -585,6 +577,7 @@ function seiteDiagramme() {
     (ps.length ? diagramm('Höhe (cm)', ps.map(p => ({ name:p.name, farbe:farbeVon(p.id), punkte: punkte(e => e.proPflanze[p.id]?.hoehe, p) })), undefined, { marker }) +
       diagramm('EC', [{ name:'Ansatz', punkte: punkte(e => e.ansatz?.ec) }, { name:'Tankmessung', punkte: punkte(e => e.werte.ec) }, { name:'Runoff (Mittel)', punkte: punkte(e => mittel(Object.values(e.proPflanze).map(q => q.runoffEc))) }], undefined, { marker, band: zielBand('ec') }) +
       diagramm('pH', [{ name:'Ansatz', punkte: punkte(e => e.ansatz?.ph) }, { name:'Tankmessung', punkte: punkte(e => e.werte.ph) }, { name:'Runoff (Mittel)', punkte: punkte(e => mittel(Object.values(e.proPflanze).map(q => q.runoffPh))) }], undefined, { marker, band: zielBand('ph') }) +
+      zielKarte(ev) +
       diagramm('Angesetzte Liter (Summe)', [{ name:'Liter', punkte: verbrauch }], undefined, { marker }) +
       diagramm('DLI', [{ name:'DLI', punkte: punkte(e => e.werte.dli) }], undefined, { marker }) : '');
 }
@@ -602,10 +595,10 @@ function stammZeile(liste, x) {
     if (art === 'haken') return `<label>${l}<br><input type="checkbox" name="${k}" ${x[k] ? 'checked' : ''}></label>`;
     return feld(l, `name="${k}" ${k === 'name' ? 'required' : ''}`, x[k] ?? '');
   }).join('');
-  return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<button class="${x.id ? '' : 'haupt'}">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.id ? ` <button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}${x.archiviert ? ` <button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}</form>`;
+  return `<form data-form="stamm" data-liste="${liste}" data-id="${esc(x.id || '')}" class="karte"><div class="raster">${felder}</div>${x.archiviert ? '<p class="leise">Ausgeblendet: erscheint nicht mehr bei neuen Einträgen.</p>' : ''}<div class="formaktionen"><button class="haupt">${x.id ? 'Speichern' : 'Anlegen'}</button>${x.archiviert ? `<button type="button" data-einblenden="${esc(x.id)}">Wieder einblenden</button>` : ''}${x.id ? `<button type="button" data-stammweg="${esc(x.id)}" data-aus="${liste}">Löschen</button>` : ''}</div></form>`;
 }
 // „Mehr“ in Abschnitte gegliedert, oben eine Sprungleiste. Sprungziele laufen über Knöpfe, weil „#…“ die Seite wechseln würde.
-const MEHR_ABSCHNITTE = [['m-aussehen', 'Aussehen'], ['m-funktionen', 'Erweiterungen'], ['m-ziele', 'Zielwerte'], ['m-stamm', 'Stammdaten'], ['m-export', 'Export'], ['m-sicherung', 'Sicherung und Prüfung'], ['m-loeschen', 'Daten löschen']];
+const MEHR_ABSCHNITTE = [['m-aussehen', 'Aussehen'], ['m-funktionen', 'Erweiterungen'], ['m-stamm', 'Stammdaten'], ['m-export', 'Export'], ['m-sicherung', 'Sicherung und Prüfung'], ['m-loeschen', 'Daten löschen']];
 function seiteStamm() {
   const ex = seiteExport();
   const abschnitt = (id, inhalt) => `<section id="${id}" class="mehrabschnitt">${inhalt}</section>`;
@@ -615,7 +608,6 @@ function seiteStamm() {
   <div class="sprungleiste chips reihe" role="group" aria-label="Zu Abschnitt springen">${MEHR_ABSCHNITTE.map(([id, t]) => `<button data-sprung="${id}">${t}</button>`).join('')}</div>
   ${abschnitt('m-aussehen', designBlock())}
   ${abschnitt('m-funktionen', funktionenBlock())}
-  ${abschnitt('m-ziele', zieleBlock())}
   ${abschnitt('m-stamm', `<h2>Stammdaten</h2>${stamm}`)}
   ${abschnitt('m-export', `<h2>Export und Bericht</h2>${ex.export}`)}
   ${abschnitt('m-sicherung', `<h2>Sicherung und Prüfung</h2>${ex.sicherung}`)}

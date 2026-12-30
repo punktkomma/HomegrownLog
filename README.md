@@ -12,7 +12,7 @@ Privates Anbautagebuch für Autoflowers. Läuft lokal auf dem PC oder in Docker,
 | Pflanzen | Übersicht und Detailseite, Umzüge zwischen Schränken, Ernte mit Nass- und Trockengewicht und Bewertung |
 | Sorten | Sortenverwaltung mit Abstammung (Mutter, Vater, Generation), Züchter, Soll-Tagen und Herstellerangaben, Archiv |
 | Saatgut | Chargen mit Samenart, Herkunft, Eltern, Generation, Menge, Keimtest, Entnahmen und berechnetem Bestand |
-| Mehr | Aussehen (Name, Logo, Farben), Produkte, Schränke, Export, Sicherung, Datenprüfung |
+| Mehr | Aussehen (Name, Logo, Farben), Produkte, Schränke, Export und Pflanzenbericht, Sicherung, Datenprüfung |
 
 ## Schnellstart
 
@@ -78,6 +78,15 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 - **Photoperiodische Sorten:** schaltet den Typ „Photoperiodisch“ bei der Sorte frei.
 - **Saatgut-Etiketten mit QR-Code:** druckt Etiketten (50 × 25, 70 × 35 oder 90 × 45 mm) mit Sorte, Generation (groß), Monat und Jahr, Eltern, Charge und Lagerort. Der QR-Code öffnet die Saatgutseite und lässt sich ausschalten. Dafür GrownLog über die Adresse im Heimnetz öffnen (nicht `localhost`), sonst zeigt der QR-Code auf `localhost`. Knöpfe erscheinen unter Saatgut, wenn das Addon an ist. Pro Saatgut stellst du ein, wie viele Etiketten gedruckt werden (1 bis 99). Auswahl und Anzahl werden nicht gespeichert.
 
+## Knopfsystem
+
+- Höhe 42 px für alle Knöpfe in einer Reihe, 32 px nur für Zeilenaktionen in Tabellen und Karten (am Handy 40 px).
+- Haupt (Akzentfarbe): die eine Speichern- oder Anlegen-Aktion eines Formulars, immer mit Text und immer am Ende des Formulars links (`.formaktionen`). „Speichern“ für Bestehendes, „Anlegen“ für Neues. Löschen steht abgesetzt rechts.
+- „Speichern“ ist erst aktiv, wenn im Formular etwas geändert wurde (`ui.js`). `tests/browser/test34.py` prüft Beschriftung, Platz und dieses Verhalten.
+- Bekannte Aktionen (Bearbeiten, Löschen, Umbenennen, Wiederherstellen, Speichern in Listenzeilen) sind nur Icons mit Tooltip. Die Regeln dafür stehen in `public/ui.js` (`IKON_REGELN`), die Icons stammen von Lucide (ISC-Lizenz).
+- Löschen und Entfernen mit Text sind rot umrandet.
+- `tests/browser/test33.py` prüft Höhe und Ausrichtung auf allen Seiten.
+
 ## Tests
 
 Zwei Teile, beide starten ihren eigenen Server mit eigenem Datenordner. Deine echten Daten werden nie angefasst.
@@ -135,13 +144,16 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
       saatgut.js         Saatgutverwaltung, Entnahmen, Bestand
       sorten.js          Sortenverwaltung
       vergleich.js       Durchgangsvergleich
-      wochen.js          Verlauf: Marken, Zielbänder, Wochenauswertung
+      wochen.js          Verlauf: Marken, Zielbänder, Wochen- und Phasenauswertung
+      ui.js              Icons an Knöpfen, Beschriftung der Kartentabellen am Handy
+      rechnen.js         Rechenregeln der Auswertung (Raten je Tag, ohne Oberfläche, mit Node getestet)
       sicherung.js       Seite Sicherung: Stände, Aufräumen, Wiederherstellen
       modus.js           Dunkel/Hell/Automatisch (pro Gerät)
       auswertung.js      Ertrag und Kennzahlen
       fotos.js           Fotogalerie
       tabelle.js         Tagebuch als Tabelle
       export.js          CSV, Bericht, Import
+      pflanzenbericht.js Bericht je Pflanze als druckbare Seite (PDF)
       daten.js           Datenprüfung
       logo.svg           Hanfblatt-Logo
       icon.png           Symbol für den Startbildschirm

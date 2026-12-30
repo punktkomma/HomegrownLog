@@ -469,11 +469,9 @@ table.vergleich th:not(:first-child), table.vergleich td:not(:first-child) { tex
 .fotoraster small { position:static; padding:7px 10px 0; color:var(--text); background:none; font-size:.8rem; }
 .fotoraster .fname { display:block; padding:2px 10px 8px; color:var(--leise); font-size:.75rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fotoraster button:hover { border-color:color-mix(in srgb, var(--akzent) 50%, var(--linie)); }
-#lightbox .lbname { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin:0 0 8px; font-size:.9rem; }
 #lightbox .lbname.leer .lbdatei { opacity:.6; font-style:italic; }
 #lightbox .lbname.leer button { display:none; }
 #lightbox .lbdatei { user-select:all; overflow-wrap:anywhere; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#lightbox .lbname button, #lightbox .lbname a { min-height:36px; padding:4px 12px; font-size:.85rem; color:#fff; text-decoration:none; background:rgb(255 255 255 / .1); border:1px solid rgb(255 255 255 / .16); border-radius:8px; }
 .fotoauswahl input { width:100%; font-size:.85rem; }
 
 .et-kopf { display:flex; align-items:baseline; gap:2mm; }
@@ -528,40 +526,7 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
 .leerhinweis{text-align:center;padding:28px 20px}
 .leerhinweis p{margin:0 auto 10px;max-width:46ch}
 
-/* ---------- Großansicht: ein Knopfstil, klare Gruppen ---------- */
-#lightbox { padding:14px 16px 16px; }
-#lightbox .lbkopf { display:flex; align-items:center; gap:12px; margin:0 0 10px; }
-#lightbox .lbtext { flex:1; margin:0; text-align:left; font-size:.95rem; line-height:1.35; }
-#lightbox button, #lightbox a.knopf, #lightbox select { min-height:42px; padding:6px 16px; font:inherit; font-size:.92rem; font-weight:600; color:#fff; border-radius:10px; border:1px solid rgb(255 255 255 / .18); background:rgb(255 255 255 / .1); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
-#lightbox button:hover, #lightbox a.knopf:hover { background:rgb(255 255 255 / .2); }
-#lightbox button:focus-visible, #lightbox a.knopf:focus-visible, #lightbox select:focus-visible { outline:2px solid #fff; outline-offset:2px; }
-#lightbox .lbx { flex:none; width:42px; padding:0; font-size:1.05rem; }
-#lightbox .lbfuss { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:14px 0 12px; }
-#lightbox .lbgruppe { display:inline-flex; }
-#lightbox .lbgruppe > * { border-radius:0; }
-#lightbox .lbgruppe > *:first-child { border-radius:10px 0 0 10px; }
-#lightbox .lbgruppe > *:last-child { border-radius:0 10px 10px 0; }
-#lightbox .lbgruppe > * + * { margin-left:-1px; }
-#lightbox .lbnav button { min-width:120px; min-height:46px; font-size:1rem; }
-#lightbox .lbtempo { display:inline-flex; align-items:stretch; margin:0; }
-#lightbox .lbtempo span { display:inline-flex; align-items:center; padding:0 12px; font-size:.85rem; font-weight:600; border:1px solid rgb(255 255 255 / .18); margin-left:-1px; background:rgb(255 255 255 / .05); }
-#lightbox .lbtempo select { border-radius:0 10px 10px 0; margin-left:-1px; padding-right:28px; background-color:#14151f; }
-#lightbox .lbname { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; margin:0; padding-top:12px; border-top:1px solid rgb(255 255 255 / .1); text-align:left; }
-#lightbox .lbname .lbdatei { font-size:.9rem; }
-#lightbox .lbname button, #lightbox .lbname a { min-height:42px; padding:6px 16px; font-size:.92rem; }
-@media (max-width:640px) {
-  #lightbox { padding:12px; }
-  #lightbox .lbfuss { flex-direction:column; align-items:stretch; }
-  #lightbox .lbnav { display:grid; grid-template-columns:1fr 1fr; }
-  #lightbox .lbnav button { min-width:0; }
-  #lightbox .lbzeit { display:grid; grid-template-columns:1fr 1.2fr; }
-  #lightbox .lbtempo { display:grid; grid-template-columns:auto 1fr; }
-  #lightbox .lbtempo select { width:100%; }
-  #lightbox .lbname { flex-direction:column; align-items:stretch; text-align:center; }
-  #lightbox .lbname .lbgruppe { display:grid; grid-template-columns:1fr 1fr; }
-}
 #lightbox p { max-width:none; }
-#lightbox button, #lightbox a.knopf, #lightbox select { box-shadow:none; transform:none; }
 
 /* ---------- Fotos im Eintrag-Formular: Liste statt Kachelwand ---------- */
 .fotoquelle { display:grid; grid-template-columns:auto 1fr; gap:12px 20px; align-items:end; }
@@ -590,10 +555,10 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
 .seitenkopf:has(.ansicht) h1 { margin-right:auto; }
 
 /* ---------- Knopfsystem: drei Größen, eine Schrift ----------
-   Normal 42 px (Standard, .knopf), Haupt 46 px (.haupt: Speichern, Anlegen), Klein 32 px (Aktionen in Karten und Tabellen).
+   Normal und Haupt 42 px (Haupt nur durch die Farbe unterschieden), Klein 32 px (Aktionen in Karten und Tabellen).
    Chips, Segmente, Reiter und Kacheln haben eigene Formen und bleiben ausgenommen. */
-:root { --b-normal:42px; --b-haupt:46px; --b-klein:32px; --b-schrift:.94rem; --b-schrift-klein:.85rem; }
-#app :is(button:where(:not([class]), [class=""]), button.haupt, a.knopf):not(.chips *, .segment *, .wochen *, .stand *, .fotoraster *, th *, .aktionen *, .exporte *, td *) {
+:root { --b-normal:42px; --b-haupt:42px; --b-klein:32px; --b-schrift:.94rem; --b-schrift-klein:.85rem; }
+#app :is(button:where(:not([class]), [class=""], .gefahr, .ik-btn), button.haupt, a.knopf):not(.chips *, .segment *, .wochen *, .stand *, .fotoraster *, th *, .aktionen *, .exporte *, td *) {
   min-height:var(--b-normal); padding:7px 18px; font-size:var(--b-schrift); font-weight:600; line-height:1.25; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 #app button.haupt:not(.chips *) { min-height:var(--b-haupt); padding:9px 26px; }
 #app :is(button.klein, .aktionen button, td button:not([class*=alslink]), .gruppenkopf button) {
@@ -622,3 +587,154 @@ summary h3 { display:inline; margin:0; font:inherit; font-weight:700; }
 #app small, #app th, #app .status, #app .phase, #app .ziel, #app .fname, #app .stand small, #app .fakten small, #app .leise.block, #app .wochen span, #app td small, #app .wert small, .tagebuchtabelle th { font-size:13px; }
 .zs-spur span, nav a span { font-size:13px; }
 #app .zs-spur span { font-size:13px; }
+
+/* Fotos: Werkzeuge standardmäßig eingeklappt */
+details.fototools, details.fotoname { border:0; background:none; padding:0; box-shadow:none; }
+details.fototools { margin:0 0 12px; }
+details.fototools > summary, details.fotoname > summary { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:4px 0; font-size:.9rem; font-weight:600; cursor:pointer; }
+details.fotoname > summary { font-weight:500; }
+details.fototools[open] > summary { margin-bottom:8px; }
+.fototoolsinhalt { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,220px); gap:12px 16px; align-items:end; }
+.fotoauswahl details.fotoname input { margin-top:6px; }
+.nursr-label { display:block; margin:0; }
+@media (max-width:640px) { .fototoolsinhalt { grid-template-columns:1fr; } }
+
+/* Pflanzenbericht */
+.aktionsreihe { display:flex; flex-wrap:wrap; gap:10px; }
+.bstamm { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 28px; margin:6px 0 14px; }
+.bstamm > div { display:grid; grid-template-columns:9em 1fr; gap:8px; padding:6px 0; border-bottom:1px solid var(--linie); }
+.bstamm dt { color:var(--leise); font-weight:600; }
+.bstamm dd { margin:0; overflow-wrap:anywhere; }
+.berichtfotogitter { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+.berichtfotogitter figure { margin:0; break-inside:avoid; }
+.berichtfotogitter img { display:block; width:100%; height:auto; aspect-ratio:4 / 3; object-fit:cover; margin:0; border-radius:6px; }
+.berichtfotogitter figcaption { font-size:.8rem; color:var(--leise); padding-top:3px; line-height:1.3; }
+@media (max-width:700px) { .bstamm { grid-template-columns:1fr; } .berichtfotogitter { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+@media print {
+  .bstamm { gap:0 16px; font-size:9pt; } .bstamm > div { padding:3px 0; grid-template-columns:7em 1fr; }
+  .berichtfotogitter { gap:6px; grid-template-columns:repeat(4, 1fr); } .berichtfotogitter figcaption { font-size:7pt; }
+  .pflanzenbericht .leiste { display:none !important; }
+}
+.berichtcharts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+.berichtcharts .chart { margin:6px 0; }
+@media (max-width:700px) { .berichtcharts { grid-template-columns:1fr; } }
+
+/* Zielbereich im Verlauf */
+.zielkarte > summary { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; }
+.zielstand { list-style:none; margin:10px 0 4px; padding:0; display:grid; gap:4px; }
+.zielgut { color:var(--blatt); font-weight:700; } .zielmittel { color:var(--bernstein); font-weight:700; } .zielschlecht { color:var(--rose); font-weight:700; }
+.zielkarte form { margin-top:12px; }
+.zielkarte details { margin-top:6px; }
+.zielkarte > .zielstand { margin-top:8px; }
+.tagebuchtabelle th.notiz, .tagebuchtabelle td.notiz { min-width:15em; }
+.tagebuchtabelle tr.meilenstein td.notiz { white-space:nowrap; }
+/* Auswertung: unvollständige Wochen und Phasen */
+.wochentabelle tr.unvollstaendig td { opacity:.7; }
+.wochentabelle .teilwoche { display:block; font-weight:400; }
+.phasentabelle td.tdat { font-weight:600; }
+
+/* ---------- Icons an Knöpfen (ui.js) ---------- */
+.ik { width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+button.ik-btn.ik-btn, #app button.ik-btn.ik-btn { display:inline-flex; align-items:center; justify-content:center; gap:.5em; }
+button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { position:relative; display:inline-grid; place-items:center; padding:0; width:var(--b-klein); min-width:var(--b-klein); height:var(--b-klein); min-height:var(--b-klein); }
+@media (pointer:coarse) { button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:40px; min-width:40px; height:40px; min-height:40px; } }
+button.ik-gefahr .ik { color:var(--rose); }
+.nurhandy { display:none !important; }
+.ik-nur .ik { width:1.25em; height:1.25em; }
+td.aktion { white-space:nowrap; }
+td.aktion button + button { margin-left:4px; }
+
+/* ---------- Handy: Tabellen als Karten (Tagebuch: aufklappbare Zeilen, Wochen und Phasen: Wertekarten) ---------- */
+@media (max-width:640px) {
+  #app .kartenliste { overflow:visible; max-height:none; border:0; background:none; box-shadow:none; border-radius:0; padding:0; }
+  #app .kartenliste table, #app .kartenliste tbody, #app .kartenliste thead { display:block; width:100%; min-width:0; }
+  #app .kartenliste thead { display:none; }
+  #app .kartenliste thead:has([data-tabsort]) { display:block; }
+  #app .kartenliste thead tr { display:flex; justify-content:flex-end; margin-bottom:6px; }
+  #app .kartenliste thead th { display:none; }
+  #app .kartenliste thead th:first-child { display:block; padding:0; border:0; background:none; }
+  #app .kartenliste tbody tr { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:10px 12px; margin:0 0 8px; border:1px solid var(--linie); border-radius:12px; background:var(--karte); }
+  #app .kartenliste tbody td { display:block; padding:0; border:0; width:auto; min-width:0; max-width:none; text-align:left; position:static; background:transparent; white-space:normal; box-shadow:none; height:auto; }
+  #app .kartenliste tbody td:empty { display:none; }
+  #app .kartenliste tbody tr.woche { display:block; border:0; background:none; padding:12px 2px 2px; margin:0; position:static; }
+  #app .kartenliste tbody tr.woche th { display:block; padding:0; border:0; background:none; font-size:.92rem; color:var(--leise); text-align:left; position:static; }
+  /* Tagebuch */
+  #app .kartenliste .tagebuchtabelle:not(.auswtabelle) td.tdat { order:1; font-weight:600; }
+  #app .kartenliste .tdat small { display:inline; margin-left:6px; color:var(--leise); }
+  #app .kartenliste td.c-tag { display:none; }
+  #app .kartenliste td.tart { order:2; width:auto; min-width:0; max-width:none; }
+  #app .kartenliste td.aktion { order:3; margin-left:auto; display:flex; align-items:center; gap:4px; position:static; box-shadow:none; border-left:0; width:auto; background:none; }
+  #app .kartenliste td.aktion button + button { margin-left:0; }
+  #app .kartenliste .nurhandy { display:inline-grid !important; }
+  #app .kartenliste td.c-pflanzen { order:4; flex-basis:100%; }
+  #app .kartenliste td.c-kurz { order:5; font-variant-numeric:tabular-nums; }
+  #app .kartenliste td.c-kurz::before { content:attr(data-l) " "; color:var(--leise); font-size:.86rem; }
+  #app .kartenliste td.c-detail { order:6; flex-basis:100%; display:none; }
+  #app .kartenliste tr.auf td.c-detail:not(:empty) { display:block; }
+  #app .kartenliste td.c-detail::before { content:attr(data-l); display:block; font-size:.8rem; color:var(--leise); }
+  #app .kartenliste tr.auf .nurhandy .ik { transform:rotate(180deg); }
+  #app .kartenliste tr[data-zeile] { cursor:pointer; }
+  /* Tage ohne Eintrag bleiben schmal */
+  #app .kartenliste tr.leertag { border:0; background:none; padding:2px 12px; min-height:38px; }
+  #app .kartenliste tr.leertag.heute, #app .kartenliste tr.leertag.meilenstein { border:1px solid var(--linie); background:var(--karte); }
+  #app .kartenliste tr.leertag td.notiz, #app .kartenliste tr.leertag td[colspan] { order:6; flex-basis:100%; white-space:normal !important; }
+  #app .kartenliste tr.leertag td.c-detail { display:block; }
+  #app .kartenliste .tagebuchtabelle:not(.auswtabelle) tr.leertag td.tart { display:block; }
+  /* Wochen und Phasen */
+  #app .kartenliste .auswtabelle tbody tr { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px 12px; padding:12px; }
+  #app .kartenliste .auswtabelle tbody td:nth-child(2):not([colspan]) { grid-column:1 / -1; }
+  #app .kartenliste .auswtabelle tbody td::before { content:attr(data-l); display:block; font-size:.8rem; color:var(--leise); white-space:normal; }
+  #app .kartenliste .auswtabelle tbody td.tdat { grid-column:1 / -1; font-size:1.02rem; font-weight:700; }
+  #app .kartenliste .auswtabelle tbody td.tdat::before { display:none; }
+  #app .kartenliste .auswtabelle td .teilwoche { display:inline; margin-left:8px; }
+}
+
+/* Auswertungstabellen: Gruppenköpfe über kurzen Spaltennamen */
+.auswtabelle thead th { position:static; vertical-align:bottom; }
+.auswtabelle thead th.spaltengruppe { text-align:center; color:var(--text); font-weight:600; border-bottom:1px solid var(--linie); padding-block:6px; }
+.auswtabelle thead th.spaltengruppe + th.spaltengruppe { border-left:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
+.auswtabelle thead abbr { text-decoration:underline dotted color-mix(in srgb, var(--leise) 60%, transparent); text-underline-offset:3px; cursor:help; }
+
+.segment button.ik-nur.ik-nur, #app .segment button.ik-nur.ik-nur { width:44px; min-width:44px; height:34px; min-height:34px; border-radius:7px; }
+
+/* ---------- Knopfsystem, einheitlich (Regeln siehe ui.js) ---------- */
+/* Icon-Knöpfe: 42 px, in Tabellen und Karten 32 px (am Handy 40 px zum Tippen) */
+button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:var(--b-normal); min-width:var(--b-normal); height:var(--b-normal); min-height:var(--b-normal); }
+#app :is(td, .aktionen) button.ik-nur.ik-nur { width:var(--b-klein); min-width:var(--b-klein); height:var(--b-klein); min-height:var(--b-klein); }
+@media (pointer:coarse) { #app :is(td, .aktionen) button.ik-nur.ik-nur { width:40px; min-width:40px; height:40px; min-height:40px; } }
+/* Reihen: alles mittig auf einer Linie */
+#app form, .aktionsreihe, .leiste { --reihe:1; }
+#app form > button, #app form > a.knopf, .aktionsreihe > *, .leiste > * { vertical-align:middle; }
+#app form > button + button { margin-left:6px; }
+/* Löschen und Entfernen mit Text */
+#app button.gefahr { color:var(--rose); border-color:color-mix(in srgb, var(--rose) 55%, var(--linie)); background:transparent; }
+#app button.gefahr:hover { background:color-mix(in srgb, var(--rose) 12%, transparent); border-color:var(--rose); }
+/* kleine Sonderknöpfe in Listen: gleiche Trefferfläche */
+#app button.still, #app button.haken { min-width:32px; min-height:32px; }
+
+/* ---------- Großansicht: alle Bedienelemente 44 px hoch, auf einer Linie ---------- */
+#lightbox { padding:14px 16px 16px; --lbh:44px; }
+#lightbox .lbkopf { display:flex; align-items:center; gap:12px; margin:0 0 10px; }
+#lightbox .lbtext { flex:1; margin:0; text-align:left; font-size:.95rem; line-height:1.35; }
+#lightbox :is(button, a.lb-k, select, .lbtempo span) { box-sizing:border-box; height:var(--lbh); min-height:var(--lbh); margin:0; font:inherit; font-size:.92rem; font-weight:600; color:#fff; border:1px solid rgb(255 255 255 / .18); background:rgb(255 255 255 / .1); border-radius:10px; box-shadow:none; transform:none; text-decoration:none; }
+#lightbox :is(button, a.lb-k) { display:inline-grid; place-items:center; width:var(--lbh); min-width:var(--lbh); padding:0; cursor:pointer; }
+#lightbox :is(button, a.lb-k):hover { background:rgb(255 255 255 / .2); }
+#lightbox :is(button, a.lb-k, select):focus-visible { outline:2px solid #fff; outline-offset:2px; }
+#lightbox .ik { width:1.35em; height:1.35em; }
+#lightbox .lbfuss { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 12px; }
+#lightbox .lbgruppe { display:inline-flex; align-items:center; }
+#lightbox .lbgruppe > .lb-k { border-radius:0; }
+#lightbox .lbgruppe > .lb-k:first-child { border-radius:10px 0 0 10px; }
+#lightbox .lbgruppe > .lb-k:last-child { border-radius:0 10px 10px 0; }
+#lightbox .lbgruppe > .lb-k + .lb-k { margin-left:-1px; }
+#lightbox .lbtempo { display:inline-flex; align-items:center; gap:0; margin:0; }
+#lightbox .lbtempo span { display:inline-flex; align-items:center; padding:0 12px; border-radius:10px 0 0 10px; }
+#lightbox .lbtempo select { border-radius:0 10px 10px 0; margin-left:-1px; padding:0 30px 0 12px; background-color:#14151f; }
+#lightbox .lbname { display:flex; align-items:center; justify-content:space-between; gap:10px 14px; margin:0; padding-top:12px; border-top:1px solid rgb(255 255 255 / .1); text-align:left; font-size:.9rem; }
+@media (max-width:640px) { #lightbox { padding:12px; } #lightbox .lbtempo span { padding:0 10px; } }
+
+/* ---------- Formularaktionen: Speichern links, Löschen abgesetzt rechts ---------- */
+.formaktionen { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin-top:16px; }
+.formaktionen > :is(.gefahr, .ik-gefahr) { margin-left:auto; }
+/* Speichern ohne Änderung: ruhig und deutlich nicht aktiv */
+#app button.haupt:disabled { background:color-mix(in srgb, var(--feld) 80%, var(--karte)); color:var(--leise); border-color:var(--linie); box-shadow:none; opacity:1; cursor:not-allowed; background-image:none; }

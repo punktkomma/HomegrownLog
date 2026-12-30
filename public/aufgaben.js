@@ -40,8 +40,8 @@ function regelForm(r) {
     <label>kein Eintrag zu<select name="ausloeser">${Object.entries(AUSLOESER).map(([k, [name]]) => `<option value="${k}" ${k === r.ausloeser ? 'selected' : ''}>${name}</option>`).join('')}</select></label>
     ${feld('dann erinnere mich an *', 'name="text" required placeholder="pH im Tank prüfen"', r.text || '')}
     <label>Nur für Pflanze<select name="pflanzeId">${optionen(D.pflanzen, r.pflanzeId, p => `${p.name} (${p.durchgang})`, 'alle')}</select></label></div>
-    ${r.id ? `<label><input type="checkbox" name="aktiv" ${r.aktiv ? 'checked' : ''}> Regel ist aktiv</label><p>` : '<p>'}
-    <button class="haupt">${r.id ? 'Regel speichern' : 'Regel anlegen'}</button>${r.id ? ` <button type="button" data-regelweg="${esc(r.id)}">Löschen</button>` : ''}</p></form>`;
+    ${r.id ? `<label><input type="checkbox" name="aktiv" ${r.aktiv ? 'checked' : ''}> Regel ist aktiv</label>` : ''}
+    <div class="formaktionen"><button class="haupt">${r.id ? 'Speichern' : 'Anlegen'}</button>${r.id ? `<button type="button" data-regelweg="${esc(r.id)}">Löschen</button>` : ''}</div></form>`;
 }
 function regelnBlock() {
   const klapp = (k, kopf, inhalt) => `<details data-merk="${esc(k)}" ${offen.has(k) ? 'open' : ''}><summary>${kopf}</summary>${inhalt}</details>`;
@@ -83,7 +83,7 @@ function aufgabenBlock() {
         <label>Pflanze<select name="pflanzeId">${optionen(D.pflanzen.filter(p => p.status === 'aktiv'), '', p => p.name, 'keine bestimmte')}</select></label>
         ${feld('Fällig am *', 'name="faellig" required', heute(), 'date')}
         ${feld('Wiederholen alle … Tage', 'name="alle" min="1" step="1"', '', 'number')}
-      </div><button class="haupt">Erinnerung speichern</button></form></details>
+      </div><div class="formaktionen"><button class="haupt">Anlegen</button></div></form></details>
     ${regelnBlock()}
     ${erledigt.length ? `<details data-merk="erledigt" ${offen.has('erledigt') ? 'open' : ''}><summary>Zuletzt erledigt</summary><ul class="fertig">${erledigt.map(a => `<li><span>${esc(a.text)}<small>am ${datumZahl(a.erledigtAm)}</small></span></li>`).join('')}</ul></details>` : ''}
   </section>`;

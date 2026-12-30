@@ -9,8 +9,9 @@ const fotosImDurchgang = ps => {
 // Galerie mit Suche nach Dateiname, Sortierung und Gruppierung nach Woche. Wird in Verlauf → Fotos und auf der Pflanzenseite benutzt.
 function fotoGalerie(liste, bezug, einzeln = false) {
   fotoQuelle = { einzeln, liste: liste.map(x => ({ ...x, original: x.original || '' })).sort((a, b) => a.datum.localeCompare(b.datum)), bezug };
-  return `<div class="fototools"><label class="fotosuche">Dateiname suchen<input type="search" id="fotosuche" value="${esc(fotoSuche)}" placeholder="z. B. IMG_2041" autocomplete="off"></label>
-    <label>Reihenfolge<select id="fotosort"><option value="alt" ${fotoSortierung === 'alt' ? 'selected' : ''}>Älteste zuerst</option><option value="neu" ${fotoSortierung === 'neu' ? 'selected' : ''}>Neueste zuerst</option></select></label></div>
+  const aktiv = fotoSuche || fotoSortierung !== 'alt';
+  return `<details class="fototools" data-merk="fototools" ${aktiv || offen.has('fototools') ? 'open' : ''}><summary>Suchen und sortieren${aktiv ? ' <span class="leise">(aktiv)</span>' : ''}</summary><div class="fototoolsinhalt"><label class="fotosuche">Dateiname suchen<input type="search" id="fotosuche" value="${esc(fotoSuche)}" placeholder="z. B. IMG_2041" autocomplete="off"></label>
+    <label>Reihenfolge<select id="fotosort"><option value="alt" ${fotoSortierung === 'alt' ? 'selected' : ''}>Älteste zuerst</option><option value="neu" ${fotoSortierung === 'neu' ? 'selected' : ''}>Neueste zuerst</option></select></label></div></details>
     <div id="fotogalerie">${fotoGalerieInnen()}</div>`;
 }
 function fotoGalerieInnen() {
@@ -44,16 +45,18 @@ function seiteFotos(alle) {
 
 const lb = document.createElement('dialog');
 lb.id = 'lightbox';
-lb.innerHTML = `<div class="lbkopf"><p class="lbtext" aria-live="polite"></p><button data-lb="x" class="lbx" aria-label="Schließen">✕</button></div>
+const lbKnopf = (daten, icon, name) => `<button type="button" data-ik="1" class="ik-nur lb-k" ${daten} title="${name}" aria-label="${name}">${ikon(icon)}</button>`;
+lb.innerHTML = `<div class="lbkopf"><p class="lbtext" aria-live="polite"></p>${lbKnopf('data-lb="x"', 'schliessen', 'Schließen')}</div>
   <img alt="">
   <div class="lbfuss">
-    <div class="lbgruppe lbnav" role="group" aria-label="Blättern"><button data-lb="-1" aria-label="Vorheriges Foto">‹ Zurück</button><button data-lb="1" aria-label="Nächstes Foto">Weiter ›</button></div>
-    <div class="lbgruppe lbzeit" role="group" aria-label="Zeitraffer"><button data-lb="play">Abspielen</button><label class="lbtempo"><span>Tempo</span><select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label></div>
+    <div class="lbgruppe" role="group" aria-label="Blättern und Zeitraffer">${lbKnopf('data-lb="-1"', 'chevronL', 'Vorheriges Foto')}${lbKnopf('data-lb="play"', 'play', 'Zeitraffer abspielen')}${lbKnopf('data-lb="1"', 'chevronR', 'Nächstes Foto')}</div>
+    <label class="lbtempo"><span>Tempo</span><select data-lbtempo aria-label="Tempo des Zeitraffers"><option value="2000">langsam</option><option value="900" selected>normal</option><option value="400">schnell</option></select></label>
   </div>
-  <p class="lbname"><span class="lbdatei"></span><span class="lbgruppe"><button data-lb="kopie" aria-label="Dateinamen kopieren">Kopieren</button><a class="knopf" data-lbdl download>Speichern</a></span></p>`;
+  <div class="lbname"><span class="lbdatei"></span><span class="lbgruppe">${lbKnopf('data-lb="kopie"', 'kopieren', 'Dateinamen kopieren')}<a class="ik-nur lb-k" data-lbdl download title="Foto speichern" aria-label="Foto speichern">${ikon('download')}</a></span></div>`;
 document.body.append(lb);
 let lbIndex = 0, lbTimer = null, lbTempo = 900;
-function lbStopp() { clearInterval(lbTimer); lbTimer = null; lb.querySelector('[data-lb=play]').textContent = 'Abspielen'; }
+function lbPlayIcon(spielt) { const b = lb.querySelector('[data-lb=play]'), n = spielt ? 'Zeitraffer anhalten' : 'Zeitraffer abspielen'; b.innerHTML = ikon(spielt ? 'pause' : 'play'); b.title = n; b.setAttribute('aria-label', n); }
+function lbStopp() { clearInterval(lbTimer); lbTimer = null; lbPlayIcon(false); }
 function lbZeige(i) {
   if (!fotoListe.length) return;
   lbIndex = (i + fotoListe.length) % fotoListe.length;
@@ -71,7 +74,7 @@ lb.addEventListener('click', ev => {
   const k = ev.target.dataset?.lb;
   if (k === 'x') lb.close();
   else if (k === 'kopie') { const t = lb.querySelector('.lbdatei').textContent; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => melde('Dateiname kopiert'), () => { const r = document.createRange(); r.selectNodeContents(lb.querySelector('.lbdatei')); getSelection().removeAllRanges(); getSelection().addRange(r); melde('Dateiname markiert, mit Strg+C kopieren'); }); }
-  else if (k === 'play') { if (lbTimer) lbStopp(); else { lb.querySelector('[data-lb=play]').textContent = 'Stopp'; lbTimer = setInterval(() => lbZeige(lbIndex + 1), lbTempo); } }
+  else if (k === 'play') { if (lbTimer) lbStopp(); else { lbPlayIcon(true); lbTimer = setInterval(() => lbZeige(lbIndex + 1), lbTempo); } }
   else if (k) { lbStopp(); lbZeige(lbIndex + Number(k)); }
 });
 lb.addEventListener('change', ev => {
