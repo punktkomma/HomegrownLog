@@ -31,7 +31,7 @@ const tageText = n => n === 1 ? `1${NB}Tag` : `${n}${NB}Tagen`;
 
 function regelZeile(r) {
   const p = finde('pflanzen', r.pflanzeId);
-  return `<li class="heute"><button class="haken" data-quittieren="${esc(r.id)}" aria-label="Erledigt: ${esc(r.text)}"></button>
+  return `<li class="heute"><button data-quittieren="${esc(r.id)}" aria-label="Erledigt: ${esc(r.text)}">Erledigt</button>
     <span><b>${esc(r.text)}</b><small>${[`seit ${tageText(regelStand(r).tage)}: ${AUSLOESER[r.ausloeser]?.[0] || r.ausloeser} fehlt`, p ? esc(p.name) : ''].filter(Boolean).join(', ')}</small></span></li>`;
 }
 function regelForm(r) {
@@ -66,9 +66,9 @@ async function regelSpeichern(id, w) {
 function aufgabeZeile(a) {
   const n = abstand(a.faellig), p = finde('pflanzen', a.pflanzeId);
   return `<li class="${n < 0 ? 'spaet' : n === 0 ? 'heute' : ''}">
-    <button class="haken" data-erledigt="${esc(a.id)}" aria-label="Erledigt: ${esc(a.text)}"></button>
+    <button data-erledigt="${esc(a.id)}" aria-label="Erledigt: ${esc(a.text)}">Erledigt</button>
     <span><b>${esc(a.text)}</b><small>${[faelligText(n), p ? esc(p.name) : '', a.alle ? `alle ${esc(a.alle)}${NB}Tage` : ''].filter(Boolean).join(', ')}</small></span>
-    <button class="still" data-aufgabeweg="${esc(a.id)}" aria-label="Löschen: ${esc(a.text)}">×</button></li>`;
+    <button data-aufgabeweg="${esc(a.id)}" aria-label="Löschen: ${esc(a.text)}">Löschen</button></li>`;
 }
 function aufgabenBlock() {
   const alle = offeneAufgaben(), bald = alle.filter(a => abstand(a.faellig) <= 3), spaeter = alle.filter(a => abstand(a.faellig) > 3);

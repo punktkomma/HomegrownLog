@@ -61,7 +61,7 @@ test('Ungültige Daten werden abgelehnt: fehlende Listen, doppelte IDs, leere ID
 test('Programmdateien: nur Öffentliches wird ausgeliefert', async () => {
   const s = await starte();
   try {
-    for (const [u, soll] of [['/', 200], ['/app.js', 200], ['/style.css', 200], ['/server.js', 404], ['/beispiel.json', 404], ['/package.json', 404], ['/../server.js', 404], ['/%2e%2e/server.js', 404], ['/fotos/../daten.json', 404]]) {
+    for (const [u, soll] of [['/', 200], ['/app.js', 200], ['/style.css', 200], ['/server.js', 404], ['/migration.js', 404], ['/beispiel.json', 404], ['/package.json', 404], ['/../server.js', 404], ['/%2e%2e/server.js', 404], ['/fotos/../daten.json', 404]]) {
       const r = await fetch(s.basis + u); assert.equal(r.status, soll, u);
     }
   } finally { s.ende(); }
@@ -167,4 +167,67 @@ test('Fotos: nur gültige Dateinamen, nur Bilder', async () => {
     const r = await fetch(s.basis + '/api/foto', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: Buffer.from('kein Bild') });
     assert.ok(r.status >= 400 && r.status < 500, 'Status ' + r.status);
   } finally { s.ende(); }
+});
+
+// ---------- Datenversion und Migrationen ----------
+const M = require('../migration.js');
+
+test('Migration: Daten ohne Nummer bekommen die aktuelle Version, nichts geht verloren', () => {
+  const alt = JSON.parse(BEISPIEL); delete alt.schema;
+  const m = M.migrieren(alt);
+  assert.equal(m.von, 0); assert.equal(m.bis, M.SCHEMA); assert.equal(m.daten.schema, M.SCHEMA);
+  assert.deepEqual({ ...m.daten, schema: undefined }, { ...alt, schema: undefined });
+  assert.equal(alt.schema, undefined, 'Eingabe bleibt unverändert');
+  assert.equal(M.migrieren(m.daten).von, M.SCHEMA, 'zweiter Durchlauf ändert nichts');
+});
+
+test('Migration: Daten einer neueren Version werden abgelehnt', () => {
+  assert.throws(() => M.migrieren({ ...JSON.parse(BEISPIEL), schema: M.SCHEMA + 1 }), e => e.neuer === true);
+});
+
+test('Start: alte Daten werden umgewandelt, der alte Stand liegt als Sicherung vor', async () => {
+  const s = await starte(o => { const d = JSON.parse(BEISPIEL); delete d.schema; d.rev = 7; fs.writeFileSync(path.join(o, 'daten.json'), JSON.stringify(d)); });
+  try {
+    const d = (await s.j('/api/daten')).daten;
+    assert.equal(d.schema, M.SCHEMA); assert.equal(d.rev, 8);
+    const sich = fs.readdirSync(path.join(s.ordner, 'backups')).filter(n => /^vor-migration-v0-/.test(n));
+    assert.equal(sich.length, 1);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(s.ordner, 'backups', sich[0]), 'utf8')).schema, undefined);
+    assert.equal((await s.j('/api/version')).daten.schema, M.SCHEMA);
+  } finally { s.ende(); }
+});
+
+test('Start: Daten einer neueren Version bleiben unangetastet, der Server startet nicht', async () => {
+  let inhalt;
+  const s = await starte(o => { const d = JSON.parse(BEISPIEL); d.schema = M.SCHEMA + 5; inhalt = JSON.stringify(d); fs.writeFileSync(path.join(o, 'daten.json'), inhalt); });
+  try {
+    await new Promise(r => setTimeout(r, 300));
+    assert.notEqual(s.p.exitCode, null, 'Server beendet sich');
+    assert.match(s.ausgabe(), /neueren GrownLog-Version/);
+    assert.equal(fs.readFileSync(path.join(s.ordner, 'daten.json'), 'utf8'), inhalt);
+  } finally { s.ende(); }
+});
+
+test('Speichern: Daten ohne Nummer werden umgewandelt, neuere Version wird abgelehnt', async () => {
+  const s = await starte();
+  try {
+    const a = (await s.j('/api/daten')).daten;
+    const ohne = { ...a }; delete ohne.schema;
+    const r = await speichern(s, ohne);
+    assert.equal(r.status, 200); assert.equal(r.daten.migriert, true);
+    assert.equal((await s.j('/api/daten')).daten.schema, M.SCHEMA);
+    const b = (await s.j('/api/daten')).daten;
+    const neuer = await speichern(s, { ...b, schema: M.SCHEMA + 1 });
+    assert.equal(neuer.status, 422); assert.match(neuer.daten.fehler, /neueren GrownLog-Version/);
+  } finally { s.ende(); }
+});
+
+test('Migration 2: bisherige Probleme gelten als gelöst, neue Angaben bleiben erhalten', () => {
+  const d = JSON.parse(BEISPIEL); d.schema = 1;
+  d.ereignisse.push({ id: 'pa', datum: '2026-03-01', typ: 'problem', pflanzenIds: [], notiz: 'alt', werte: {}, proPflanze: {}, fotos: [] },
+    { id: 'pb', datum: '2026-03-02', typ: 'problem', pflanzenIds: [], notiz: 'neu', status: 'offen', werte: {}, proPflanze: {}, fotos: [] });
+  const m = M.migrieren(d).daten, f = id => m.ereignisse.find(e => e.id === id);
+  assert.equal(f('pa').status, 'geloest'); assert.equal(f('pa').loesung, '');
+  assert.equal(f('pb').status, 'offen', 'vorhandener Status bleibt');
+  assert.equal(m.ereignisse.filter(e => e.typ !== 'problem').every(e => !('status' in e)), true);
 });

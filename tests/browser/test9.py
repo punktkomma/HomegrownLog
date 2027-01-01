@@ -8,8 +8,8 @@ with sync_playwright() as p:
     w=lambda: g.wait_for_timeout(350)
     g.goto(B+'/'); g.wait_for_selector('h1')
     ok('Titel GrownLog', g.title()=='GrownLog'); ok('Marke', 'GrownLog' in g.inner_text('nav .marke'))
-    ok('Version Sidebar', '3.20.0' in g.inner_text('#version')); ok('Logo SVG', g.locator('nav .marke svg path').count()==2)
-    ok('Icon erreichbar', urllib.request.urlopen(B+'/icon.png').status==200); ok('Version API', json.load(urllib.request.urlopen(B+'/api/version'))['version']=='3.20.0')
+    ok('Version Sidebar', '3.25.0' in g.inner_text('#version')); ok('Logo SVG', g.locator('nav .marke svg path').count()==2)
+    ok('Icon erreichbar', urllib.request.urlopen(B+'/icon.png').status==200); ok('Version API', json.load(urllib.request.urlopen(B+'/api/version'))['version']=='3.25.0')
     g.goto(B+'/#neu')
     ok('Typen', g.locator('.typwahl button').count()==10 and 'Fill' not in g.inner_text('.typwahl'))
     # neue Typen
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     with g.expect_download() as dl: g.click('[data-csv=eintraege]')
     ok('Filter Zeitraum', len(open(dl.value.path(),encoding='utf-8-sig').read().splitlines())<9+1)
     with g.expect_download() as dl: g.goto(B+'/#sicherung'); g.wait_for_selector('#json'); g.click('#json')
-    j=json.load(open(dl.value.path())); ok('JSON mit Version', j['appVersion']=='3.20.0' and 'rezepte' in j)
+    j=json.load(open(dl.value.path())); ok('JSON mit Version', j['appVersion']=='3.25.0' and 'rezepte' in j)
     # ZIP
     z=urllib.request.urlopen(B+'/api/backup'); zb=z.read(); zf=zipfile.ZipFile(io.BytesIO(zb))
     ok('ZIP ok', zf.testzip() is None and 'daten.json' in zf.namelist() and json.loads(zf.read('daten.json'))['rev']==api()['rev'] and 'attachment' in z.headers['Content-Disposition'])

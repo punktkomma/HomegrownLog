@@ -8,12 +8,29 @@
   --glas: color-mix(in srgb, var(--karte) 82%, transparent);
   --leuchten: color-mix(in srgb, var(--akzent) 55%, transparent);
   --schnell: .16s cubic-bezier(.2, .7, .3, 1);
+  --t-klein: .8125rem;
+  --t-neben: .9rem;
+  --t-h3: 1.1rem;
+  --t-h2: 1.4rem;
+  --t-h1: clamp(1.9rem, 1.5rem + 1.4vw, 2.35rem);
+  --a1: 4px;
+  --a2: 8px;
+  --a3: 12px;
+  --a4: 16px;
+  --a5: 24px;
+  --a6: 32px;
+  --b-normal: 42px;
+  --b-haupt: 42px;
+  --b-klein: 32px;
+  --b-schrift: .94rem;
+  --b-schrift-klein: .85rem;
 }
 :root[data-modus=dunkel] {
   --kante: inset 0 1px 0 rgb(255 255 255 / .06);
   --schatten: 0 1px 2px rgb(0 0 0 / .4), 0 14px 34px -16px rgb(0 0 0 / .75);
   --schatten-hoch: 0 2px 4px rgb(0 0 0 / .5), 0 22px 44px -16px rgb(0 0 0 / .9);
   --glas: color-mix(in srgb, var(--karte) 78%, transparent);
+  --leise: #b3b7ca;
 }
 
 /* ---------- Hintergrund: weiches Licht und feines Punktraster ---------- */
@@ -40,8 +57,7 @@ main > p.karte:first-child { border-left-width:3px; background:linear-gradient(9
 p.hinweis { background:linear-gradient(90deg, color-mix(in srgb, var(--bernstein) 12%, var(--karte)), var(--karte) 60%); }
 
 /* ---------- Überschriften ---------- */
-h1 { letter-spacing:-.04em; }
-.seitenkopf { border-bottom:0; position:relative; padding-bottom:16px; }
+.seitenkopf { border-bottom:0; position:relative; padding-bottom:var(--a4); margin-bottom:var(--a5); }
 .seitenkopf::after { content:""; position:absolute; inset:auto 0 0 0; height:3px; border-radius:3px; background:linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 0%, transparent) 70%); }
 
 /* ---------- Navigation ---------- */
@@ -90,9 +106,8 @@ input, select, textarea { border-radius:10px; background:color-mix(in srgb, var(
 .haken:hover { box-shadow:0 0 0 4px color-mix(in srgb, var(--akzent) 18%, transparent); }
 
 /* Auswahl-Chips und Segmente */
-.chips button { border-radius:999px; padding:6px 14px; }
+.chips button { padding:6px 14px; }
 .segment { border-radius:14px; }
-.segment button { border-radius:10px; }
 .chips button.an { background:linear-gradient(180deg, color-mix(in srgb, var(--akzent) 86%, white), var(--akzent)); border-color:transparent; color:var(--akzent-text); box-shadow:inset 0 1px 0 rgb(255 255 255 / .28), 0 6px 14px -6px var(--leuchten); }
 .pflanzenwahl button { border-radius:12px; }
 .pflanzenwahl button.an { background:linear-gradient(180deg, color-mix(in srgb, var(--pf) 88%, white), var(--pf)); border-color:var(--pf); color:#fff; box-shadow:inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 14px -6px var(--pf); }
@@ -106,7 +121,8 @@ article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
 .wert { border-radius:999px; padding:0 10px; background:color-mix(in srgb, var(--feld) 70%, var(--karte)); }
 .balken i { border-radius:999px; box-shadow:inset 0 1px 0 rgb(255 255 255 / .3); }
 .spur { border-radius:999px; } .spur i { background:linear-gradient(90deg, color-mix(in srgb, var(--wasser) 70%, white), var(--wasser)); border-radius:999px; }
-.fotos img, .fotoraster img, .zeitreihe img { transition:transform .25s cubic-bezier(.2, .7, .3, 1), filter .25s; }
+.fotos img,
+.fotoraster img { transition:transform .25s cubic-bezier(.2, .7, .3, 1), filter .25s; }
 .fotos a:hover img { transform:scale(1.04); }
 .fotos a, .fotoraster button { border-radius:10px; }
 .fotoraster button { transition:transform var(--schnell), box-shadow var(--schnell); }
@@ -121,14 +137,14 @@ article:hover { background:color-mix(in srgb, var(--farbe) 4%, var(--karte)); }
 .titelbild.leer { background:radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / .25), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--pf) 85%, white), var(--pf) 55%, color-mix(in srgb, var(--pf) 78%, black)); text-shadow:0 2px 12px rgb(0 0 0 / .25); }
 .held { border-left-width:0; position:relative; }
 .held::before { content:""; position:absolute; inset:0 auto 0 0; width:6px; z-index:1; background:linear-gradient(180deg, color-mix(in srgb, var(--pf) 55%, white), var(--pf)); }
-.status, .marke-status { border-radius:999px; padding:1px 10px; }
+.status { border-radius:999px; padding:1px 10px; }
 
 /* ---------- Tabellen und Auswertung ---------- */
 .tagebuchtabelle thead th { background:var(--glas); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
 .tabwerkzeug { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:8px 0; }
 .tabwerkzeug .schalter { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
-.tagebuchtabelle tr.leertag td span.leise { white-space:normal; display:inline-block; line-height:1.35; }
-.tagebuchtabelle tr.leertag td { color:var(--leise); padding-block:4px; }
+.tagebuchtabelle tr.leertag td span.leise { display:inline-block; line-height:1.35; }
+.tagebuchtabelle tr.leertag td { color:var(--leise); }
 .tagebuchtabelle tr.zukunft td { opacity:.7; }
 .tagebuchtabelle tr.meilenstein td { font-weight:400; color:var(--text, inherit); }
 .tagebuchtabelle tr.heute td { box-shadow:inset 0 2px 0 var(--akzent), inset 0 -2px 0 var(--akzent); }
@@ -162,9 +178,8 @@ button, .knopf, input[type=file]::file-selector-button { border-radius:10px; }
 .chips button { border-radius:999px; }
 .segment button { border-radius:10px; }
 .chips.segment.reihe { flex-wrap:nowrap; overflow-x:auto; margin-bottom:14px; }
-#app > h1 { position:relative; padding-bottom:16px; margin-bottom:18px; }
+#app > h1 { position:relative; padding-bottom:16px; }
 #app > h1::after { content:""; position:absolute; inset:auto 0 0 0; height:3px; border-radius:3px; background:linear-gradient(90deg, var(--akzent), color-mix(in srgb, var(--akzent) 0%, transparent) 70%); }
-.seitenkopf { margin-bottom:18px; }
 
 /* ---------- Weiche Übergänge für alles Interaktive ---------- */
 a, summary, label, select, input, textarea, th, td, tr, .wert, .chips button, .segment button, nav a, .haken, .balken i, .rang i {
@@ -211,7 +226,7 @@ details:not([open]) > :not(summary) { animation:none; }
 .werkzeug { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; margin:12px 0 16px; }
 .werkzeug .suche { flex:1 1 220px; min-width:0; margin:0; }
 .werkzeug .segment { margin:0; }
-form h3 { font-size:1rem; margin:18px 0 8px; color:var(--leise); font-weight:600; }
+form h3 { font-size:1rem; color:var(--leise); font-weight:600; }
 form h3:first-child { margin-top:0; }
 .bestandbalken { height:8px; border-radius:999px; background:var(--feld); overflow:hidden; margin:-4px 0 16px; box-shadow:inset 0 1px 2px rgb(16 24 40 / .08); }
 .bestandbalken i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg, #4cc38a, #2a9560); transition:width .4s cubic-bezier(.2, .7, .3, 1); }
@@ -236,15 +251,12 @@ form h3:first-child { margin-top:0; }
 
 /* ---------- Fotos im Eintrag ---------- */
 .fotoblock { display:flex; flex-direction:column; gap:10px; }
-.fotoauswahl { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
-.fotoauswahl figure { margin:0; display:flex; flex-direction:column; gap:6px; padding:8px; border:1px solid var(--linie); border-radius:12px; background:var(--feld); }
-.fotoauswahl img { width:100%; aspect-ratio:4 / 3; object-fit:cover; border-radius:8px; }
+.fotoauswahl figure { margin:0; flex-direction:column; border:1px solid var(--linie); border-radius:12px; background:var(--feld); }
+.fotoauswahl img { object-fit:cover; border-radius:8px; }
 .fotoauswahl label { font-size:.85rem; }
 .fotoauswahl select, .fotoauswahl button { width:100%; }
 
-/* ---------- Typografie: Skala und Abstände ---------- */
-:root { --t-klein:.8125rem; --t-neben:.9rem; --t-h3:1.1rem; --t-h2:1.4rem; --t-h1:clamp(1.9rem, 1.5rem + 1.4vw, 2.35rem);
-  --a1:4px; --a2:8px; --a3:12px; --a4:16px; --a5:24px; --a6:32px; }   /* Abstandsraster 4/8/12/16/24/32 */
+/* ---------- Typografie: Skala und Abstände ---------- */   /* Abstandsraster 4/8/12/16/24/32 */
 body { line-height:1.55; letter-spacing:.003em; }
 h1 { font-size:var(--t-h1); line-height:1.1; letter-spacing:-.028em; margin:0 0 var(--a4); }
 h2 { font-size:var(--t-h2); line-height:1.2; letter-spacing:-.015em; margin:var(--a6) 0 var(--a3); }
@@ -275,13 +287,11 @@ form h3 { margin:var(--a5) 0 var(--a2); }
 .pflanzkarte .leise { margin-top:2px; }
 .pflanzkarte .fakten { margin-top:var(--a3); gap:var(--a2) 24px; }
 /* Tabellen: größere Zeilenhöhe, ruhige Kopfzeile */
-.tagebuchtabelle th, .tagebuchtabelle td { padding:9px 12px; line-height:1.4; }
 .tagebuchtabelle thead th { font-size:.78rem; font-weight:400; color:var(--leise); letter-spacing:.02em; }
 .bericht th, .bericht td { line-height:1.4; }
 /* Knöpfe und Filter */
 button { letter-spacing:.005em; }
 .chips button { font-size:.94rem; }
-.seitenkopf { padding-bottom:var(--a4); margin-bottom:var(--a5); }
 #app > h1 { margin-bottom:var(--a5); }
 
 /* ---------- Dunkelmodus: Feinschliff ---------- */
@@ -298,7 +308,8 @@ button { letter-spacing:.005em; }
 :root[data-modus=dunkel] tbody tr:hover td { background:rgb(255 255 255 / .03); }
 /* leuchtende Farbflächen und Fotos dämpfen, damit sie nicht blenden */
 :root[data-modus=dunkel] .titelbild.leer, :root[data-modus=dunkel] .titelbild.leer[style*="--p"] { color:#f4f5fb; background:radial-gradient(120% 100% at 100% 0%, rgb(255 255 255 / .12), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--pf) 55%, #0e1019), color-mix(in srgb, var(--pf) 30%, #0e1019)); text-shadow:none; }
-:root[data-modus=dunkel] img.titelbild, :root[data-modus=dunkel] .fotoraster img, :root[data-modus=dunkel] .zeitreihe img, :root[data-modus=dunkel] .bild-sorte { filter:brightness(.9); }
+:root[data-modus=dunkel] img.titelbild,
+:root[data-modus=dunkel] .fotoraster img { filter:brightness(.9); }
 :root[data-modus=dunkel] body::before { opacity:.7; }
 :root[data-modus=dunkel] ::selection { background:color-mix(in srgb, var(--akzent) 45%, transparent); }
 :root[data-modus=dunkel] ::-webkit-scrollbar { width:12px; height:12px; } 
@@ -340,7 +351,6 @@ button { letter-spacing:.005em; }
 .tagebuchtabelle, .tagebuchtabelle td, .tagebuchtabelle th, .tagebuchtabelle b, .tagebuchtabelle strong { font-weight:400; }
 .tagebuchtabelle td { font-size:.85rem; }
 .tagebuchtabelle td small { font-size:.75rem; }
-.tagebuchtabelle th, .tagebuchtabelle td { padding:7px 11px; }
 .tagebuchtabelle tr.meilenstein td .art { font-weight:400; }
 
 /* Textdarstellung */
@@ -375,7 +385,8 @@ input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLe
 .stand .fortschritt { display:block; height:6px; margin-top:10px; border-radius:99px; background:color-mix(in srgb, var(--pf) 16%, var(--feld)); overflow:hidden; }
 .stand .fortschritt i { display:block; height:100%; border-radius:inherit; background:var(--pf); }
 .stand .ziel { font-size:.8rem; color:var(--leise); margin-top:5px; min-height:1.3em; }
-.stand svg { display:block; width:calc(100% + 32px); height:44px; margin:6px -16px 0; }
+.stand svg { display:block; flex:none; width:calc(100% + 32px); height:44px; margin:auto -16px 0; }
+.stand .ziel { margin-bottom:6px; }
 .stand polygon { fill:color-mix(in srgb, var(--pf) 18%, transparent); }
 .stand polyline { fill:none; stroke:var(--pf); stroke-width:2; }
 .stand button:not(:has(svg)) { padding-bottom:14px; }
@@ -388,24 +399,22 @@ input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLe
   .stand .hoehe { font-size:1.9rem; }
   .stand .kopf b { font-size:.9rem; }
   .stand .punkt { display:none; }
-  .stand svg { width:calc(100% + 20px); margin:0 -10px 0; height:30px; }
+  .stand svg { width:calc(100% + 20px); margin:auto -10px 0; height:30px; }
 }
 @media (prefers-reduced-motion:reduce) { .stand button, .stand button:hover { transform:none; } }
 
 /* ---------- Tabellen: Übersicht und Bedienung ---------- */
 .nursr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .tagebuchtabelle { table-layout:auto; }
-.tagebuchtabelle th, .tagebuchtabelle td { vertical-align:middle; }
 .tagebuchtabelle td { white-space:nowrap; }
-.tagebuchtabelle td.breit { white-space:normal; min-width:0; max-width:none; width:auto; }
+.tagebuchtabelle td.breit { white-space:normal; max-width:none; width:auto; }
 .tagebuchtabelle td.tdat { white-space:nowrap; }
 .tagebuchtabelle td.tdat b, .tagebuchtabelle td.tdat small { display:inline; }
 .tagebuchtabelle td.tdat small { margin-left:6px; color:var(--leise); }
 .tagebuchtabelle td.tdat b + small::before { content:""; }
 .tagebuchtabelle td.zahl, .tagebuchtabelle th.zahl { text-align:right; font-variant-numeric:tabular-nums; }
-.tagebuchtabelle th, .tagebuchtabelle td { border-bottom:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
 /* Aktionsspalte: schmal, rechts, bleibt beim Scrollen sichtbar */
-.tagebuchtabelle th.aktion, .tagebuchtabelle td.aktion { position:sticky; right:0; width:1%; text-align:right; background:var(--karte); padding-left:8px; box-shadow:-8px 0 8px -8px rgb(0 0 0 / .12); }
+.tagebuchtabelle th.aktion, .tagebuchtabelle td.aktion { position:sticky; right:0; width:1%; text-align:right; background:var(--karte); padding-left:8px; }
 .tagebuchtabelle thead th.aktion { z-index:3; }
 .tagebuchtabelle button.klein { padding:3px 11px; min-height:0; font-size:.8rem; }
 .tagebuchtabelle button.leer { background:transparent; border-color:transparent; color:var(--leise); opacity:.0; transition:opacity var(--schnell), background-color var(--schnell); }
@@ -420,7 +429,7 @@ input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLe
 .tagebuchtabelle tr.t-ansatz td:first-child, .tagebuchtabelle tr:not(.leertag):not(.woche) td.tdat { color:var(--text); }
 .tagebuchtabelle thead th { white-space:nowrap; }
 /* Auswertungstabellen: Kopf darf umbrechen, erste Spalte bleibt sichtbar, nichts wird abgeschnitten */
-.auswtabelle thead th { white-space:normal; vertical-align:bottom; line-height:1.25; padding-block:10px; min-width:3.6rem; }
+.auswtabelle thead th { white-space:normal; line-height:1.25; padding-block:10px; min-width:3.6rem; }
 .auswtabelle thead th:first-child { min-width:0; text-align:left; color:var(--leise); }
 .auswtabelle td.tdat { position:sticky; left:0; z-index:1; font-weight:400; }
 .auswtabelle th, .auswtabelle td { padding-inline:10px; }
@@ -428,19 +437,16 @@ input, select, textarea, button { font-kerning:normal; text-rendering:optimizeLe
 .tabwrap { scrollbar-width:thin; }
 .tabwrap { max-width:100%; }
 .tagebuchtabelle, .tagebuchtabelle th, .tagebuchtabelle td { hyphens:manual; -webkit-hyphens:manual; overflow-wrap:normal; word-break:normal; }
-.tagebuchtabelle td.breit { min-width:11rem; }
-.tagebuchtabelle th:nth-child(3), .tagebuchtabelle td:nth-child(3) { width:1%; }
 .tagebuchtabelle th.aktion { box-shadow:none; }
 .auswtabelle th:nth-child(3), .auswtabelle td:nth-child(3) { width:auto; }
-.tagebuchtabelle td.breit { min-width:8.5rem; }
 .tagebuchtabelle th.aktion, .tagebuchtabelle td.aktion { box-shadow:none; border-left:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
 .tagebuchtabelle tr.leertag td.aktion { border-left-color:transparent; }
-.tagebuchtabelle td.tart { white-space:normal; width:1%; min-width:7rem; max-width:11rem; }
+.tagebuchtabelle td.tart { white-space:normal; min-width:7rem; max-width:11rem; }
 .tagebuchtabelle tr.leertag td.tart span.leise { white-space:normal; display:inline-block; line-height:1.3; }
 .tagebuchtabelle th:nth-child(3), .tagebuchtabelle td:nth-child(3) { width:auto; }
 .tagebuchtabelle td.tart { width:1%; }
 .tagebuchtabelle td.breit { min-width:7rem; }
-.tagebuchtabelle th, .tagebuchtabelle td { padding-inline:9px; }
+.tagebuchtabelle th, .tagebuchtabelle td { padding:7px 9px; line-height:1.4; vertical-align:middle; border-bottom:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
 .tagebuchtabelle td.aktion button { white-space:nowrap; }
 .zurueck { display:inline-flex; align-items:center; min-height:var(--hoehe-klick,36px); }
 
@@ -548,7 +554,6 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
   .fotoauswahl figure { grid-template-columns:80px 1fr; grid-template-areas:"bild felder" "weg weg"; }
   .fotoauswahl img { width:80px; height:60px; align-self:start; }
   .fotoauswahl .fotofelder { grid-template-columns:1fr; }
-  .fotoauswahl .foto-weg { width:100%; }
 }
 .fotoauswahl .foto-weg, .fotoleiste button { min-height:38px; padding:6px 14px; font-size:.9rem; font-weight:600; }
 @media (max-width:640px) { .fotoauswahl .foto-weg { width:auto; justify-self:end; grid-column:1 / -1; } .fotoquelle .dateiknopf .knopf { width:100%; justify-content:center; } }
@@ -557,7 +562,6 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
 /* ---------- Knopfsystem: drei Größen, eine Schrift ----------
    Normal und Haupt 42 px (Haupt nur durch die Farbe unterschieden), Klein 32 px (Aktionen in Karten und Tabellen).
    Chips, Segmente, Reiter und Kacheln haben eigene Formen und bleiben ausgenommen. */
-:root { --b-normal:42px; --b-haupt:42px; --b-klein:32px; --b-schrift:.94rem; --b-schrift-klein:.85rem; }
 #app :is(button:where(:not([class]), [class=""], .gefahr, .ik-btn), button.haupt, a.knopf):not(.chips *, .segment *, .wochen *, .stand *, .fotoraster *, th *, .aktionen *, .exporte *, td *) {
   min-height:var(--b-normal); padding:7px 18px; font-size:var(--b-schrift); font-weight:600; line-height:1.25; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
 #app button.haupt:not(.chips *) { min-height:var(--b-haupt); padding:9px 26px; }
@@ -566,11 +570,45 @@ details.gruppe > .tabwrap { border-top:0; border-top-left-radius:0; border-top-r
 .exporte :is(button, a.knopf) { min-height:80px; }
 @media (pointer:coarse) { #app :is(button.klein, .aktionen button, td button:not([class*=alslink])) { min-height:40px; } }
 
+/* Icon-Knöpfe (Icons und Regeln: ui.js). Die doppelte Klasse ist Absicht: sie hebt die Spezifität über die Größenregeln für Knöpfe in Tabellen und Aktionsreihen. */
+.ik { width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+button.ik-btn.ik-btn, #app button.ik-btn.ik-btn { display:inline-flex; align-items:center; justify-content:center; gap:.5em; }
+button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { position:relative; display:inline-grid; place-items:center; padding:0; }
+button.ik-gefahr .ik { color:var(--rose); }
+.nurhandy { display:none !important; }
+.ik-nur .ik { width:1.25em; height:1.25em; }
+td.aktion { white-space:nowrap; }
+td.aktion button + button { margin-left:4px; }
+
+
+/* Icon-Knöpfe: 42 px, in Tabellen und Karten 32 px (am Handy 40 px zum Tippen) */
+button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:var(--b-normal); min-width:var(--b-normal); height:var(--b-normal); min-height:var(--b-normal); }
+#app :is(td, .aktionen, .aufgaben li) button.ik-nur.ik-nur { width:var(--b-klein); min-width:var(--b-klein); height:var(--b-klein); min-height:var(--b-klein); }
+@media (pointer:coarse) { #app :is(td, .aktionen, .aufgaben li) button.ik-nur.ik-nur { width:40px; min-width:40px; height:40px; min-height:40px; } }
+/* Reihen: alles mittig auf einer Linie */
+#app form, .aktionsreihe, .leiste { --reihe:1; }
+#app form > button, #app form > a.knopf, .aktionsreihe > *, .leiste > * { vertical-align:middle; }
+#app form > button + button { margin-left:6px; }
+/* Löschen und Entfernen mit Text */
+#app button.gefahr { color:var(--rose); border-color:color-mix(in srgb, var(--rose) 55%, var(--linie)); background:transparent; }
+#app button.gefahr:hover { background:color-mix(in srgb, var(--rose) 12%, transparent); border-color:var(--rose); }
+
+
 /* ---------- Lesbarkeit: nichts unter 13 px (außer Zählpunkte und Druck), Nebentexte im Dark-Mode etwas heller ---------- */
-:root[data-modus=dunkel] { --leise:#b3b7ca; }
-small, sub, .fname, th, .status, .phase, .ziel, .stand small, .fakten small, .leise.block, .wochen span, #app .klein-text { font-size:max(13px, .8rem); }
-sub { font-size:.78em; }
-nav .nav-label, .leiste span, .mobilnav span, nav a span { font-size:max(12.5px, .78rem); }
+small,
+sub,
+.fname,
+th,
+.status,
+.phase,
+.ziel,
+.stand small,
+.fakten small,
+.leise.block,
+.wochen span { font-size:max(13px, .8rem); }
+sub { font-size:.8em; line-height:0; vertical-align:-.15em; }
+.leiste span,
+nav a span { font-size:max(12.5px, .78rem); }
 /* Keine Silbentrennung in fetten Zeilen, Titeln, Aufgaben und Kennzahlen */
 strong, b, h1, h2, h3, h4, th, summary, .titel, .aufgaben li, .aufgaben li *, .stand *, .kennzahlen *, .wert, .status, .phase, .fname, .pname, .wochenkopf *, .eintrag h3 { hyphens:manual; -webkit-hyphens:manual; overflow-wrap:break-word; }
 
@@ -591,7 +629,15 @@ summary h3 { display:inline; margin:0; font:inherit; font-weight:700; }
 /* Fotos: Werkzeuge standardmäßig eingeklappt */
 details.fototools, details.fotoname { border:0; background:none; padding:0; box-shadow:none; }
 details.fototools { margin:0 0 12px; }
-details.fototools > summary, details.fotoname > summary { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:4px 0; font-size:.9rem; font-weight:600; cursor:pointer; }
+details.fotoname > summary { display:inline-flex; align-items:center; gap:8px; min-height:34px; padding:4px 0; font-size:.9rem; font-weight:600; cursor:pointer; }
+#app details.fototools { display:block; }
+#app details.fototools > summary { display:inline-flex; align-items:center; gap:8px; min-height:var(--b-normal); padding:0 14px; font-size:.95rem; font-weight:600; color:var(--text); background:var(--karte); border:1px solid var(--linie); border-radius:var(--r); cursor:pointer; list-style:none; }
+#app details.fototools > summary::-webkit-details-marker { display:none; }
+#app details.fototools > summary:hover { border-color:var(--akzent); }
+#app details.fototools > summary:focus-visible { outline:2px solid var(--akzent); outline-offset:2px; }
+#app details.fototools[open] > summary { border-color:var(--akzent); }
+#app details.fototools > summary .ik { width:18px; height:18px; flex:none; }
+#app details.fototools .aktivpunkt { font-size:.8rem; font-weight:600; color:var(--akzent); padding:1px 8px; border-radius:99px; background:color-mix(in srgb, var(--akzent) 16%, transparent); }
 details.fotoname > summary { font-weight:500; }
 details.fototools[open] > summary { margin-bottom:8px; }
 .fototoolsinhalt { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,220px); gap:12px 16px; align-items:end; }
@@ -632,17 +678,6 @@ details.fototools[open] > summary { margin-bottom:8px; }
 .wochentabelle tr.unvollstaendig td { opacity:.7; }
 .wochentabelle .teilwoche { display:block; font-weight:400; }
 .phasentabelle td.tdat { font-weight:600; }
-
-/* ---------- Icons an Knöpfen (ui.js) ---------- */
-.ik { width:1.15em; height:1.15em; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-button.ik-btn.ik-btn, #app button.ik-btn.ik-btn { display:inline-flex; align-items:center; justify-content:center; gap:.5em; }
-button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { position:relative; display:inline-grid; place-items:center; padding:0; width:var(--b-klein); min-width:var(--b-klein); height:var(--b-klein); min-height:var(--b-klein); }
-@media (pointer:coarse) { button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:40px; min-width:40px; height:40px; min-height:40px; } }
-button.ik-gefahr .ik { color:var(--rose); }
-.nurhandy { display:none !important; }
-.ik-nur .ik { width:1.25em; height:1.25em; }
-td.aktion { white-space:nowrap; }
-td.aktion button + button { margin-left:4px; }
 
 /* ---------- Handy: Tabellen als Karten (Tagebuch: aufklappbare Zeilen, Wochen und Phasen: Wertekarten) ---------- */
 @media (max-width:640px) {
@@ -687,6 +722,16 @@ td.aktion button + button { margin-left:4px; }
   #app .kartenliste .auswtabelle tbody td.tdat { grid-column:1 / -1; font-size:1.02rem; font-weight:700; }
   #app .kartenliste .auswtabelle tbody td.tdat::before { display:none; }
   #app .kartenliste .auswtabelle td .teilwoche { display:inline; margin-left:8px; }
+  /* einfache Listen (Sorten, Saatgut, Entnahmen): Name oben, Werte darunter mit Beschriftung */
+  #app .kartenliste .einfach tbody td { order:1; }
+  #app .kartenliste .einfach tbody td:first-child { order:0; flex:1 1 100%; font-size:1.02rem; }
+  #app .kartenliste .einfach tbody tr:has(td.aktion) td:first-child { flex-basis:calc(100% - 52px); }
+  #app .kartenliste .einfach tbody td.aktion { order:0; margin-left:auto; }
+  #app .kartenliste .einfach tbody td:not(:first-child):not(.aktion)::before { content:attr(data-l) " "; color:var(--leise); font-size:.86rem; }
+  #app .kartenliste .einfach tbody td.breit { flex-basis:100%; }
+  #app .kartenliste .einfach tfoot, #app .kartenliste .einfach tfoot tr { display:flex; justify-content:space-between; gap:12px; width:100%; }
+  #app .kartenliste .einfach tfoot td { display:block; padding:6px 2px; border:0; }
+  #app .kartenliste .einfach tfoot td:empty { display:none; }
 }
 
 /* Auswertungstabellen: Gruppenköpfe über kurzen Spaltennamen */
@@ -696,21 +741,6 @@ td.aktion button + button { margin-left:4px; }
 .auswtabelle thead abbr { text-decoration:underline dotted color-mix(in srgb, var(--leise) 60%, transparent); text-underline-offset:3px; cursor:help; }
 
 .segment button.ik-nur.ik-nur, #app .segment button.ik-nur.ik-nur { width:44px; min-width:44px; height:34px; min-height:34px; border-radius:7px; }
-
-/* ---------- Knopfsystem, einheitlich (Regeln siehe ui.js) ---------- */
-/* Icon-Knöpfe: 42 px, in Tabellen und Karten 32 px (am Handy 40 px zum Tippen) */
-button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:var(--b-normal); min-width:var(--b-normal); height:var(--b-normal); min-height:var(--b-normal); }
-#app :is(td, .aktionen) button.ik-nur.ik-nur { width:var(--b-klein); min-width:var(--b-klein); height:var(--b-klein); min-height:var(--b-klein); }
-@media (pointer:coarse) { #app :is(td, .aktionen) button.ik-nur.ik-nur { width:40px; min-width:40px; height:40px; min-height:40px; } }
-/* Reihen: alles mittig auf einer Linie */
-#app form, .aktionsreihe, .leiste { --reihe:1; }
-#app form > button, #app form > a.knopf, .aktionsreihe > *, .leiste > * { vertical-align:middle; }
-#app form > button + button { margin-left:6px; }
-/* Löschen und Entfernen mit Text */
-#app button.gefahr { color:var(--rose); border-color:color-mix(in srgb, var(--rose) 55%, var(--linie)); background:transparent; }
-#app button.gefahr:hover { background:color-mix(in srgb, var(--rose) 12%, transparent); border-color:var(--rose); }
-/* kleine Sonderknöpfe in Listen: gleiche Trefferfläche */
-#app button.still, #app button.haken { min-width:32px; min-height:32px; }
 
 /* ---------- Großansicht: alle Bedienelemente 44 px hoch, auf einer Linie ---------- */
 #lightbox { padding:14px 16px 16px; --lbh:44px; }
@@ -738,3 +768,30 @@ button.ik-nur.ik-nur, #app button.ik-nur.ik-nur { width:var(--b-normal); min-wid
 .formaktionen > :is(.gefahr, .ik-gefahr) { margin-left:auto; }
 /* Speichern ohne Änderung: ruhig und deutlich nicht aktiv */
 #app button.haupt:disabled { background:color-mix(in srgb, var(--feld) 80%, var(--karte)); color:var(--leise); border-color:var(--linie); box-shadow:none; opacity:1; cursor:not-allowed; background-image:none; }
+
+/* ---------- Tooltip (eigene Sprechblase) ---------- */
+#tip { position:fixed; z-index:60; max-width:min(280px, calc(100vw - 16px)); padding:7px 11px; border-radius:8px; font-size:.88rem; line-height:1.35; font-weight:500; color:var(--text); background:var(--karte); border:1px solid color-mix(in srgb, var(--akzent) 45%, var(--linie)); box-shadow:0 6px 20px rgb(0 0 0 / .35); pointer-events:none; }
+#tip[hidden] { display:none; }
+abbr[data-tip] { text-decoration:underline dotted color-mix(in srgb, var(--leise) 60%, transparent); text-underline-offset:3px; cursor:help; }
+abbr[data-tip]:focus-visible { outline:2px solid var(--akzent); outline-offset:2px; border-radius:3px; }
+
+/* ---------- Tagebuch: Kopfzeile auf einer Linie, Zutaten im Raster ---------- */
+.seitenkopf .wahl, .seitenkopf .ansicht { margin:0; }
+.seitenkopf .wahl select { min-width:11em; }
+.zutaten { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:0 28px; margin-top:8px; }
+.zutaten span { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:4px 0; border-bottom:1px solid color-mix(in srgb, var(--linie) 70%, transparent); }
+.zutaten b { text-align:right; }
+.zutaten .pn { font-style:normal; min-width:0; }
+
+/* ---------- Problemverlauf ---------- */
+.status { display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; font-size:.82rem; font-weight:700; border:1px solid currentColor; line-height:1.5; }
+.status.offen { color:var(--rose); }
+.status.geloest { color:var(--blatt); }
+.problemaktion { margin:8px 0 4px; }
+.loesung b { color:var(--blatt); }
+details.folge { margin:6px 0; }
+details.folge summary { color:var(--leise); font-size:.92rem; }
+details.folge ul { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:3px; }
+details.folge li { font-size:.92rem; }
+.probleme li small { display:block; }
+.problemstatus { display:grid; gap:12px; }

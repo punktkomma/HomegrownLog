@@ -12,7 +12,7 @@ with sync_playwright() as p:
         g.goto(B+'/#diagramme'); g.wait_for_selector('[data-verlauf=wochen]'); g.click('[data-verlauf=wochen]'); g.wait_for_selector('.wochentabelle')
         ok(name+': Dark-Mode Standard', g.evaluate("document.documentElement.dataset.modus")=='dunkel')
         ok(name+': Wochentabelle hat Zeilen', g.locator('.wochentabelle tbody tr').count()>=2)
-        ok(name+': Spalte Liter je Pflanze und Tag (Kurzform mit Erklärung)', g.locator('.wochentabelle thead abbr[title="Liter je Pflanze und Tag"]').count()==1)
+        ok(name+': Spalte Liter je Pflanze und Tag (Kurzform mit Erklärung)', g.locator('.wochentabelle thead abbr[data-tip="Liter je Pflanze und Tag"]').count()==1)
         ok(name+': Phasen oder Hinweis', g.locator('.phasentabelle').count()==1 or 'Blütedatum' in g.inner_text('#app'))
         ok(name+': Diagramm mit Wasser je Pflanze', 'Wasser je Pflanze und Tag' in g.inner_text('#app'))
         ok(name+': kein Überlauf', g.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))

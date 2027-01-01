@@ -16,7 +16,8 @@ test('Zuwachs: gleiche Wachstumsrate ergibt gleiche Wochenwerte, egal wann gemes
     const r = R.zeitraumWerte([pd], () => [T0 + a, T0 + b]);
     nah(r.zuwachsProTag * 7, 7); // Woche 3 endet an der letzten Messung
   }
-  assert.equal(R.zeitraumWerte([pd], () => [T0 + 21, T0 + 28]).zuwachsProTag, ''); // nach der letzten Messung kein Wert
+  const danach = R.zeitraumWerte([pd], () => [T0 + 21, T0 + 28]); // nach der letzten Messung: Höhe unverändert, Zuwachs nicht belegt
+  assert.equal(danach.zuwachsProTag, ''); nah(danach.hoehe, 22);
   assert.equal(R.zeitraumWerte([pd], () => [T0, T0 + 7]).zuwachsProTag, '');       // vor der ersten Messung kein Wert
 });
 

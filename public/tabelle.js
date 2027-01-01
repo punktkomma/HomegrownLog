@@ -3,6 +3,8 @@
 let tagebuchAnsicht = 'karten', tabRichtung = 'ab';
 try { tagebuchAnsicht = localStorage.getItem('grownlog-ansicht') === 'tabelle' ? 'tabelle' : 'karten'; } catch {}
 const SPALTEN = [['tag','Tag'], ['pflanzen','Pflanzen'], ['liter','Liter'], ['ec','EC'], ['ph','pH'], ['wasserec','Wasser-EC'], ['rezept','Rezept'], ['messwerte','Messwerte'], ['pflanzenwerte','Je Pflanze'], ['notiz','Notiz'], ['fotos','Fotos']];
+// Kurzer Kopf in der Tabelle, die volle Bezeichnung als Erklärung (Spaltenwahl nennt weiter die vollen Namen)
+const SPALTEN_KURZ = { pflanzen:['Pfl.','Pflanzen'], liter:['L','Liter angesetzt'], wasserec:['W-EC','Wasser-EC'], messwerte:['Mess.','Messwerte'], pflanzenwerte:['Je Pfl.','Werte je Pflanze'], fotos:['Foto','Fotos'], tag:['Tag','Tag seit Keimung'] };
 const tabSpalten = new Set(['tag','pflanzen','liter','ec','ph','rezept','pflanzenwerte','notiz','fotos']);
 try {
   const gemerkt = JSON.parse(localStorage.getItem('grownlog-spalten') || 'null');
@@ -18,13 +20,13 @@ function tabellenZeile(e, bezug, ps) {
     const t = [mit(w.hoehe, 'cm'), mit(w.liter, 'L'), da(w.runoffEc) ? `Runoff-EC ${fmtEc(w.runoffEc)}` : '', da(w.runoffPh) ? `Runoff-pH ${fmtPh(w.runoffPh)}` : '', w.notiz].filter(Boolean);
     return t.length ? `<b>${esc(finde('pflanzen', id)?.name || '?')}</b> ${t.map(esc).join(', ')}` : '';
   }).filter(Boolean);
-  const rezept = a?.posten.map(p => { const pr = finde('produkte', p.produktId); return `${esc((pr?.name || '?').replace(/ \(.*\)/, ''))} ${mit(p.menge, esc(pr?.einheit), 3)}`; }).join(', ') || '';
+  const rezept = a?.posten.map(p => { const pr = finde('produkte', p.produktId); return `${prodName((pr?.name || '?').replace(/ \(.*\)/, ''))} ${mit(p.menge, esc(pr?.einheit), 3)}`; }).join(', ') || '';
   const zahlZelle = (v, f, c = '') => `<td class="zahl ${c}">${da(v) ? f(v) : ''}</td>`;
   const hatDetails = (an('rezept') && rezept) || (an('pflanzenwerte') && je.length) || (an('notiz') && (e.notiz || a?.grund)) || (an('fotos') && e.fotos.length) || (an('messwerte') && messwerte.length);
   return `<tr class="t-${esc(e.typ)}${offeneZeilen.has(e.id) ? ' auf' : ''}" data-zeile="${esc(e.id)}">
     <td class="tdat"><b>${datumZahl(e.datum).slice(0, 6)}${datumZahl(e.datum).slice(8)}</b><small>${esc(e.zeit || '')}</small></td>
     ${an('tag') ? `<td class="zahl c-tag">${bezug && tagVon(bezug, e.datum) > 0 ? tagVon(bezug, e.datum) : ''}</td>` : ''}
-    <td class="tart"><span class="art">${esc(TYPEN[e.typ] || e.typ)}</span></td>
+    <td class="tart"><span class="art">${esc(TYPEN[e.typ] || e.typ)}</span>${e.typ === 'problem' ? ` ${problemChip(e)}` : ''}</td>
     ${an('pflanzen') ? `<td class="c-pflanzen">${alle ? '<span class="leise">alle</span>' : namen.map(p => esc(p.name)).join(', ')}</td>` : ''}
     ${an('liter') ? zahlZelle(a?.liter, v => fmt(v), 'c-kurz') : ''}${an('ec') ? zahlZelle(a?.ec, fmtEc, 'c-kurz') : ''}${an('ph') ? zahlZelle(a?.ph, fmtPh, 'c-kurz') : ''}${an('wasserec') ? zahlZelle(a?.ecWasser, fmtEc) : ''}
     ${an('rezept') ? `<td class="breit c-detail">${rezept}</td>` : ''}${an('messwerte') ? `<td class="c-detail">${esc(messwerte.join(', '))}</td>` : ''}
@@ -101,8 +103,8 @@ function tagebuchTabelle(liste, bezug, ps) {
       ${tabLeer && body.includes('id="heutezeile"') ? '<button type="button" data-zuheute>Zu heute springen</button>' : ''}</div>
     <div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle kartentabelle"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
-      ${tabSpalten.has('tag') ? '<th class="zahl">Tag</th>' : ''}<th>Art</th>
-      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : k === 'notiz' ? 'notiz' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
+      ${tabSpalten.has('tag') ? kopfTip('Tag', 'Tag seit Keimung') : ''}<th>Art</th>
+      ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => SPALTEN_KURZ[k] ? kopfTip(SPALTEN_KURZ[k][0], SPALTEN_KURZ[k][1], ['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : '') : `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : k === 'notiz' ? 'notiz' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${anzahl}">Keine Einträge für diese Auswahl.</td></tr>`}</tbody></table></div>`;
 }
 function tabelleKlick(d) {

@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 
 const VERSION = require('./package.json').version;
+const { SCHEMA, migrieren } = require('./migration.js');
 const PORT = Number(process.env.PORT) || 3470;
 const PASSWORT = process.env.PASSWORT || '';
 const PUBLIC = path.join(__dirname, 'public');
@@ -76,6 +77,7 @@ function zipSenden(res, dateien) {
 }
 
 const lesen = () => JSON.parse(fs.readFileSync(DATEI, 'utf8'));
+const NEUERE_VERSION = 'Diese Daten stammen aus einer neueren GrownLog-Version. Bitte GrownLog aktualisieren.';
 
 // ZIP lesen (Speichern oder Deflate, kein ZIP64). Nur daten.json und fotos/<name> werden übernommen.
 function zipLesen(buf) {
@@ -113,7 +115,7 @@ function ersetzen(neu) {
   schreiben(neu);
   return neu.rev;
 }
-const B_TAG = /^daten-(\d{4}-\d{2}-\d{2})\.json$/, B_VOR = /^vor-wiederherstellung-[\d-]+\.json$/, B_MAN = /^manuell-[\d-]+\.json$/;
+const B_TAG = /^daten-(\d{4}-\d{2}-\d{2})\.json$/, B_VOR = /^vor-(wiederherstellung|migration)-[\w-]+\.json$/, B_MAN = /^manuell-[\d-]+\.json$/;
 const stempel = () => new Date().toISOString().replace(/[-:.]/g, '').replace('T', '-').slice(0, 18);
 const isoWoche = d => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); const tag = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - tag); return `${t.getUTCFullYear()}-W${Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7)}`; };
 // Ordnet die Tagessicherungen den Stufen zu und sagt, welche bleiben. Reine Funktion, damit sie sich testen lässt.
@@ -206,6 +208,22 @@ function hostErlaubt(req) {
 }
 const bildOk = (b, endung) => endung === '.png' ? b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) : b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 
+// Beim Start: Daten einer älteren Version werden umgewandelt, vorher liegt der alte Stand als Sicherung im Ordner backups.
+// Daten einer neueren Version bleiben unangetastet, der Server startet dann nicht.
+{
+  const aktuell = lesen();
+  let m; try { m = migrieren(aktuell); } catch {
+    console.error(`FEHLER: ${DATEI} stammt aus einer neueren GrownLog-Version (Datenversion ${aktuell.schema}, dieses Programm kennt ${SCHEMA}).\nGrownLog bitte aktualisieren. Die Daten wurden nicht verändert.`);
+    process.exit(1);
+  }
+  if (m.von !== m.bis) {
+    fs.copyFileSync(DATEI, path.join(BACKUPS, `vor-migration-v${m.von}-${stempel()}.json`));
+    m.daten.rev = (Number.isInteger(aktuell.rev) ? aktuell.rev : 0) + 1; // offene Browserfenster müssen neu laden
+    schreiben(m.daten);
+    console.log(`Daten von Version ${m.von} auf ${m.bis} umgewandelt, der alte Stand liegt in backups/.`);
+  }
+}
+
 http.createServer(async (req, res) => {
   try {
     if (!hostErlaubt(req)) return antwort(res, 403, { fehler: 'Host nicht erlaubt. Mit ERLAUBTE_HOSTS=name freigeben.' });
@@ -216,7 +234,7 @@ http.createServer(async (req, res) => {
     const url = req.url.split('?')[0];
     const typ = req.headers['content-type'] || '';
 
-    if (url === '/api/version' && req.method === 'GET') return antwort(res, 200, { version: VERSION });
+    if (url === '/api/version' && req.method === 'GET') return antwort(res, 200, { version: VERSION, schema: SCHEMA });
 
     if (url === '/api/backup' && req.method === 'GET') {
       const dateien = [{ name: 'daten.json', pfad: DATEI }, ...fs.readdirSync(FOTOS).filter(n => FOTO_NAME.test(n)).map(n => ({ name: 'fotos/' + n, pfad: path.join(FOTOS, n) }))];
@@ -245,6 +263,7 @@ http.createServer(async (req, res) => {
       if (typeof name !== 'string' || !sicherungenListe().some(x => x.name === name)) return antwort(res, 404, {});
       let neu; try { neu = JSON.parse(fs.readFileSync(path.join(BACKUPS, name), 'utf8')); } catch { return antwort(res, 422, {}); }
       if (!strukturOk(neu)) return antwort(res, 422, {});
+      try { neu = migrieren(neu).daten; } catch (e) { return antwort(res, 422, { fehler: NEUERE_VERSION }); }
       return antwort(res, 200, { rev: ersetzen(neu) });
     }
 
@@ -258,6 +277,7 @@ http.createServer(async (req, res) => {
         neu = JSON.parse(j.inhalt.toString('utf8'));
       } catch (e) { if (e.message === 'zu groß') throw e; return antwort(res, 422, { fehler: 'Keine gültige GrownLog-Sicherung.' }); }
       if (!strukturOk(neu)) return antwort(res, 422, { fehler: 'Keine gültige GrownLog-Sicherung.' });
+      try { neu = migrieren(neu).daten; } catch (e) { return antwort(res, 422, { fehler: NEUERE_VERSION }); }
       let fotos = 0;
       for (const { name, inhalt } of dateien) {
         if (name === 'daten.json') continue;
@@ -274,12 +294,14 @@ http.createServer(async (req, res) => {
       if (!typ.startsWith('application/json')) return antwort(res, 415, {});
       let neu; try { neu = JSON.parse(await body(req, 20e6)); } catch { return antwort(res, 400, {}); }
       if (!gueltig(neu)) return antwort(res, 400, { fehler: 'Daten unvollständig oder doppelte IDs' });
+      let migriert = false;
+      try { const m = migrieren(neu); migriert = m.von !== m.bis; neu = m.daten; } catch (e) { return antwort(res, 422, { fehler: NEUERE_VERSION }); }
       const alt = lesen(), altRev = Number.isInteger(alt.rev) ? alt.rev : 0;
       // Schutz: PC und Handy überschreiben sich nicht gegenseitig
       if ((neu.rev ?? 0) !== altRev) return antwort(res, 409, {});
       neu.rev = altRev + 1;
       schreiben(neu);
-      return antwort(res, 200, { rev: neu.rev });
+      return antwort(res, 200, { rev: neu.rev, migriert });
     }
 
     if (url === '/api/fotos' && req.method === 'GET') {

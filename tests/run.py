@@ -17,7 +17,7 @@ TESTS = [('test8', 'beispiel', 8099), ('test9', 'beispiel', 8099), ('test13', 'b
          ('test16', 'beispiel', 3470), ('test17', 'beispiel', 8099), ('test18', 'beispiel', 3470), ('test19', 'beispiel', 8099),
          ('test20', 'beispiel', 8099), ('test21', 'beispiel', 8099), ('test22', 'beispiel', 8099), ('test23', 'beispiel', 8099),
          ('test24', 'beispiel', 8099), ('test25', 'beispiel', 8099), ('test26', 'beispiel', 8099), ('test27', 'beispiel', 8099),
-         ('test28', 'beispiel', 8099), ('test29', 'gross', 8099), ('test30', 'gross', 8099), ('test31', 'gross', 8099), ('test32', 'gross', 8099), ('test33', 'gross', 8099), ('test34', 'gross', 8099), ('a11y', 'gross', 8099)]
+         ('test28', 'beispiel', 8099), ('test29', 'gross', 8099), ('test30', 'gross', 8099), ('test31', 'gross', 8099), ('test32', 'gross', 8099), ('test33', 'gross', 8099), ('test34', 'gross', 8099), ('test35', 'gross', 8099), ('test36', 'gross', 8099), ('test37', 'gross', 8099), ('test38', 'gross', 8099), ('a11y', 'gross', 8099)]
 
 def fixtures():
     TMP.mkdir(exist_ok=True)

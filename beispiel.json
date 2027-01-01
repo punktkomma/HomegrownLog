@@ -1,5 +1,6 @@
 {
  "rev": 1,
+ "schema": 2,
  "beispiel": true,
  "sorten": [
   {
@@ -1045,7 +1046,10 @@
      "notiz": "Blattspitzen leicht verbrannt"
     }
    },
-   "fotos": []
+   "fotos": [],
+   "status": "geloest",
+   "geloestAm": "",
+   "loesung": ""
   },
   {
    "id": "n5",

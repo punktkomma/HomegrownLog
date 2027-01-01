@@ -3,12 +3,12 @@ from playwright.sync_api import sync_playwright
 import json,urllib.request as u,sys
 B='http://localhost:8099'; bad=[]; errs=[]
 d=json.loads(u.urlopen(B+'/api/daten').read())
-pid=d['pflanzen'][0]['id']; sid=d['sorten'][0]['id']; cid=(d.get('saatgut') or [{'id':''}])[0]['id']
+pid=d['pflanzen'][0]['id']; sid=d['sorten'][0]['id']; cid=d['pflanzen'][0]['chargeId']
 SEITEN=['neu','pflanzen','pflanzen/'+pid,'sorten','sorten/'+sid,'saatgut','saatgut/'+cid,'stamm','sicherung','etiketten','tagebuch','diagramme','bericht']
 JS="""()=>{
  const sichtbar=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
  const el=[...document.querySelectorAll('#app button, #app a.knopf, #app select, #lightbox button, #lightbox select, #lightbox a.lb-k')].filter(sichtbar)
-   .filter(e=>!e.closest('summary,.chips,.segment,.sprungleiste,.fotoraster,th,.wochen,.pflanzenwahl,.kennzahlen,.exporte,.hinweis,.aufgaben,.gruppenkopf,.kalender,label.chip'))
+   .filter(e=>!e.closest('summary,.chips,.segment,.sprungleiste,.fotoraster,th,.wochen,.pflanzenwahl,.kennzahlen,.exporte,.hinweis,.gruppenkopf,.kalender,label.chip'))
    .map(e=>{const r=e.getBoundingClientRect();return {t:(e.textContent||e.className).trim().slice(0,24),top:r.top+scrollY,h:r.height,mid:r.top+scrollY+r.height/2,p:e.parentElement,k:e.tagName+'.'+e.className}});
  const fehler=[],gr=new Map();
  for(const x of el){if(!gr.has(x.p))gr.set(x.p,[]);gr.get(x.p).push(x)}

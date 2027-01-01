@@ -10,9 +10,15 @@ const fotosImDurchgang = ps => {
 function fotoGalerie(liste, bezug, einzeln = false) {
   fotoQuelle = { einzeln, liste: liste.map(x => ({ ...x, original: x.original || '' })).sort((a, b) => a.datum.localeCompare(b.datum)), bezug };
   const aktiv = fotoSuche || fotoSortierung !== 'alt';
-  return `<details class="fototools" data-merk="fototools" ${aktiv || offen.has('fototools') ? 'open' : ''}><summary>Suchen und sortieren${aktiv ? ' <span class="leise">(aktiv)</span>' : ''}</summary><div class="fototoolsinhalt"><label class="fotosuche">Dateiname suchen<input type="search" id="fotosuche" value="${esc(fotoSuche)}" placeholder="z. B. IMG_2041" autocomplete="off"></label>
+  return `<details class="fototools" data-merk="fototools" ${aktiv || offen.has('fototools') ? 'open' : ''}><summary>${ikon('regler')}<span>Suchen und sortieren</span>${aktiv ? '<span class="aktivpunkt">aktiv</span>' : ''}</summary><div class="fototoolsinhalt"><label class="fotosuche">Dateiname suchen<input type="search" id="fotosuche" value="${esc(fotoSuche)}" placeholder="z. B. IMG_2041" autocomplete="off"></label>
     <label>Reihenfolge<select id="fotosort"><option value="alt" ${fotoSortierung === 'alt' ? 'selected' : ''}>Älteste zuerst</option><option value="neu" ${fotoSortierung === 'neu' ? 'selected' : ''}>Neueste zuerst</option></select></label></div></details>
     <div id="fotogalerie">${fotoGalerieInnen()}</div>`;
+}
+// Markierung "aktiv" am Knopf live nachführen (Suche oder Sortierung gesetzt)
+function fotoMarke() {
+  const s = $('details.fototools > summary'); if (!s) return;
+  const an = !!fotoSuche || fotoSortierung !== 'alt', m = s.querySelector('.aktivpunkt');
+  if (an && !m) s.insertAdjacentHTML('beforeend', '<span class="aktivpunkt">aktiv</span>'); else if (!an && m) m.remove();
 }
 function fotoGalerieInnen() {
   const q = fotoSuche.trim().toLowerCase();
@@ -32,8 +38,8 @@ function fotoGalerieInnen() {
   return hinweis +
     [...wochen].map(([w, g]) => `<h2>Woche ${w}</h2><div class="fotoraster">${g.map(kachel).join('')}</div>`).join('');
 }
-document.addEventListener('input', ev => { if (ev.target.id === 'fotosuche') { fotoSuche = ev.target.value; const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
-document.addEventListener('change', ev => { if (ev.target.id === 'fotosort') { fotoSortierung = ev.target.value; const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
+document.addEventListener('input', ev => { if (ev.target.id === 'fotosuche') { fotoSuche = ev.target.value; fotoMarke(); const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'fotosort') { fotoSortierung = ev.target.value; fotoMarke(); const g = $('#fotogalerie'); if (g) g.innerHTML = fotoGalerieInnen(); } });
 function seiteFotos(alle) {
   const ps = D.pflanzen.filter(p => p.durchgang === durchgang);
   if (!ps.some(p => p.id === fotoFilter)) fotoFilter = '';
@@ -71,7 +77,7 @@ function lbZeige(i) {
 }
 lb.addEventListener('click', ev => {
   if (ev.target === lb) return lb.close();
-  const k = ev.target.dataset?.lb;
+  const k = ev.target.closest('[data-lb]')?.dataset.lb;
   if (k === 'x') lb.close();
   else if (k === 'kopie') { const t = lb.querySelector('.lbdatei').textContent; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => melde('Dateiname kopiert'), () => { const r = document.createRange(); r.selectNodeContents(lb.querySelector('.lbdatei')); getSelection().removeAllRanges(); getSelection().addRange(r); melde('Dateiname markiert, mit Strg+C kopieren'); }); }
   else if (k === 'play') { if (lbTimer) lbStopp(); else { lbPlayIcon(true); lbTimer = setInterval(() => lbZeige(lbIndex + 1), lbTempo); } }

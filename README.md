@@ -7,7 +7,7 @@ Privates Anbautagebuch für Autoflowers. Läuft lokal auf dem PC oder in Docker,
 | Bereich | Inhalt |
 |---|---|
 | Tagebuch | Einträge als Karten oder Tabelle, Wochenübersicht, Erinnerungen und Regeln („nach 7 Tagen ohne Auffüllen pH prüfen“) |
-| Eintrag | Ansatz mit Rezept und Dosis pro Liter, Nachdosieren, Gießen, Zulauf, Messung, Training, Problem, Wartung, Meilenstein, Notiz, Fotos, Rezeptvorlagen |
+| Eintrag | Ansatz mit Rezept und Dosis pro Liter, Nachdosieren, Gießen, Zulauf, Messung, Training, Problem (mit Status offen/gelöst, Lösung und Verlauf seitdem), Wartung, Meilenstein, Notiz, Fotos, Rezeptvorlagen |
 | Verlauf | Diagramme je Durchgang, Durchgangsvergleich, Fotogalerie mit Zeitraffer, Auswertung (Ertrag, g pro Tag, g pro Liter, g pro Watt, Noten) |
 | Pflanzen | Übersicht und Detailseite, Umzüge zwischen Schränken, Ernte mit Nass- und Trockengewicht und Bewertung |
 | Sorten | Sortenverwaltung mit Abstammung (Mutter, Vater, Generation), Züchter, Soll-Tagen und Herstellerangaben, Archiv |
@@ -85,6 +85,9 @@ Danach läuft GrownLog auf `http://localhost:3470`. Die Daten liegen im Ordner `
 - „Speichern“ ist erst aktiv, wenn im Formular etwas geändert wurde (`ui.js`). `tests/browser/test34.py` prüft Beschriftung, Platz und dieses Verhalten.
 - Bekannte Aktionen (Bearbeiten, Löschen, Umbenennen, Wiederherstellen, Speichern in Listenzeilen) sind nur Icons mit Tooltip. Die Regeln dafür stehen in `public/ui.js` (`IKON_REGELN`), die Icons stammen von Lucide (ISC-Lizenz).
 - Löschen und Entfernen mit Text sind rot umrandet.
+- Spaltenköpfe in Tabellen: kurzer Name, die volle Bezeichnung als Tooltip. Immer `kopfTip(kurz, voll)` aus `ui.js` verwenden, nie `title`.
+- Ungespeicherte Änderungen in einem Formular lösen beim Seitenwechsel oder Schließen eine Rückfrage aus (`ui.js`, `hashSperre`).
+- Einfache Listen (Sorten, Saatgut, Entnahmen) werden am Handy zu Karten: Tabelle mit Klassen `kartentabelle einfach` in einem `.kartenliste`.
 - `tests/browser/test33.py` prüft Höhe und Ausrichtung auf allen Seiten.
 
 ## Tests
@@ -104,7 +107,7 @@ Ein Test gilt als fehlgeschlagen bei Exit-Code ≠ 0, Traceback oder einer Zeile
 3. Den alten Ordner `data/` hineinkopieren (bei Git zusätzlich `.git/`).
 4. Server starten.
 
-Ältere Daten werden beim Laden automatisch angepasst. Die Darstellung (Standard dunkel) stellst du unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
+Ältere Daten werden beim Start automatisch auf den neuen Aufbau umgewandelt (Datenversion `schema` in `daten.json`, Regeln in `migration.js`). Vorher liegt der alte Stand als `vor-migration-v…` in `backups/`. Daten aus einer neueren Version lehnt der Server ab und lässt sie unverändert. Die Darstellung (Standard dunkel) stellst du unter „Mehr“ ein (pro Gerät). Die Versionsnummer steht in der Seitenleiste und unter „Mehr“ (nach einem Update den Server neu starten, sonst erscheint eine Warnung), Änderungen in `CHANGELOG.md`.
 
 ## Aussehen anpassen
 
@@ -124,6 +127,7 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
 ## Projektstruktur
 
     server.js            Server: Daten, Fotos, Sicherung, Passwort
+    migration.js         Datenversion und Umwandlung älterer daten.json (neue Version: Eintrag in MIGRATIONEN, Test in tests/api.test.js)
     Dockerfile           Container-Image
     docker-compose.yml   Start mit Docker, Daten in ./data
     beispiel.json        erfundene Beispieldaten
@@ -135,7 +139,13 @@ Im Repository liegt nur der Programmcode. Die `.gitignore` ist eine Erlaubnislis
       index.html         Rahmen und Menü
       style.css          Struktur und Layout
       theme.css          Look und Effekte
-      app.js             Grundfunktionen, Eintrag, Tagebuch, Verlauf, Stammdaten
+      app.js             Grundfunktionen: Daten laden und speichern, Hilfsfunktionen, Formate
+      eintrag.js         Formular für einen Eintrag und Speichern
+      tagebuch.js        Karten, Kennzahlen und Seite Tagebuch
+      diagramme.js       Zeichenfläche und Liniendiagramm
+      mehr.js            Stammdaten und Einstellungen unter „Mehr“
+      rahmen.js          Seitenwechsel, Neuzeichnen, alle Ereignisse (wird zuletzt geladen)
+      probleme.js        Problemverlauf (Status, Lösung, Verlauf seitdem)
       design.js          Name, Logo, Farben
       aufgaben.js        Erinnerungen und Regeln
       pflanzen.js        Pflanzen und Ernte

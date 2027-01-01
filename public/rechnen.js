@@ -92,7 +92,8 @@ function pflanzeKennzahlen(pd, a, b) {
     literProTag: wasserTage ? wasserL / wasserTage : '', wasserTage,
     ecPaare: as.filter(x => istZahl(x.ec)).map(x => [x.ec, x.l]), phPaare: as.filter(x => istZahl(x.ph)).map(x => [x.ph, x.l]),
     zuwachsProTag: z ? z.rate : '', zuwachsGemessen: z ? z.gemessen : false, zuwachsTage: z ? Math.min(bis, pd.kurve.at(-1).tag) - Math.max(von, pd.kurve[0].tag) : 0,
-    hoehe: pd.kurve.length && pd.kurve[0].tag < bis && pd.kurve.at(-1).tag >= von ? hEnde : '',
+    // Keine neue Messung heißt: Höhe unverändert. Der letzte Wert gilt weiter (der Zuwachs bleibt leer, er ist nicht belegt).
+    hoehe: pd.kurve.length && pd.kurve[0].tag < bis ? hEnde : '',
     runoffEc: rMittel(rf.map(x => x.ec)), runoffPh: rMittel(rf.map(x => x.ph)),
   };
 }

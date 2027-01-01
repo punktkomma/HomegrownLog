@@ -50,14 +50,14 @@ function seiteVergleich(alle) {
   const vorschlag = Math.min(...[a, b].map(datenTag).filter(x => x > 0), max);
   const n = Math.min(max, Math.max(1, Number(stichtag) || vorschlag));
   const wahl = (id, wert, titel) => `<label>${titel}<select id="${id}">${alle.map(x => `<option ${x === wert ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
-  const reihen = fn => [[a, 'var(--akzent)'], [b, 'var(--bernstein)']].map(([g, farbe]) => ({ name: g.name, farbe, punkte: fn(g) }));
+  const reihen = (fn, fort) => [[a, 'var(--akzent)'], [b, 'var(--bernstein)']].map(([g, farbe]) => ({ name: g.name, farbe, punkte: fn(g), bis: fort ? g.laenge : 0 })); // fort: ohne neue Messung bleibt der Wert gleich
   const je = wert => g => g.ev.map(e => [e.tag, wert(e, g)]).filter(([, v]) => da(v));
   const kumuliert = g => { let s = 0; return g.ev.filter(e => e.ansatz?.liter).map(e => [e.tag, s += e.ansatz.liter]); };
   return `<div class="raster">${wahl('vergleichA', vergleichA, 'Durchgang A')}${wahl('vergleichB', vergleichB, 'Durchgang B')}
       <label>Stand an Tag<input id="stichtag" type="number" min="1" max="${max}" value="${n}"></label></div>
     <div class="karte quer"><strong>Stand an Tag ${n}</strong>${vergleichstabelle(a, b, [['hoehe','Höhe (cm, Mittel)',1], ['ec','Letzter EC',2], ['ph','Letzter pH',2], ['liter','Liter angesetzt',1]], standAm(a, n), standAm(b, n))}</div>
     <div class="karte quer"><strong>Ergebnis</strong>${vergleichstabelle(a, b, [['pflanzen','Pflanzen',0], ['tage','Tage bis Ernte',0], ['trocken','Trocken gesamt (g)',1], ['jePflanze','Trocken je Pflanze (g)',1], ['note','Bewertung (Mittel)',1]], ergebnis(a), ergebnis(b))}</div>
-    ${diagramm('Höhe im Mittel (cm)', reihen(je((e, g) => mittel(g.pflanzen.map(p => e.proPflanze[p.id]?.hoehe)))))}
+    ${diagramm('Höhe im Mittel (cm)', reihen(je((e, g) => mittel(g.pflanzen.map(p => e.proPflanze[p.id]?.hoehe))), true))}
     ${diagramm('EC im Ansatz', reihen(je(e => e.ansatz?.ec)))}
     ${diagramm('pH im Ansatz', reihen(je(e => e.ansatz?.ph)))}
     ${diagramm('Angesetzte Liter (Summe)', reihen(kumuliert))}`;

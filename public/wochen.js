@@ -75,7 +75,7 @@ function wDelta(neu, alt, f, st = 2) {
   return d === 0 ? '' : `<small class="delta ${d > 0 ? 'plus' : 'minus'}">${d > 0 ? '+' : '−'}${f(Math.abs(d), st)}</small>`;
 }
 // Spaltenkopf mit Kurzform; die ausgeschriebene Bezeichnung steht als Tooltip und für die Handy-Karten (data-voll)
-const kopf2 = (kurz, voll, c = 'zahl') => `<th scope="col" class="${c}" data-voll="${esc(voll)}"><abbr title="${esc(voll)}">${kurz}</abbr></th>`;
+const kopf2 = kopfTip;
 const kopfFest = (text, c = '') => `<th scope="col" rowspan="2" class="${c}">${text}</th>`;
 const kopfGruppe = (text, n) => `<th scope="colgroup" colspan="${n}" class="spaltengruppe">${text}</th>`;
 function seiteWochen(alle) {
@@ -87,11 +87,11 @@ function seiteWochen(alle) {
   const zahl = (v, st = 1) => da(v) ? fmt(v, st) : '';
   const vor = {}; // letzte vollständige Woche mit Werten
   const phasenTabelle = phasen.length ? `<div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle auswtabelle phasentabelle kartentabelle"><thead><tr>${kopfFest('Phase')}${kopfFest('Pflanzen', 'zahl')}${kopfFest('Tage Ø', 'zahl')}${kopfFest('Ansätze', 'zahl')}${kopfGruppe('Wasser', 1)}${kopfGruppe('Nährlösung', 2)}${kopfGruppe('Wachstum', 1)}${kopfGruppe('Runoff', 2)}</tr>
-    <tr>${kopf2('L/Pfl./Tag', 'Liter je Pflanze und Tag')}${kopf2('Ø EC', 'Ø EC im Ansatz')}${kopf2('Ø pH', 'Ø pH im Ansatz')}${kopf2('cm/Wo.', 'Zuwachs in cm je Woche')}${kopf2('Ø EC', 'Runoff Ø EC')}${kopf2('Ø pH', 'Runoff Ø pH')}</tr></thead><tbody>
+    <tr>${kopf2('L/Pfl·d', 'Liter je Pflanze und Tag')}${kopf2('Ø EC', 'Ø EC im Ansatz')}${kopf2('Ø pH', 'Ø pH im Ansatz')}${kopf2('cm/Wo', 'Zuwachs in cm je Woche')}${kopf2('Ø EC', 'Runoff Ø EC')}${kopf2('Ø pH', 'Runoff Ø pH')}</tr></thead><tbody>
     ${phasen.map(p => `<tr><td class="tdat">${p.name}</td><td class="zahl">${p.pflanzen}</td><td class="zahl">${fmt(p.tageMittel, 0)}</td><td class="zahl">${p.ansaetze || ''}</td><td class="zahl">${zahl(p.literProPflanzeTag, 2)}</td><td class="zahl">${da(p.ec) ? fmtEc(p.ec) : ''}</td><td class="zahl">${da(p.ph) ? fmtPh(p.ph) : ''}</td><td class="zahl">${da(p.zuwachsProTag) ? fmt(p.zuwachsProTag * 7, 1) : ''}</td><td class="zahl">${da(p.runoffEc) ? fmtEc(p.runoffEc) : ''}</td><td class="zahl">${da(p.runoffPh) ? fmtPh(p.runoffPh) : ''}</td></tr>`).join('')}</tbody></table></div>
     <p class="leise">Jede Pflanze zählt mit ihren eigenen Daten: Wuchs bis zum Blütedatum, Blüte bis zum Meilenstein „Spülen begonnen“ (sonst bis zum Ende), Spülung danach. Pflanzen ohne Blütedatum zählen nur im Wuchs, solange sie aktiv sind. Die Werte hängen nicht davon ab, wann gegossen oder gemessen wurde.</p>` : '<p class="karte leise">Für die Auswertung nach Phase fehlt bei den Pflanzen das Blütedatum.</p>';
   const tabelle = `<div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle auswtabelle wochentabelle kartentabelle"><thead><tr>${kopfFest('Woche')}${kopfFest('Phase')}${kopfFest('Einträge', 'zahl')}${kopfFest('Ansätze', 'zahl')}${kopfGruppe('Wasser', 2)}${kopfGruppe('Nährlösung', 2)}${kopfGruppe('Wachstum', 2)}${kopfGruppe('Runoff', 2)}</tr>
-    <tr>${kopf2('Gesamt (L)', 'Liter gesamt')}${kopf2('L/Pfl./Tag', 'Liter je Pflanze und Tag')}${kopf2('Ø EC', 'Ø EC im Ansatz')}${kopf2('Ø pH', 'Ø pH im Ansatz')}${kopf2('Höhe (cm)', 'Höhe in cm am Wochenende')}${kopf2('cm/Wo.', 'Zuwachs in cm je Woche')}${kopf2('Ø EC', 'Runoff Ø EC')}${kopf2('Ø pH', 'Runoff Ø pH')}</tr></thead><tbody>
+    <tr>${kopf2('L', 'Liter gesamt')}${kopf2('L/Pfl·d', 'Liter je Pflanze und Tag')}${kopf2('Ø EC', 'Ø EC im Ansatz')}${kopf2('Ø pH', 'Ø pH im Ansatz')}${kopf2('cm', 'Höhe in cm am Wochenende')}${kopf2('cm/Wo', 'Zuwachs in cm je Woche')}${kopf2('Ø EC', 'Runoff Ø EC')}${kopf2('Ø pH', 'Runoff Ø pH')}</tr></thead><tbody>
     ${z.map(w => { const v = { ...vor };
       if (w.voll) { if (da(w.ec)) vor.ec = w.ec; if (da(w.ph)) vor.ph = w.ph; }
       const pfeil = (neu, alt, f) => w.voll ? wDelta(neu, alt, f) : '';

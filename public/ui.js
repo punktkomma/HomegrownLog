@@ -5,6 +5,7 @@
 
 // Icons aus Lucide (lucide.dev, ISC-Lizenz), 24 x 24, Strichstärke 2
 const ICONS = {
+  regler: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
   stift: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/> <path d="m15 5 4 4"/>',
   papierkorb: '<path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   kopieren: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
@@ -24,6 +25,7 @@ const ICONS = {
   download: '<path d="M12 15V3"/> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/> <path d="m7 10 5 5 5-5"/>',
   speichern: '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/>',
   runter: '<path d="m6 9 6 6 6-6"/>',
+  haken: '<path d="M20 6 9 17l-5-5"/>',
 };
 const ikon = name => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
@@ -37,7 +39,10 @@ const ikon = name => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true" foc
 // [Auswahl, Icon, Art ('nur' oder 'mit'), Text muss passen]. Die erste passende Regel gilt.
 const IKON_REGELN = [
   ['[data-bearbeiten]', 'stift', 'nur'], ['[data-loeschen]', 'papierkorb', 'nur'], ['[data-eintragam]', 'plus', 'nur'],
-  ['[data-stammweg], [data-regelweg], [data-loeschesicherung], [data-fotoweg]', 'papierkorb', 'nur'],
+  ['[data-stammweg], [data-regelweg], [data-loeschesicherung], [data-fotoweg], [data-aufgabeweg], [data-entnahmeweg]', 'papierkorb', 'nur'],
+  ['[data-erledigt], [data-quittieren], .probleme [data-problemgeloest]', 'haken', 'nur'],
+  ['.problemaktion [data-problemgeloest]', 'haken', 'mit'],
+  ['[data-problemoffen]', 'zurueck', 'mit'],
   ['[data-zurueckspielen]', 'rueckwaerts', 'nur'], ['[data-einblenden]', 'auge', 'nur'],
   ['[data-ansicht=karten]', 'karten', 'nur'], ['[data-ansicht=tabelle]', 'liste', 'nur'],
   ['#app button', 'stift', 'nur', /^Umbenennen$/],
@@ -120,3 +125,53 @@ document.addEventListener('input', aktiviere);
 document.addEventListener('change', aktiviere);
 document.addEventListener('click', ev => { if (ev.target.closest?.('form[data-form] button[type=button]')) aktiviere(ev); });
 aenderungsSperre(document.body);
+
+// Ungespeicherte Änderungen: Formulare mit Eingaben werden markiert. Beim Seitenwechsel oder Schließen wird nachgefragt.
+// Speichern, Anlegen und Löschen nehmen die Markierung vorher weg, damit die Rückfrage dort nicht stört.
+const hatAenderungen = () => !!document.querySelector('#app form[data-form][data-geaendert]');
+const markiere = ev => { const f = ev.target.closest?.('#app form[data-form]'); if (f) f.dataset.geaendert = '1'; };
+document.addEventListener('input', markiere);
+document.addEventListener('change', markiere);
+document.addEventListener('click', ev => {
+  const k = ev.target.closest?.('form[data-form] :is(button.haupt, button.gefahr, button.ik-gefahr)');
+  if (k) k.closest('form').removeAttribute('data-geaendert');
+  else if (ev.target.closest?.('form[data-form] button[type=button]')) markiere(ev);
+}, true);
+let hashAlt = location.hash, hashZurueck = false;
+// Aus dem hashchange-Handler in app.js aufgerufen; true heißt: Seite nicht wechseln
+function hashSperre() {
+  if (hashZurueck) { hashZurueck = false; return true; }
+  if (hatAenderungen() && !confirm('Ungespeicherte Änderungen verwerfen?')) { hashZurueck = true; location.hash = hashAlt.slice(1) || 'tagebuch'; return true; }
+  hashAlt = location.hash; return false;
+}
+addEventListener('beforeunload', ev => { if (hatAenderungen()) { ev.preventDefault(); ev.returnValue = ''; } });
+
+// Kurzer Spaltenkopf mit Erklärung. Die Erklärung erscheint bei Maus, Tastatur-Fokus und Antippen (eigene Sprechblase,
+// denn die Browser-Tooltips (title) erscheinen am Handy nie und am Computer erst nach langer Wartezeit).
+const kopfTip = (kurz, voll, c = 'zahl') => `<th scope="col" class="${c}" data-voll="${esc(voll)}"><abbr tabindex="0" data-tip="${esc(voll)}" aria-label="${esc(voll)}">${kurz}</abbr></th>`;
+let tipEl = null, tipZiel = null, tipSeit = 0;
+function tipZu() { if (tipEl) tipEl.hidden = true; tipZiel?.removeAttribute('aria-describedby'); tipZiel = null; }
+function tipAuf(el) {
+  if (tipZiel === el) return;
+  tipZu();
+  tipEl ||= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tip', role: 'tooltip', hidden: true }));
+  tipEl.textContent = el.dataset.tip; tipEl.hidden = false; tipZiel = el; tipSeit = performance.now(); el.setAttribute('aria-describedby', 'tip');
+  const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+  const x = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), innerWidth - t.width - 8);
+  const unten = r.bottom + 8 + t.height <= innerHeight;
+  tipEl.style.left = x + 'px'; tipEl.style.top = (unten ? r.bottom + 8 : Math.max(8, r.top - 8 - t.height)) + 'px';
+}
+const tipEl_ = ev => ev.target.closest?.('[data-tip]');
+let eingabeArt = 'maus'; // maus, touch oder tastatur: am Handy kommen zusätzlich Maus- und Fokus-Ereignisse, die nicht doppelt zählen sollen
+document.addEventListener('pointerdown', ev => { eingabeArt = ev.pointerType === 'touch' ? 'touch' : 'maus'; }, true);
+document.addEventListener('keydown', ev => { eingabeArt = 'tastatur'; if (ev.key === 'Escape') tipZu(); }, true);
+document.addEventListener('mouseover', ev => { const e = tipEl_(ev); if (e && eingabeArt !== 'touch') tipAuf(e); });
+document.addEventListener('mouseout', ev => { const e = tipEl_(ev); if (e && eingabeArt !== 'touch' && !e.contains(ev.relatedTarget)) tipZu(); });
+document.addEventListener('focusin', ev => { const e = tipEl_(ev); if (e && eingabeArt !== 'touch') tipAuf(e); });
+document.addEventListener('focusout', ev => { if (tipEl_(ev)) tipZu(); });
+document.addEventListener('click', ev => {
+  const e = tipEl_(ev);
+  if (!e) return tipZu();
+  if (eingabeArt === 'touch' && tipZiel === e) tipZu(); else tipAuf(e);
+});
+addEventListener('scroll', () => { if (performance.now() - tipSeit > 400) tipZu(); }, true); addEventListener('resize', tipZu);

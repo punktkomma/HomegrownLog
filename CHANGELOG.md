@@ -1,5 +1,51 @@
 # Änderungen
 
+## 3.25.0
+
+Vier Fehler aus der Praxis behoben.
+
+- Lightbox: Klicks in die Mitte der Symbole (Weiter, Zurück, Schließen, Kopieren, Abspielen) taten nichts, nur der Knopfrand reagierte. Jetzt reagiert der ganze Knopf.
+- Pflanzen-Kacheln im Tagebuch: Bei einer geernteten Pflanze (ohne Fortschrittsbalken) hing die Verlauflinie in der Mitte der Kachel, darunter blieb eine Lücke. Die Linie sitzt jetzt bei allen Kacheln unten.
+- „Suchen und sortieren“ in den Fotos ist ein Knopf mit Symbol, gleich hoch wie die anderen (42 px). „aktiv“ erscheint sofort, sobald gesucht oder sortiert wird. Das aufgeklappte Feld steht unter dem Knopf.
+- H₂O₂: am Handy wurde der Name in der Zutatenliste auseinandergerissen („H 2 O 2“), in der Tabellenspalte „Rezept“ fehlte die Tiefstellung. Beides korrigiert, die Tiefstellung ist etwas ruhiger.
+- Neuer Test `test38` (dunkel, Computer und Handy).
+
+## 3.24.0
+
+Aufräumen ohne sichtbare Änderung. Geprüft mit einem Pixelvergleich aller Seiten (dunkel und hell, Computer und Handy, Beispieldaten und große Daten) vor und nach dem Umbau: `tests/pixel.py`.
+
+- `app.js` (823 Zeilen) ist in sechs Dateien geteilt: `app.js` (Grundfunktionen), `eintrag.js`, `tagebuch.js`, `diagramme.js`, `mehr.js` und `rahmen.js` (Seitenwechsel und alle Ereignisse, wird zuletzt geladen). Am Verhalten ändert sich nichts.
+- CSS: überschriebene und doppelte Angaben entfernt, tote Regeln gelöscht, die Knopf-Regeln an einer Stelle gebündelt (vorher drei Blöcke), die Tricks mit doppelten Klassen (`.ik-nur.ik-nur`) entfallen, die Tabellen- und Kopfzeilen-Regeln sowie die Farbvariablen zusammengefasst.
+- Neu: `tests/pixel.py` nimmt Bildschirmfotos aller Seiten auf und vergleicht zwei Läufe. Gehört nicht zu `npm test`, weil es nur vor und nach Umbauten am Aussehen nötig ist.
+
+## 3.23.0
+
+- Problemverlauf: Probleme haben einen Status (offen oder gelöst), ein Lösungsdatum und eine Notiz „Was hat geholfen?“. Im Tagebuch zeigt die Karte den Status und bei offenen Problemen den Knopf „Gelöst“ (öffnet das Formular mit Lösungsfeld). Gelöste lassen sich wieder öffnen.
+- „Seitdem n Einträge“: Unter jedem Problem stehen die Einträge derselben Pflanzen danach, bis zur Lösung (offen: bis heute).
+- Neue Karte „Offene Probleme“ in der Seitenspalte, mit einem Klick auf Gelöst. Die Tabelle zeigt den Status in der Spalte Art.
+- Bisherige Probleme gelten nach der Umwandlung als gelöst (Datenversion 2), sonst stünden alle alten als offen da.
+- Datenversion: `daten.json` trägt jetzt `schema`. Ältere Daten werden beim Start und beim Import automatisch umgewandelt, der alte Stand liegt vorher als `vor-migration-v…` in `backups/`. Daten einer neueren Version werden nie überschrieben (Server startet nicht, Import wird abgelehnt). Regeln in `migration.js`.
+- Vergleich: „Höhe im Mittel“ läuft nach der letzten Messung gestrichelt weiter.
+- Tests: `test37` (Problemverlauf), neue API-Tests für Migrationen.
+
+## 3.22.0
+
+- Tagebuch, Kopfzeile: Umschalter Karten/Liste und die Durchgang-Auswahl stehen auf einer Linie mit der Überschrift. Die Beschriftung „Durchgang“ über dem Feld entfällt (bleibt für Screenreader und als Tooltip).
+- Tagebuch, Seitenspalte („Zu tun“) schmaler: 270 statt 330 px. Die Einträge links bekommen mehr Platz.
+- Ansatz-Einträge: Die Zutaten stehen in einem festen Raster, Produkt links, Menge rechts ausgerichtet, statt in einer frei umbrechenden Zeile.
+- Verlauf, Höhe: Keine neue Messung heißt „Höhe unverändert“. Im Diagramm läuft der letzte Wert gestrichelt weiter bis heute bzw. zum Erntetag, Punkte gibt es nur bei echten Messungen. In der Wochentabelle zeigt die Spalte „cm“ weiter die letzte bekannte Höhe. Der Zuwachs je Woche bleibt ohne Messung leer, weil er sich nicht belegen lässt.
+- Spaltenköpfe gekürzt in Wochen, Phasen, Auswertung (Pfl., Ø g, Σ g, g/Tag, g/L …) und in der Tagebuch-Tabelle (Pfl., L, W-EC, Je Pfl. …).
+- Tooltips repariert: eigene Sprechblase statt Browser-Tooltip. Sie erscheint bei Maus, Tastaturfokus und Antippen am Handy, bleibt im Fenster und schließt mit Escape oder Tippen daneben. Neue Hilfsfunktion `kopfTip` in `ui.js` für alle Tabellenköpfe (Test `test36`).
+- Test `test36` (Kopfzeile, Spalte, Zutaten-Raster, Höhe, Tooltips mit Maus, Tastatur und Touch).
+
+## 3.21.0
+
+- Sorten, Saatgut und Entnahmen sind am Handy keine Breittabellen mehr, sondern Karten: Name oben, darunter die Werte mit Beschriftung (Test `test35`).
+- „Zu tun“: Erledigt und Löschen sind Icon-Knöpfe im Knopfsystem (32 px, am Handy 40 px). Die alten Sonderknöpfe (Kästchen, ×) entfallen.
+- Warnung bei ungespeicherten Änderungen: Wer in einem Formular etwas ändert und die Seite wechselt, zurückgeht oder das Fenster schließt, wird gefragt. Nach Speichern, Anlegen oder Löschen kommt keine Frage. Der Entwurf unter „Neuer Eintrag“ bleibt wie bisher erhalten und braucht keine Warnung.
+- Das Formular „Entnahme“ heißt jetzt auch „Anlegen“ und steht in der Aktionsreihe.
+- Tests: test33 und test34 prüfen jetzt wirklich eine Saatgut-Detailseite (vorher die Liste).
+
 ## 3.20.0
 
 - Speichern-Knöpfe überall nach denselben Regeln (Test `test34`):
