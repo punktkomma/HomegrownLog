@@ -48,9 +48,8 @@ function seiteNeu() {
   ${form.typ === 'problem' ? `<div class="karte problemstatus"><label>Status<select data-f="status">${[['offen', 'Offen'], ['geloest', 'Gelöst']].map(([k, l]) => `<option value="${k}" ${(form.status || 'offen') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${form.status === 'geloest' ? `<div class="raster kurz">${feld('Gelöst am', 'data-f="geloestAm"', form.geloestAm || heute(), 'date')}</div><label>Was hat geholfen?<textarea data-f="loesung" rows="2" id="loesung">${esc(form.loesung || '')}</textarea></label>` : ''}</div>` : ''}
   ${mitMix ? `<div class="karte">
-    <div class="raster kurz">${zfeld(form.typ === 'ansatz' ? 'Liter *' : 'Zugegebene Liter', 'data-a="liter" id="liter"', form.ansatz.liter)}
-      ${form.typ === 'ansatz' ? '<label>&nbsp;<button id="letztes">Letztes Rezept</button></label>' : ''}</div>
-    ${form.typ === 'ansatz' && D.rezepte.length ? `<div class="chips reihe vorlagen">${D.rezepte.map(r => `<button data-vorlage="${esc(r.id)}">${esc(r.name)} <small>${fmt(r.liter)}${NB}L</small></button>`).join('')}</div>` : ''}
+    ${form.typ === 'ansatz' ? `<div class="vorlagenwahl"><span class="leise">Rezept übernehmen</span><div class="chips reihe vorlagen"><button id="letztes">Letztes Rezept</button>${D.rezepte.map(r => `<button data-vorlage="${esc(r.id)}">${esc(r.name)} <small>${fmt(r.liter)}${NB}L</small></button>`).join('')}</div></div>` : ''}
+    <div class="raster kurz">${zfeld(form.typ === 'ansatz' ? 'Liter *' : 'Zugegebene Liter', 'data-a="liter" id="liter"', form.ansatz.liter)}</div>
     ${produktGruppen().map(([titel, liste]) => { const zeilen = liste.map(pr => `<div class="posten">
       <span class="pname">${prodName(pr.name)}</span>
       <span class="pfeld"><input inputmode="decimal" aria-label="${esc(pr.name)} Menge" data-menge="${esc(pr.id)}" value="${esc(String(postenVon(pr.id).menge ?? '').replace('.', ','))}"><span class="leise">${esc(pr.einheit)}</span></span>
@@ -59,7 +58,7 @@ function seiteNeu() {
     </div>`).join('');
       return titel ? `<details class="weitere" data-merk="weitere" ${offen.has('weitere') ? 'open' : ''}><summary>${titel} (${liste.length})</summary>${zeilen}</details>` : zeilen; }).join('')}
     <div class="raster kurz">${zfeld('EC', 'data-a="ec"', form.ansatz.ec)}${zfeld('pH', 'data-a="ph"', form.ansatz.ph)}${zfeld('Ausgangs-EC (Wasser)', 'data-a="ecWasser"', form.ansatz.ecWasser)}</div>
-    ${feld('Warum geändert?', 'data-a="grund"', form.ansatz.grund)}
+    ${feld(form.typ === 'ansatz' ? 'Was ist anders als beim letzten Ansatz? (optional)' : 'Warum korrigiert? (optional)', 'data-a="grund"', form.ansatz.grund)}
     ${form.typ === 'ansatz' ? `<details class="vorlage" data-merk="vorlage" ${offen.has('vorlage') ? 'open' : ''}><summary>Als Vorlage speichern</summary>
       <div class="raster">${feld('Name der Vorlage', 'id="vorlagenname" maxlength="40" placeholder="z. B. Blüte Woche 4"', '')}<label>&nbsp;<button id="alsvorlage">Speichern</button></label></div></details>` : ''}
   </div>` : ''}
@@ -159,6 +158,26 @@ function zahlFehler(falsch) {
   const feld = [...document.querySelectorAll('#app [data-w],#app [data-a],#app [data-menge],#app [data-prozent],#app [data-pp]:not([data-k=notiz])')].find(i => i.value === String(falsch) && keineZahl(i.value));
   return feldFehler(feld, `„${falsch}“ ist keine Zahl. Bitte korrigieren.`);
 }
+// Grenzen, die kein echter Messwert überschreitet: fängt Tippfehler (Komma vergessen, Minus, Nullen zu viel) vor dem Speichern ab
+const GRENZEN = { hoehe:[0, 400, 'Höhe', 'cm'], ec:[0, 10, 'EC', ''], ecWasser:[0, 10, 'Ausgangs-EC', ''], ph:[0, 14, 'pH', ''], runoffEc:[0, 15, 'Runoff EC', ''], runoffPh:[0, 14, 'Runoff pH', ''],
+  liter:[0, 5000, 'Liter', 'L'], temp:[-10, 60, 'Temperatur', '°C'], wtemp:[0, 45, 'Wassertemperatur', '°C'], rlf:[0, 100, 'Luftfeuchte', '%'], dli:[0, 100, 'DLI', ''], watt:[0, 50000, 'Watt', ''], menge:[0, 100000, 'Menge', ''] };
+const fehlerTrue = (s, x) => { feldFehler(s, x); return true; };
+function plausibel() {
+  const Y = Number(String(form.datum).slice(0, 4));
+  if (!(Y >= 2000 && Y <= 2100)) return fehlerTrue('[data-f=datum]', 'Das Datum ist nicht plausibel (Jahr 2000 bis 2100).');
+  const mix = form.typ === 'ansatz' || form.typ === 'korrektur';
+  const liste = [];
+  for (const [k, v] of Object.entries(form.werte)) liste.push([k, v, `[data-w="${k}"]`]);
+  if (mix) for (const k of ['liter', 'ec', 'ph', 'ecWasser']) liste.push([k, form.ansatz[k], `[data-a="${k}"]`]);
+  if (mix) for (const p of form.ansatz.posten) liste.push(['menge', p.menge, `[data-menge="${p.produktId}"]`]);
+  for (const [id, w] of Object.entries(form.proPflanze)) for (const k of ['liter', 'hoehe', 'runoffEc', 'runoffPh']) liste.push([k, w[k], `[data-pp="${id}"][data-k="${k}"]`]);
+  for (const [k, v, sel] of liste) {
+    const z = zahl(v), [von, bis, name, einheit] = GRENZEN[k] || [];
+    if (!GRENZEN[k] || v === '' || v == null || !Number.isFinite(z)) continue;
+    if (z < von || z > bis || (k === 'hoehe' && z === 0)) return fehlerTrue(sel, `${name} ${fmt(z)}${einheit ? NB + einheit : ''} ist nicht plausibel (erlaubt: ${k === 'hoehe' ? '>' : ''}${fmt(von)} bis ${fmt(bis)}${einheit ? NB + einheit : ''}). Bitte prüfen.`);
+  }
+  return false;
+}
 async function eintragSpeichern() {
   const mitMix = form.typ === 'ansatz' || form.typ === 'korrektur';
   if (!form.datum) return feldFehler('[data-f=datum]', 'Datum fehlt.');
@@ -169,6 +188,7 @@ async function eintragSpeichern() {
     ...Object.values(form.proPflanze).flatMap(w => [w.liter, w.hoehe, w.runoffEc, w.runoffPh])];
   const falsch = zahlenfelder.find(keineZahl);
   if (falsch !== undefined) return zahlFehler(falsch);
+  if (plausibel()) return;
   if (form.typ === 'problem' && form.status === 'geloest' && (form.geloestAm || heute()) < form.datum) return feldFehler('[data-f=geloestAm]', 'Das Lösungsdatum liegt vor dem Problem.');
   const e = structuredClone(form);
   if (e.typ === 'problem') {

@@ -84,6 +84,7 @@ $('#app').addEventListener('click', async ev => {
   if (!b) return;
   const d = b.dataset;
   if ('bildweg' in d) return;
+  if (d.schnell) return schnellStart(d.schnell);
   if (await pflanzenKlick(d)) return;
   if (await sortenKlick(d)) return;
   if (await saatgutKlick(d)) return;

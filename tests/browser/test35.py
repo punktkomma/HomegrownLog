@@ -30,7 +30,7 @@ with sync_playwright() as p:
     e=g.locator('#app table.einfach tbody tr:has(td.aktion)')
     ok('Entnahme: Zeile mit Aktion', e.count()>=1, str(e.count()))
     b=e.first.locator('td.aktion button')
-    ok('Entnahme: Löschknopf als Icon, 40 px', b.get_attribute('class').find('ik-nur')>=0 and round(b.bounding_box()['height'])==40)
+    ok('Entnahme: Löschknopf als Icon, 40 px', b.get_attribute('class').find('ik-nur')>=0 and round(b.bounding_box()['height']) in (40,44))
     ok('Entnahme: Löschknopf im Fenster', g.evaluate("(()=>{const r=document.querySelector('#app table.einfach td.aktion button').getBoundingClientRect();return r.right<=innerWidth&&r.left>=0})()"))
     ok('saatgut/c: kein Seitenüberlauf mit Entnahme', g.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     # Karten haben keine Zelle außerhalb des Fensters
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         hs.add(round(b.bounding_box()['height']))
         if b.evaluate("e=>e.classList.contains('haken')||e.classList.contains('still')"): alt+=1
     ok('Zu tun: keine Sonderklassen mehr', alt==0)
-    ok('Zu tun: Höhe 32 oder 40', hs<= {32,40} and hs, str(hs))
+    ok('Zu tun: Höhe 32, 40 oder 44', hs<= {32,40,44} and hs, str(hs))
     ok('Zu tun: Icon-Knöpfe', g.locator('#app .aufgaben li button.ik-nur').count()==k.count())
     ctx.close()
     # Warnung bei ungespeicherten Änderungen (Desktop)

@@ -48,7 +48,7 @@ const NOTIZ_VORSCHLAG = {
 const WERTE = [['ec','EC'],['ph','pH'],['temp','Temp. °C'],['wtemp','Wassertemp. °C'],['rlf','RLF %'],['dli','DLI'],['watt','Watt']];
 const NOTEN = [['aroma','Aroma'],['wirkung','Wirkung'],['struktur','Struktur'],['resistenz','Resistenz']];
 
-const DATUM = /^\d{4}-\d\d-\d\d$/; // Datum als JJJJ-MM-TT
+const DATUM = /^20\d\d-\d\d-\d\d$/; // Datum als JJJJ-MM-TT, Jahr 2000 bis 2099 (fängt Tippfehler wie 0001 oder 1926 ab)
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

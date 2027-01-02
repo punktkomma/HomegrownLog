@@ -39,6 +39,7 @@ function eintragKarte(e, bezug) {
 // Jede Pflanze behält ihre Farbe in Übersicht, Einträgen und Diagrammen
 const farbeVon = id => `var(--p${farbNr(id)})`;
 
+const vorTagen = datum => { const n = -abstand(datum); return n <= 0 ? 'heute' : n === 1 ? 'gestern' : `vor${NB}${n}${NB}Tagen`; };
 function standKarte(p, ereignisse) {
   const h = ereignisse.filter(e => da(e.proPflanze[p.id]?.hoehe)).map(e => e.proPflanze[p.id].hoehe).reverse();
   const bis = letzterTag(p);
@@ -54,7 +55,7 @@ function standKarte(p, ereignisse) {
   return `<button data-filter="${esc(p.id)}" style="--pf:var(--f${farbNr(p.id)})" class="${filterPflanze === p.id ? 'an' : filterPflanze ? 'blass' : ''}" aria-pressed="${filterPflanze === p.id}">
     <span class="kopf"><i class="punkt ${esc(p.status)}"></i><b>${esc(p.name)}</b><span class="phase">${esc(phase)}</span></span>
     <span class="hoehe">${h.length ? `${fmt(h.at(-1))}<small>${NB}cm</small>` : '–'}</span>
-    <span class="meta">${zuwachs > 0 ? `+${mit(zuwachs, 'cm')} seit letzter Messung` : h.length ? 'keine neue Messung' : 'noch keine Höhe'}</span>
+    <span class="meta">${zuwachs > 0 ? `+${mit(zuwachs, 'cm')} seit letzter Messung` : h.length ? 'keine Veränderung' : 'noch keine Höhe'}${h.length ? `<small class="vor">gemessen ${vorTagen(ereignisse.find(e => da(e.proPflanze[p.id]?.hoehe)).datum)}</small>` : ''}</span>
     ${balken}<span class="ziel">${zielText}</span>${flaeche}</button>`;
 }
 
@@ -78,6 +79,20 @@ function leerTagebuch(imDurchgang, gefiltert) {
   if (!D.pflanzen.length) return '<div class="karte leerhinweis"><p><strong>Noch keine Pflanze.</strong></p><p class="leise">Lege zuerst eine Pflanze an. Danach kannst du hier Ansätze, Messungen und Fotos eintragen.</p><p><a class="knopf haupt" href="#pflanzen">Pflanze anlegen</a></p></div>';
   if (gefiltert && imDurchgang) return '<div class="karte leerhinweis"><p><strong>Keine Einträge für diese Auswahl.</strong></p><p><button data-filterweg>Filter zurücksetzen</button></p></div>';
   return '<div class="karte leerhinweis"><p><strong>Noch keine Einträge.</strong></p><p class="leise">Der erste Ansatz oder die erste Messung füllt das Tagebuch.</p><p><a class="knopf haupt" href="#neu">Eintrag anlegen</a></p></div>';
+}
+// Schnelleintrag: Messung oder Foto mit vorgewählter Pflanze, Datum und Uhrzeit von jetzt
+function schnellLeiste(ps) {
+  if (!ps.some(p => p.status === 'aktiv')) return '';
+  return `<div class="schnell" role="group" aria-label="Schnell eintragen"><button class="haupt" data-schnell="ansatz">Ansatz</button><button data-schnell="messung">Messung</button><button data-schnell="foto">Foto</button></div>`;
+}
+function schnellStart(art) {
+  form = leeresFormular();
+  form.typ = art === 'foto' ? 'notiz' : art;
+  const aktiv = D.pflanzen.filter(p => p.status === 'aktiv' && p.durchgang === durchgang).map(p => p.id);
+  form.pflanzenIds = filterPflanze && aktiv.includes(filterPflanze) ? [filterPflanze] : aktiv;
+  form.geaendert = true;
+  location.hash = '#neu';
+  setTimeout(() => { const z = art === 'foto' ? $('#foto') : art === 'ansatz' ? $('#liter') : $('[data-k=hoehe]'); if (z) { z.closest('label, .fotoblock')?.scrollIntoView({ block: 'center' }); if (art !== 'foto') z.focus(); } }, 60);
 }
 function seiteTagebuch() {
   const wl = document.querySelector('.wochenleiste'); if (wl) wochenWahl = wl.open;
@@ -104,7 +119,7 @@ function seiteTagebuch() {
   return `<header class="seitenkopf"><h1>Tagebuch</h1><div class="chips segment ansicht" role="group" aria-label="Ansicht">${[['karten','Karten'],['tabelle','Tabelle']].map(([k, l]) => `<button data-ansicht="${k}" class="${tagebuchAnsicht === k ? 'an' : ''}" aria-pressed="${tagebuchAnsicht === k}">${l}</button>`).join('')}</div>
       ${alle.length > 1 ? `<label class="wahl"><span class="nursr">Durchgang</span><select id="durchgang" title="Durchgang">${alle.map(d => `<option ${d === durchgang ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>` : `<p>${esc(durchgang)}</p>`}</header>
     <div class="tb ${tagebuchAnsicht === 'tabelle' ? 'breit' : ''}">
-      <div class="tb-kopf"><div class="stand">${ps.map(p => standKarte(p, imDurchgang)).join('')}</div>${kennzahlen(imDurchgang)}</div>
+      <div class="tb-kopf"><div class="stand">${ps.map(p => standKarte(p, imDurchgang)).join('')}</div>${schnellLeiste(ps)}${kennzahlen(imDurchgang)}</div>
       <aside>${problemBlock(ps)}${aufgabenBlock()}
         ${leiste ? `<details class="karte wochenleiste" data-merk="wochenleiste" ${wochenOffen ? 'open' : ''}><summary><h2>Angesetzte Liter pro Woche</h2></summary><div class="wochen">${leiste}</div></details>` : ''}</aside>
       <div class="tb-liste">

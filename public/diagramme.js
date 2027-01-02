@@ -34,7 +34,7 @@ function diagramm(titel, reihen, breite = chartBreite(), extra = {}) {
     // Ohne neue Messung bleibt der Wert gleich: gestrichelt bis zum Ende der Pflanze, ohne Punkt
     const fort = r.bis > pts.at(-1)[0] ? `<polyline stroke-linejoin="round" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" opacity=".8" points="${X(pts.at(-1)[0])},${Y(pts.at(-1)[1])} ${X(r.bis)},${Y(pts.at(-1)[1])}"><title>${esc(r.name)}: keine neue Messung, Höhe unverändert bis Tag ${r.bis}</title></polyline>` : '';
     return flaeche + fort + `<polyline stroke-linejoin="round" fill="none" stroke="${c}" stroke-width="3" points="${pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' ')}"/>` +
-      pts.map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${c}"><title>${esc(r.name)} Tag ${p[0]}: ${fmt(p[1])}</title></circle>`).join('');
+      pts.map(p => `<circle class="punkt-tip" cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="${c}" stroke="transparent" stroke-width="22" data-tip="${esc(r.name)}, Tag ${p[0]}: ${fmt(p[1])}"/>`).join('');
   }).join('');
   return `<div class="karte chart"><strong>${titel}</strong><svg viewBox="0 0 ${B} ${H}" role="img" aria-label="${titel}">${gitter}${achse}${bandSvg}${markerSvg}${linien}</svg>
     <div class="leise">${reihen.map((r, i) => `<span class="legende"><i style="background:${r.farbe || farben[i % farben.length]}"></i>${esc(r.name)} <b>${fmt([...r.punkte].sort((a, b) => a[0] - b[0]).at(-1)[1])}</b></span>`).join(' &nbsp; ')}</div></div>`;

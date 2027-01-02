@@ -1,7 +1,7 @@
 'use strict';
 // Tagebuch als Tabelle: eine Zeile pro Eintrag, Spalten wählbar, Datum sortierbar
-let tagebuchAnsicht = 'karten', tabRichtung = 'ab';
-try { tagebuchAnsicht = localStorage.getItem('grownlog-ansicht') === 'tabelle' ? 'tabelle' : 'karten'; } catch {}
+let tagebuchAnsicht = 'karten', tabRichtung = 'ab', tabDichte = 'bequem';
+try { tagebuchAnsicht = localStorage.getItem('grownlog-ansicht') === 'tabelle' ? 'tabelle' : 'karten'; tabDichte = localStorage.getItem('grownlog-dichte') === 'kompakt' ? 'kompakt' : 'bequem'; } catch {}
 const SPALTEN = [['tag','Tag'], ['pflanzen','Pflanzen'], ['liter','Liter'], ['ec','EC'], ['ph','pH'], ['wasserec','Wasser-EC'], ['rezept','Rezept'], ['messwerte','Messwerte'], ['pflanzenwerte','Je Pflanze'], ['notiz','Notiz'], ['fotos','Fotos']];
 // Kurzer Kopf in der Tabelle, die volle Bezeichnung als Erklärung (Spaltenwahl nennt weiter die vollen Namen)
 const SPALTEN_KURZ = { pflanzen:['Pfl.','Pflanzen'], liter:['L','Liter angesetzt'], wasserec:['W-EC','Wasser-EC'], messwerte:['Mess.','Messwerte'], pflanzenwerte:['Je Pfl.','Werte je Pflanze'], fotos:['Foto','Fotos'], tag:['Tag','Tag seit Keimung'] };
@@ -30,9 +30,9 @@ function tabellenZeile(e, bezug, ps) {
     ${an('pflanzen') ? `<td class="c-pflanzen">${alle ? '<span class="leise">alle</span>' : namen.map(p => esc(p.name)).join(', ')}</td>` : ''}
     ${an('liter') ? zahlZelle(a?.liter, v => fmt(v), 'c-kurz') : ''}${an('ec') ? zahlZelle(a?.ec, fmtEc, 'c-kurz') : ''}${an('ph') ? zahlZelle(a?.ph, fmtPh, 'c-kurz') : ''}${an('wasserec') ? zahlZelle(a?.ecWasser, fmtEc) : ''}
     ${an('rezept') ? `<td class="breit c-detail">${rezept}</td>` : ''}${an('messwerte') ? `<td class="c-detail">${esc(messwerte.join(', '))}</td>` : ''}
-    ${an('pflanzenwerte') ? `<td class="breit c-detail">${je.join('<br>')}</td>` : ''}
+    ${an('pflanzenwerte') ? `<td class="breit c-detail c-je">${je.join('<br>')}</td>` : ''}
     ${an('notiz') ? `<td class="breit notiz c-detail">${esc([a?.grund && 'Warum: ' + a.grund, e.notiz].filter(Boolean).join('. '))}</td>` : ''}
-    ${an('fotos') ? `<td class="zahl c-detail">${e.fotos.length || ''}</td>` : ''}
+    ${an('fotos') ? (tabDichte === 'bequem' && e.fotos.length ? `<td class="c-detail c-fotos">${fotoVorschau(e)}</td>` : `<td class="zahl c-detail">${e.fotos.length || ''}</td>`) : ''}
     <td class="aktion"><button class="klein" data-bearbeiten="${esc(e.id)}" aria-label="Eintrag vom ${datumZahl(e.datum)} bearbeiten">Bearbeiten</button>${hatDetails ? `<button class="klein nurhandy ik-nur" data-zeilenauf aria-expanded="${offeneZeilen.has(e.id)}" title="Details zeigen oder verbergen" aria-label="Details zum Eintrag vom ${datumZahl(e.datum)}">${ikon('runter')}</button>` : ''}</td></tr>`;
 }
 // Leere Tage: auch Tage ohne Eintrag erscheinen, von der Keimung bis zum prognostizierten Ende (Ernte nach Soll)
@@ -54,6 +54,18 @@ function meilensteine(ps) {
   }
   // je Tag Zeilen "Ernte nach Soll: A, B" bzw. ohne Namen, wenn nur eine Pflanze betrachtet wird
   return new Map([...m].map(([d, z]) => [d, [...z].map(([text, namen]) => alle > 1 ? `${text}: ${namen.length === alle ? 'alle Pflanzen' : namen.join(', ')}` : text)]));
+}
+// Bequeme Ansicht: bis zu drei Vorschaubilder je Eintrag, Antippen öffnet die Großansicht nur mit den Fotos dieses Eintrags
+function fotoVorschau(e) {
+  const n = e.fotos.length;
+  return e.fotos.slice(0, 3).map((f, i) => `<button class="vorschau" data-tabfoto="${esc(e.id)}|${i}" aria-label="Foto ${i + 1} von ${n} vom ${datumZahl(e.datum)} öffnen"><img loading="lazy" decoding="async" src="/fotos/${esc(f.datei)}" alt=""></button>`).join('') + (n > 3 ? `<span class="mehr">+${n - 3}</span>` : '');
+}
+function tabelleFoto(w) {
+  const [id, i] = w.split('|'), e = finde('ereignisse', id);
+  if (!e?.fotos[Number(i)]) return;
+  const liste = e.fotos.map(f => ({ datei: f.datei, original: f.original || '', datum: e.datum, pflanzeId: f.pflanzeId || (e.pflanzenIds.length === 1 ? e.pflanzenIds[0] : '') }));
+  fotoListe = liste; fotoQuelle = { einzeln: false, liste, bezug: finde('pflanzen', liste[0].pflanzeId) || null };
+  lbZeige(Number(i)); lb.showModal();
 }
 function leerZeile(d, bezug, sp, anzahl, ms, heut) {
   const t = bezug ? tagVon(bezug, d) : 0, zukunft = d > heut, an = k => tabSpalten.has(k);
@@ -91,7 +103,7 @@ function tagebuchTabelle(liste, bezug, ps) {
   let woche = null;
   const body = tage.map(d => {
     const w = bezug ? Math.ceil(tagVon(bezug, d) / 7) : 0;
-    const kopf = w !== woche ? `<tr class="woche"><th colspan="${anzahl}">Woche ${w}</th></tr>` : '';
+    const kopf = w !== woche ? `<tr class="woche"><th colspan="${anzahl}"><span>Woche ${w}</span></th></tr>` : '';
     woche = w;
     const es = proTag.get(d);
     if (!es) return kopf + leerZeile(d, bezug, sp, anzahl, ms, heut);
@@ -99,17 +111,19 @@ function tagebuchTabelle(liste, bezug, ps) {
   }).join('');
   return `<details class="spalten" data-merk="spalten" ${offen.has('spalten') ? 'open' : ''}><summary>Spalten</summary>
       <div class="spaltenwahl">${SPALTEN.map(([k, l]) => `<label><input type="checkbox" data-spalte="${k}" ${tabSpalten.has(k) ? 'checked' : ''}> ${l}</label>`).join('')}</div></details>
-    <div class="tabwerkzeug"><label class="schalter"><input type="checkbox" data-leeretage ${tabLeer ? 'checked' : ''}> Tage ohne Eintrag anzeigen</label>
+    <div class="tabwerkzeug"><div class="chips segment dichte" role="group" aria-label="Zeilenabstand">${[['bequem','Bequem'],['kompakt','Kompakt']].map(([k, l]) => `<button data-dichte="${k}" aria-pressed="${tabDichte === k}" class="${tabDichte === k ? 'an' : ''}">${l}</button>`).join('')}</div><label class="schalter"><input type="checkbox" data-leeretage ${tabLeer ? 'checked' : ''}> Tage ohne Eintrag anzeigen</label>
       ${tabLeer && body.includes('id="heutezeile"') ? '<button type="button" data-zuheute>Zu heute springen</button>' : ''}</div>
-    <div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle kartentabelle"><thead><tr>
+    <div class="tabwrap kartenliste" tabindex="0"><table class="tagebuchtabelle kartentabelle ${tabDichte}"><thead><tr>
       <th><button class="alslink" data-tabsort aria-label="Datum sortieren">Datum ${tabRichtung === 'ab' ? '↓' : '↑'}</button></th>
       ${tabSpalten.has('tag') ? kopfTip('Tag', 'Tag seit Keimung') : ''}<th>Art</th>
       ${SPALTEN.filter(([k]) => k !== 'tag' && tabSpalten.has(k)).map(([k, l]) => SPALTEN_KURZ[k] ? kopfTip(SPALTEN_KURZ[k][0], SPALTEN_KURZ[k][1], ['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : '') : `<th class="${['liter','ec','ph','wasserec','fotos'].includes(k) ? 'zahl' : k === 'notiz' ? 'notiz' : ''}">${l}</th>`).join('')}<th class="aktion"><span class="nursr">Aktion</span></th></tr></thead>
       <tbody>${body || `<tr><td colspan="${anzahl}">Keine Einträge für diese Auswahl.</td></tr>`}</tbody></table></div>`;
 }
 function tabelleKlick(d) {
-  if (d.ansicht) { tagebuchAnsicht = d.ansicht; try { localStorage.setItem('grownlog-ansicht', d.ansicht); } catch {} zeige(); }
+  if (d.dichte) { tabDichte = d.dichte; try { localStorage.setItem('grownlog-dichte', d.dichte); } catch {} zeige(); }
+  else if (d.ansicht) { tagebuchAnsicht = d.ansicht; try { localStorage.setItem('grownlog-ansicht', d.ansicht); } catch {} zeige(); }
   else if ('zuheute' in d) { document.getElementById('heutezeile')?.scrollIntoView({ block: 'center' }); }
+  else if (d.tabfoto) tabelleFoto(d.tabfoto);
   else if (d.eintragam) { form = leeresFormular(); form.datum = d.eintragam; form.pflanzenIds = filterPflanze ? [filterPflanze] : form.pflanzenIds; form.geaendert = true; location.hash = 'neu'; }
   else if ('tabsort' in d) { tabRichtung = tabRichtung === 'ab' ? 'auf' : 'ab'; zeige(); }
   else return false;

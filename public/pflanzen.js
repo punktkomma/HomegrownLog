@@ -154,6 +154,9 @@ async function pflanzeSpeichern(id, w) {
 function ernteSpeichern(id, w) {
   const falsch = [w.nass, w.trocken, w.tage].find(keineZahl);
   if (falsch !== undefined) { melde(`„${falsch}“ ist keine Zahl.`); return false; }
+  const kd = finde('pflanzen', id)?.keimdatum;
+  if (w.datum && !DATUM.test(w.datum)) { melde('Bitte ein gültiges Erntedatum eingeben.'); return false; }
+  if (w.datum && kd && w.datum < kd) { melde('Das Erntedatum liegt vor dem Keimdatum.'); return false; }
   if (zahl(w.trocken) !== '' && zahl(w.nass) !== '' && zahl(w.trocken) > zahl(w.nass)) { melde('Das Trockengewicht ist größer als das Nassgewicht.'); return false; }
   if (NOTEN.some(([k]) => w[k] !== '' && (keineZahl(w[k]) || zahl(w[k]) < 1 || zahl(w[k]) > 10))) { melde('Bewertungen gehen von 1 bis 10.'); return false; }
   return speichern(() => {

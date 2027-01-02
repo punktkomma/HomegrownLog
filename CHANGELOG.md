@@ -1,5 +1,50 @@
 # Änderungen
 
+## 3.27.0
+
+- Tagebuch-Tabelle, Bequem und Kompakt unterscheiden sich jetzt deutlich. Vorher war der Unterschied kaum sichtbar, und mit „Tage ohne Eintrag anzeigen“ wirkte die Umschaltung gar nicht (die Leerzeilen hatten feste Höhe).
+  - Bequem: bis zu drei Vorschaubilder je Eintrag (Antippen öffnet die Großansicht mit den Fotos dieses Eintrags), Notizen und Rezepte vollständig, luftige Zeilen.
+  - Kompakt: eine Zeile je Eintrag (ca. 30 px statt bis zu 500 px), lange Texte mit Auslassung, keine Bilder, Leerzeilen nur 26 px hoch.
+  - Die Spalte „Je Pflanze“ ist in Bequem breiter und damit deutlich niedriger (vorher bis 514 px hohe Zeilen). Pflanzen- und Notizspalte brechen um statt die Tabelle zu sprengen.
+  - „Woche N“ bleibt beim seitlichen Scrollen sichtbar.
+- Schnellknöpfe im Tagebuch: neu „Ansatz“ (Hauptknopf, springt ins Literfeld), daneben „Messung“ und „Foto“ (kurze Namen, damit sie am Handy einzeilig bleiben).
+- Ansatz-Formular: „Rezept übernehmen“ (Letztes Rezept und Vorlagen) steht beschriftet vor dem Literfeld statt als loser Knopf daneben. Das Feld „Warum geändert?“ heißt bei Ansatz „Was ist anders als beim letzten Ansatz? (optional)“, bei Korrektur „Warum korrigiert? (optional)“.
+- Neuer Test `test42` (dunkel).
+
+## 3.26.2
+
+Prüfung nach den Apple Human Interface Guidelines (Touch, Lesbarkeit, Sicherheitsränder), gemessen an allen Seiten am Handy.
+
+- Eingabefelder hatten 14 px Schrift. iPhone-Safari zoomt dann beim Antippen eines Feldes die ganze Seite heran. Am Handy und an Touch-Geräten sind es jetzt 16 px.
+- Tippflächen: Knöpfe waren 40–42 px hoch, Apple verlangt mindestens 44. Auf Touch-Geräten sind jetzt alle Knöpfe, Symbolknöpfe in Tabellenzeilen, Auswahlschalter und Kontrollkästchen mindestens 44 px. Mit der Maus bleibt es kompakt (42 px).
+- Kürzel in Tabellenköpfen (Auswertung, Wochen usw.) haben eine 44 px hohe unsichtbare Tippfläche für die Erklärung.
+- Querformat: Seitenrand und Tab-Leiste berücksichtigen den Sicherheitsbereich (Notch).
+- Eintragstypen am Handy in 3 statt 4 Spalten („Meilenstein“ stieß an den Rand). Datum und Uhrzeit stehen nebeneinander.
+- Pflanzenwahl: der farbige Streifen links hatte die falsche Farbe (grau) und erschien als Halbmond. Jetzt in Pflanzenfarbe, ausgewählt ganz gefüllt.
+- Schwebende Speichern-Leiste: dahinterliegender Text schien durch, jetzt fast deckend.
+- Neuer Test `test41` (dunkel, Touch).
+
+## 3.26.1
+
+Bugsuche. Geprüft wurden Server (Pfade, kaputte Daten, Foto-Upload), alle Seiten in Hell und Dunkel bei drei Breiten, eingeschleuster HTML-Text, lückenhafte Daten, Konflikt zwischen zwei Geräten und Exporte. Gefunden und behoben:
+
+- Das Eintragsformular nahm unsinnige Werte an (Höhe −3 cm oder 99999 cm, pH 15, Runoff-pH 77). Jetzt gibt es eine Plausibilitätsprüfung mit Hinweis am Feld: Höhe über 0 bis 400 cm, pH 0–14, EC 0–10, Temperatur, Luftfeuchte, Liter und Mengen in sinnvollen Grenzen.
+- Datumsangaben wie 01.01.0001 wurden angenommen. Erlaubt sind jetzt nur die Jahre 2000–2099 (Eintrag, Keimdatum, Saatgut, Erinnerungen und beim Import der Datenprüfung).
+- Das Erntedatum konnte vor dem Keimdatum liegen. Das wird jetzt abgelehnt.
+- Kein Fehler gefunden bei: HTML im Namen oder in Notizen (wird überall als Text angezeigt), fehlenden Feldern in alten Daten, Pfad-Tricks am Server, Foto-Upload mit falschem Inhalt, gleichzeitigem Speichern auf zwei Geräten (die Eingabe bleibt erhalten).
+- Neuer Test `test40` (dunkel, Handy).
+
+## 3.26.0
+
+Bedienung am Handy und im Tagebuch.
+
+- Schnelleintrag: Auf dem Tagebuch gibt es die Knöpfe „Höhe messen“ und „Foto hinzufügen“. Sie öffnen den Eintrag mit Datum, Uhrzeit und Pflanze schon gesetzt (die gewählte Pflanze, sonst alle aktiven) und springen ins Höhenfeld bzw. zur Fotoauswahl.
+- Pflanzen-Kacheln zeigen, wann zuletzt gemessen wurde („gemessen vor 3 Tagen“). Sie zeigen auch Phase, Tag und Woche sowie die letzte Höhe, wie bisher.
+- Diagramme: Ein Tipp (oder Mauszeiger) auf einen Punkt zeigt Pflanze, Tag und Wert in der Sprechblase. Vorher ging das nur mit dem Browser-Tooltip, der am Handy nie erscheint.
+- Tagebuch-Tabelle: Zeilenabstand „Bequem/Kompakt“ (wird gemerkt) und die Datumsspalte bleibt beim seitlichen Scrollen stehen.
+- Die Leerzustände (keine Pflanze, keine Sorte, kein Verlauf) waren schon vorhanden und sagen, was zu tun ist. Geprüft mit komplett leeren Daten, ohne Änderung.
+- Neuer Test `test39` (dunkel, Computer und Handy mit Touch).
+
 ## 3.25.0
 
 Vier Fehler aus der Praxis behoben.
